@@ -74,11 +74,11 @@ export function MineView() {
 }
 
 // ---------------- admin ----------------
-type Sec = "req" | "new" | "mem" | "hist" | "rev" | "view" | "as" | "msg" | "hid";
+type Sec = "req" | "new" | "mem" | "hist" | "rev" | "view" | "as" | "msg" | "mail" | "hid";
 interface SiteMsg { id: string; kind: "contact" | "problem"; name: string | null; email: string | null; subject: string | null; body: string; page: string | null; sender: string | null; status: "new" | "read" | "done"; created_at: string; replies?: { id: string; body: string; status: string; at: string; by: string }[] }
 
 /** One reply box under a message: written here, e-mailed to the sender by the reply-message function. */
-function ReplyBox({ m, onSent }: { m: SiteMsg; onSent: () => void }) {
+function ReplyBox({ m, onSent }: { m: { id: string; email: string | null; inbound?: boolean }; onSent: () => void }) {
   const { db, toast } = useVansh();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -88,7 +88,7 @@ function ReplyBox({ m, onSent }: { m: SiteMsg; onSent: () => void }) {
     if (!text.trim()) return setErr("जवाफ लेख्नुहोस्");
     setBusy(true);
     setErr("");
-    const { data, error } = await db.functions.invoke("reply-message", { body: { message_id: m.id, body: text } });
+    const { data, error } = await db.functions.invoke("reply-message", { body: { ...(m.inbound ? { inbound_id: m.id } : { message_id: m.id }), body: text } });
     setBusy(false);
     let msg = (data as { error?: string } | null)?.error || "";
     if (!msg && error) {
@@ -146,6 +146,61 @@ function InboxPanel({ rows, onSet, onSent }: { rows: SiteMsg[]; onSet: (id: stri
             <ReplyBox m={m} onSent={onSent} />
             {m.status !== "done" ? <button className="ghost" onClick={() => onSet(m.id, "done")}>सकियो</button> : <button className="ghost" onClick={() => onSet(m.id, "new")}>फेरि खोल्ने</button>}
             {m.status === "new" && <button className="ghost" onClick={() => onSet(m.id, "read")}>पढियो</button>}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+interface InMail { id: string; from_name: string | null; from_email: string; subject: string | null; body: string; attach: { name: string; size: number }[]; at: string; status: "new" | "read" | "done"; replies: { id: string; body: string; status: string; at: string; by: string }[] }
+interface InboxData { synced_at: string | null; error: string | null; rows: InMail[] }
+
+/** E-mails that reached the family mailbox (read by the inbound-sync function): read, answer, mark done. Staff only. */
+function MailInboxPanel({ data, reload }: { data: InboxData | null; reload: () => void }) {
+  const { db, toast } = useVansh();
+  const [busy, setBusy] = useState(false);
+  const sync = async () => {
+    setBusy(true);
+    const { data: d, error } = await db.functions.invoke("inbound-sync", { body: {} });
+    setBusy(false);
+    if (error || (d as { ok?: boolean } | null)?.ok === false) toast("⚠ मेलबक्स पढ्न सकिएन");
+    else toast(`✅ जाँचियो (नयाँ ${np((d as { imported?: number } | null)?.imported || 0)})`);
+    reload();
+  };
+  const set = async (id: string, st: string) => {
+    const { error } = await db.rpc("inbound_set_status", { p_id: id, p_status: st });
+    if (error) return toast("⚠ " + error.message);
+    reload();
+  };
+  if (!data) return null;
+  return (
+    <>
+      <div className="row" style={{ margin: "0 0 1rem", alignItems: "center" }}>
+        <button disabled={busy} onClick={sync}>{busy ? "जाँच्दै…" : "🔄 अहिले जाँच्ने"}</button>
+        <span className="mut">{data.synced_at ? "पछिल्लो जाँच: " + new Date(data.synced_at).toLocaleString("ne-NP") : "अझै जाँचिएको छैन"} · हरेक ५ मिनेटमा आफैं जाँचिन्छ</span>
+      </div>
+      {data.error && <p className="msg">⚠ मेलबक्स पढ्न सकिएन: {data.error}</p>}
+      {!data.rows.length && <div className="card">अहिलेसम्म कुनै इमेल आएको छैन।</div>}
+      {data.rows.map((m) => (
+        <div className={`card msgc ${m.status}`} key={m.id}>
+          <p className="mut">
+            ✉ {new Date(m.at).toLocaleString("ne-NP")}
+            {m.status === "new" ? " · नयाँ" : m.status === "done" ? " · सकियो" : ""}
+          </p>
+          <h4>{m.subject || "(विषय छैन)"}</h4>
+          <p style={{ whiteSpace: "pre-wrap" }}>{m.body}</p>
+          <p className="mut">{[m.from_name, m.from_email].filter(Boolean).join(" · ")}</p>
+          {m.attach?.length > 0 && <p className="mut">📎 संलग्न (यहाँ देखिँदैन, Zoho मेलमा हेर्नुहोस्): {m.attach.map((a) => a.name).join(", ")}</p>}
+          {(m.replies || []).map((r) => (
+            <div key={r.id} className={"ml-msg mine" + (r.status === "failed" ? " failed" : "")}>
+              <div className="ml-meta">{r.by} · {new Date(r.at).toLocaleString("ne-NP")}{r.status === "failed" ? " · ⚠ पठाउन सकिएन" : " · इमेलबाट पठाइयो"}</div>
+              <p>{r.body}</p>
+            </div>
+          ))}
+          <div className="row">
+            <ReplyBox m={{ id: m.id, email: m.from_email, inbound: true }} onSent={reload} />
+            {m.status !== "done" ? <button className="ghost" onClick={() => set(m.id, "done")}>सकियो</button> : <button className="ghost" onClick={() => set(m.id, "new")}>फेरि खोल्ने</button>}
+            {m.status === "new" && <button className="ghost" onClick={() => set(m.id, "read")}>पढियो</button>}
           </div>
         </div>
       ))}
@@ -257,6 +312,7 @@ export function AdminView() {
   const [ancN, setAncN] = useState(0);
   const viewN = viewN0 + ancN;
   const [msgs, setMsgs] = useState<SiteMsg[]>([]);
+  const [inbox, setInbox] = useState<InboxData | null>(null);
   const [data, setData] = useState<{ reqs: ChangeRequest[]; users: VProfile[]; hist: ChangeRequest[] } | null>(null);
 
   const fetchAll = useCallback(async () => {
@@ -270,6 +326,8 @@ export function AdminView() {
     if (staff) {
       const { data: ms } = await db.rpc("list_messages");
       setMsgs((ms as SiteMsg[]) || []);
+      const { data: ib } = await db.rpc("inbound_list");
+      setInbox((ib as InboxData) || null);
     }
     if (adm) {
       const { data: vr } = await db.rpc("admin_view_requests");
@@ -297,7 +355,7 @@ export function AdminView() {
   const groups = groupBatches(reqs);
   const okIds = hist.filter((r) => r.status === "approved").map((r) => r.id);
   const cn = (c: string) => (c === "all" ? groups.length : groups.filter((x) => x.items[0].action === c).length);
-  const keys: Sec[] = adm ? ["req", "msg", "view", "new", "mem", "rev", "hid", "as", "hist"] : staff ? ["req", "msg"] : ["req"];
+  const keys: Sec[] = adm ? ["req", "msg", "mail", "view", "new", "mem", "rev", "hid", "as", "hist"] : staff ? ["req", "msg", "mail"] : ["req"];
   const cur: Sec = keys.includes(sec) ? sec : keys[0];
 
   const approve = async (ids: string[]) => {
@@ -366,6 +424,7 @@ export function AdminView() {
     hid: ["🙈 लुकाइएका सदस्य", hiddenN],
     as: ["🔎 पूर्वावलोकन", 0],
     msg: ["📩 सन्देश", msgs.filter((m) => m.status === "new").length],
+    mail: ["📥 इनबक्स", (inbox?.rows || []).filter((m) => m.status === "new").length],
   };
   const setMsg = async (id: string, st: SiteMsg["status"]) => {
     const { error } = await db.rpc("set_message_status", { p_id: id, p_status: st });
@@ -434,6 +493,8 @@ export function AdminView() {
     body = <PreviewAsPanel />;
   } else if (cur === "msg") {
     body = <InboxPanel rows={msgs} onSet={setMsg} onSent={fetchAll} />;
+  } else if (cur === "mail") {
+    body = <MailInboxPanel data={inbox} reload={fetchAll} />;
   } else if (cur === "new") {
     body = <>{pend.map((u) => <UserCard key={u.id} u={u} isNew onSave={saveUser} onAnchor={() => anchorFor(u)} onSuspend={suspend} onDelete={delUser} />)}</>;
   } else if (cur === "mem") {
@@ -492,7 +553,7 @@ export function AdminView() {
   }
 
   const [ttl, cnt] = sections[cur];
-  const empty = cnt === 0 && cur !== "hist" && cur !== "rev" && cur !== "view" && cur !== "as" && cur !== "msg" && cur !== "hid";
+  const empty = cnt === 0 && cur !== "hist" && cur !== "rev" && cur !== "view" && cur !== "as" && cur !== "msg" && cur !== "mail" && cur !== "hid";
   return (
     <div className="adm">
       <div className="adm-main">

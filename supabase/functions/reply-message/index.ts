@@ -1,5 +1,5 @@
 // supabase/functions/reply-message/index.ts
-// An admin or moderator answers a contact / problem message from the dashboard: { message_id, body }.
+// An admin or moderator answers a contact / problem message ({ message_id, body }) or an inbound e-mail ({ inbound_id, body }) from the dashboard.
 // The reply is e-mailed to the sender through the same Zoho SMTP account as notify-message (Reply-To = the family
 // mailbox, so the sender's answer reaches the family inbox), saved in site_message_replies, and the message is marked done.
 //
@@ -41,12 +41,20 @@ Deno.serve(async (req: Request) => {
     if (!prof || prof.suspended_at || !(roles.includes("admin") || roles.includes("moderator"))) return json({ error: "एडमिन वा मोडरेटरले मात्र जवाफ दिन सक्छ।" }, 403);
 
     const body = await req.json().catch(() => ({}));
+    const inboundId = String(body?.inbound_id || "");
     const id = String(body?.message_id || "");
     const text = String(body?.body || "").replace(/\r/g, "").trim();
-    if (!UUID.test(id)) return json({ error: "सन्देश अमान्य छ।" }, 400);
+    if ((inboundId ? 1 : 0) + (id ? 1 : 0) !== 1 || !UUID.test(inboundId || id)) return json({ error: "सन्देश अमान्य छ।" }, 400);
     if (text.length < 1 || text.length > 5000) return json({ error: "जवाफ १ देखि ५००० अक्षरको हुनुपर्छ।" }, 400);
 
-    const { data: m } = await db.from("site_messages").select("kind,name,email,subject,body,created_at").eq("id", id).maybeSingle();
+    let m: { email: string | null; subject: string | null; body: string; msgid?: string | null } | null = null;
+    if (inboundId) {
+      const { data: r } = await db.from("mail_inbound").select("from_email,subject,body,message_id").eq("id", inboundId).maybeSingle();
+      if (r) m = { email: r.from_email, subject: r.subject, body: r.body, msgid: r.message_id };
+    } else {
+      const { data: r } = await db.from("site_messages").select("email,subject,body").eq("id", id).maybeSingle();
+      if (r) m = r;
+    }
     if (!m) return json({ error: "सन्देश फेला परेन।" }, 404);
     if (!m.email || !EMAIL.test(m.email)) return json({ error: "यो सन्देशमा जवाफ दिन मिल्ने इमेल ठेगाना छैन।" }, 400);
 
@@ -66,16 +74,18 @@ Deno.serve(async (req: Request) => {
     let status: "sent" | "failed" = "sent";
     const client = new SMTPClient({ connection: { hostname: host, port: 465, tls: true, auth: { username: user, password: pass } } });
     try {
-      await client.send({ from: user, to: m.email, subject, content, html, replyTo: user });
+      const threading = m.msgid && /^<.+>$/.test(m.msgid) ? { "In-Reply-To": m.msgid, References: m.msgid } : undefined;
+      await client.send({ from: user, to: m.email, subject, content, html, replyTo: user, ...(threading ? { headers: threading } : {}) });
     } catch (e) {
       console.error("smtp", (e as Error).message);
       status = "failed";
     } finally {
       try { await client.close(); } catch { /* ignore */ }
     }
-    await db.from("site_message_replies").insert({ message_id: id, sender_id: au.user.id, body: text, status });
+    await db.from("site_message_replies").insert({ ...(inboundId ? { inbound_id: inboundId } : { message_id: id }), sender_id: au.user.id, body: text, status });
     if (status === "failed") return json({ error: "इमेल पठाउन सकिएन, केही बेरपछि फेरि प्रयास गर्नुहोस्।" }, 502);
-    await db.from("site_messages").update({ status: "done" }).eq("id", id);
+    if (inboundId) await db.from("mail_inbound").update({ status: "done" }).eq("id", inboundId);
+    else await db.from("site_messages").update({ status: "done" }).eq("id", id);
     return json({ success: true });
   } catch (e) {
     console.error("reply-message", (e as Error).message);
