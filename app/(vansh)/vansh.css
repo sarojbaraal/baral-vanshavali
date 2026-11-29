@@ -1202,3 +1202,6 @@ label.chk input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin-top: 
 .ucard-roles { display: flex; gap: .4rem; flex: none; }
 .ucard.open > :not(.ucard-head) { margin-left: .9rem; margin-right: .9rem; }
 .ucard.open > .row:last-child { margin-bottom: .9rem; }
+
+.scope-modes { border: 0; padding: 0; margin: .6rem 0; display: grid; gap: .3rem; }
+.scope-row { align-items: center; padding: .35rem 0; border-top: 1px solid var(--line); }
