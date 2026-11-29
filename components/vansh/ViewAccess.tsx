@@ -19,7 +19,7 @@ export function ViewRequestDialog({ personId }: { personId: string }) {
   return (
     <div className="dlw">
       <h3>🔒 यो जानकारी तपाईंको पहुँचमा छैन</h3>
-      <p className="mut">एडमिनले स्वीकृत गरेमा यो व्यक्तिको जानकारी तपाईंले हेर्न पाउनुहुन्छ। किन चाहिएको हो भन्ने छोटो कारण लेख्दा एडमिनलाई निर्णय गर्न सजिलो हुन्छ।</p>
+      <p className="mut">एडमिनले स्वीकृत गरेमा यो व्यक्तिको (वा चाहेमा उनको पूरै हाँगाको) जानकारी तपाईंले हेर्न पाउनुहुन्छ। किन चाहिएको हो र तपाईं उनीसँग कसरी जोडिनुहुन्छ भन्ने छोटो कारण लेख्दा एडमिनलाई निर्णय गर्न सजिलो हुन्छ।</p>
       <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="जस्तै: यो मेरो मामा हुनुहुन्छ, उहाँको विवरण थप्न चाहन्छु" maxLength={300} style={{ width: "100%" }} />
       <div className="row" style={{ marginTop: ".6rem" }}>
         <button disabled={busy} onClick={send}>{busy ? "पठाउँदै…" : "अनुरोध पठाउने"}</button>
@@ -75,7 +75,7 @@ export function AnchorRequestsPanel({ onCount }: { onCount?: (n: number) => void
 
 interface VReq {
   id: string; status: string; reason: string | null; created_at: string;
-  user_id: string; user_name: string; person_id: string; person_name: string;
+  user_id: string; user_name: string; person_id: string; person_name: string; by_scope?: boolean;
 }
 
 /** Admin section: view-permission requests (pending first, then granted ones that can be revoked). */
@@ -92,6 +92,17 @@ export function ViewRequestsPanel({ onCount }: { onCount?: (n: number) => void }
   useEffect(() => {
     load();
   }, [load]);
+  const [scope, setScope] = useState<Record<string, string>>({});
+  const [days, setDays] = useState<Record<string, string>>({});
+  const approve = async (id: string) => {
+    const m = scope[id] || "one";
+    if (m === "one") return review(id, true);
+    const d = Number(days[id]);
+    const { error } = await db.rpc("review_view_request_scope", { p_id: id, p_mode: m, p_days: d > 0 ? d : null });
+    if (error) return alert(error.message);
+    toast("✅ हाँगा-पहुँच दिइयो");
+    load();
+  };
   const review = async (id: string, ok: boolean) => {
     const { error } = await db.rpc("review_view_request", { p_id: id, p_approve: ok });
     if (error) return alert(error.message);
@@ -115,8 +126,18 @@ export function ViewRequestsPanel({ onCount }: { onCount?: (n: number) => void }
         <div className="card" key={r.id}>
           <b>{r.user_name}</b> ले <b>{r.person_name}</b> को जानकारी हेर्न माग्नुभएको छ
           {r.reason && <p className="mut">कारण: {r.reason}</p>}
+          <div className="row scope-pick">
+            <select aria-label="दायरा" value={scope[r.id] || "one"} onChange={(e) => setScope({ ...scope, [r.id]: e.target.value })}>
+              <option value="one">यो व्यक्ति मात्र</option>
+              <option value="couple">यो व्यक्ति र जीवनसाथी</option>
+              <option value="down">यो व्यक्ति र तलका सबै वंशज</option>
+            </select>
+            {(scope[r.id] || "one") !== "one" && (
+              <input inputMode="numeric" placeholder="म्याद (दिन)" aria-label="म्याद (दिन)" value={days[r.id] || ""} onChange={(e) => setDays({ ...days, [r.id]: e.target.value.replace(/\D/g, "").slice(0, 4) })} style={{ maxWidth: "9rem" }} />
+            )}
+          </div>
           <div className="row">
-            <button onClick={() => review(r.id, true)}>अनुमति दिने</button>
+            <button onClick={() => approve(r.id)}>अनुमति दिने</button>
             <button className="bad" onClick={() => review(r.id, false)}>अस्वीकार</button>
           </div>
         </div>
@@ -127,7 +148,7 @@ export function ViewRequestsPanel({ onCount }: { onCount?: (n: number) => void }
           {ok.map((r) => (
             <div className="card" key={r.id}>
               {r.user_name} → {r.person_name}
-              <div className="row"><button className="ghost" onClick={() => revoke(r)}>फिर्ता लिने</button></div>
+              {r.by_scope ? <p className="mut">हाँगा-पहुँच — “🌿 पहुँच क्षेत्र” बाट फिर्ता लिन सकिन्छ।</p> : <div className="row"><button className="ghost" onClick={() => revoke(r)}>फिर्ता लिने</button></div>}
             </div>
           ))}
         </details>
