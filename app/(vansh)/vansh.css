@@ -1206,8 +1206,11 @@ label.chk input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin-top: 
 .scope-modes { border: 0; padding: 0; margin: .6rem 0; display: grid; gap: .3rem; }
 .scope-row { align-items: center; padding: .35rem 0; border-top: 1px solid var(--line); }
 
-/* first load without a saved copy: say something instead of showing a blank page */
-.boot { display: flex; align-items: center; justify-content: center; gap: .7rem; min-height: 50vh; color: var(--ink-2); }
-.boot-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--cy); animation: boot-spin .8s linear infinite; }
-@keyframes boot-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .boot-dot { animation: none; } }
+/* first load without a saved copy: the logo's family tree draws itself instead of a blank page (CSS only, no extra download) */
+.boot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; min-height: 55vh; color: var(--ink-2); }
+.bm-bg { fill: #313d24; stroke: #b58a42; stroke-width: 2; }
+.bm-l { fill: none; stroke: #c9a14a; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: bm-draw 2.8s ease-in-out infinite; animation-delay: var(--d); }
+.bm-n { fill: #c9a14a; transform-box: fill-box; transform-origin: center; transform: scale(0); animation: bm-pop 2.8s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes bm-draw { 0% { stroke-dashoffset: 1; opacity: 1; } 35%, 80% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes bm-pop { 0%, 8% { transform: scale(0); opacity: 1; } 30%, 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bm-l, .bm-n { animation: none; stroke-dashoffset: 0; transform: none; } }
