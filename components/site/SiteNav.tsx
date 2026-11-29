@@ -65,11 +65,20 @@ export function Logo({ size = 48 }: { size?: number }) {
   return <img src="/logo.png" width={size} height={size} alt="" aria-hidden="true" className="sn-logo" decoding="async" />;
 }
 
+/** Round avatar content: the member's photo (or default figure) when there is one, otherwise the first letter. */
+function PubAvatar({ name, photo }: { name: string; photo: string | null }) {
+  const [bad, setBad] = useState(false);
+  const initial = Array.from(name.trim())[0] || "•";
+  // eslint-disable-next-line @next/next/no-img-element
+  if (photo && !bad) return <img src={photo} alt="" draggable={false} onError={() => setBad(true)} />;
+  return <span className="sn-ini">{initial}</span>;
+}
+
 /** On public pages the app is not mounted, so read the session and profile here. */
 function usePublicAccount(enabled: boolean): AccountInfo | null | undefined {
   const router = useRouter();
   const [act, setAct] = useState<string | null>(null);
-  const [raw, setRaw] = useState<{ name: string; roles: string[] } | null | undefined>(undefined);
+  const [raw, setRaw] = useState<{ name: string; roles: string[]; photo: string | null } | null | undefined>(undefined);
 
   useEffect(() => {
     if (!enabled) return;
@@ -86,9 +95,14 @@ function usePublicAccount(enabled: boolean): AccountInfo | null | undefined {
         try {
           saved = localStorage.getItem("vv_role");
         } catch {}
+        let photo: string | null = null;
+        try {
+          const { data: av } = await db.rpc("my_avatar");
+          photo = (av as { photo_url?: string | null } | null)?.photo_url || null;
+        } catch {}
         if (off) return;
         setAct(saved && (rs as string[]).includes(saved) ? saved : rs[0] || null);
-        setRaw({ name: p?.full_name || data.session.user.email || "", roles: rs });
+        setRaw({ name: p?.full_name || data.session.user.email || "", roles: rs, photo });
       })
       .catch(() => !off && setRaw(null));
     return () => {
@@ -99,10 +113,9 @@ function usePublicAccount(enabled: boolean): AccountInfo | null | undefined {
   return useMemo<AccountInfo | null | undefined>(() => {
     if (raw === undefined) return undefined;
     if (raw === null) return null;
-    const initial = Array.from(raw.name.trim())[0] || "•";
     return {
       name: raw.name,
-      avatar: <span className="sn-ini">{initial}</span>,
+      avatar: <PubAvatar name={raw.name} photo={raw.photo} />,
       roles: raw.roles.map((r) => ({ key: r, label: ROLE_L[r as keyof typeof ROLE_L] || r })),
       act,
       staff: act === "admin" || act === "moderator",
@@ -154,7 +167,18 @@ function AccountMenu({ acc }: { acc: AccountInfo }) {
         <div className="sn-pop" role="menu" aria-label="खाता मेनु">
           <div className="sn-who">
             <b>{acc.name}</b>
-            <small>{(acc.act && ROLE_L[acc.act as keyof typeof ROLE_L]) || "पर्खाइमा"}</small>
+            {acc.roles.length > 1 ? (
+              <label className="sn-rolesel">
+                <span>भूमिका</span>
+                <select aria-label="भूमिका छान्नुहोस्" value={acc.act || ""} onChange={(e) => acc.onRole?.(e.target.value)}>
+                  {acc.roles.map((r) => (
+                    <option key={r.key} value={r.key}>{r.label}</option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <small>{(acc.act && ROLE_L[acc.act as keyof typeof ROLE_L]) || "पर्खाइमा"}</small>
+            )}
           </div>
           {MENU.map((m) => (
             <React.Fragment key={m.a}>
@@ -247,19 +271,6 @@ export default function SiteNav({
               {it.l}
             </Link>
           ))}
-          {acc && (
-            <div className="sn-role">
-              {acc.roles.length > 1 ? (
-                <select aria-label="भूमिका छान्नुहोस्" value={acc.act || ""} onChange={(e) => acc.onRole?.(e.target.value)}>
-                  {acc.roles.map((r) => (
-                    <option key={r.key} value={r.key}>{r.label}</option>
-                  ))}
-                </select>
-              ) : (
-                <span className="sn-tag">{acc.roles[0]?.label || "पर्खाइमा"}</span>
-              )}
-            </div>
-          )}
           {acc === null && (
             <Link className="sn-cta" href="/app" onClick={() => setOpen(false)}>
               लगइन / दर्ता
