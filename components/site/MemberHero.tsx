@@ -22,7 +22,13 @@ export default function MemberHero({ children }: { children: React.ReactNode }) 
     [g, me]
   );
   // until the session is known a signed-in member's page keeps the public hero's space but not its look (html[data-auth])
-  if (!d || !g) return <div className="mh-wait">{children}</div>;
+  if (!d || !g)
+    return (
+      <div className="mh-waitbox">
+        <div className="mh-wait">{children}</div>
+        <p className="mh-load" role="status"><i aria-hidden="true" />तपाईंको वंशवृक्ष खुल्दैछ…</p>
+      </div>
+    );
   if (!me || !tree) {
     return (
       <div className="hero-in mh">
