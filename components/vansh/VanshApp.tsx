@@ -261,7 +261,18 @@ function Shell() {
         </div>
       )}
       <main id="app" className={inApp && eff === "tree" ? "wide" : ""} style={pushed ? { marginLeft: "calc(var(--det-w, 460px) + 18px)", marginRight: 0 } : undefined}>
-        {phase === "loading" ? <div className="boot" role="status" aria-live="polite"><span className="boot-dot" aria-hidden="true" />वंशावली खुल्दैछ…</div> : <>{banner}{inApp && <Crumbs tab={eff} />}{body}</>}
+        {phase === "loading" ? <div className="boot" role="status" aria-live="polite">
+          <svg className="boot-mark" viewBox="0 0 120 120" width="112" height="112" aria-hidden="true">
+            <circle cx="60" cy="60" r="56" className="bm-bg" />
+            {["M60 96V52", "M60 52V24", "M60 52L36 38", "M60 52L84 38", "M60 72L26 62", "M60 72L94 62"].map((d, i) => (
+              <path key={d} d={d} pathLength={1} className="bm-l" style={{ ["--d" as string]: `${i * 0.18}s` }} />
+            ))}
+            {[[60, 24], [36, 38], [84, 38], [26, 62], [94, 62]].map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r="6.5" className="bm-n" style={{ ["--d" as string]: `${0.5 + i * 0.18}s` }} />
+            ))}
+          </svg>
+          <span>वंशावली खुल्दैछ…</span>
+        </div> : <>{banner}{inApp && <Crumbs tab={eff} />}{body}</>}
       </main>
       {panelOpen && (
         <div style={pushed ? ({ ["--det-top" as string]: `${hdrH}px` } as React.CSSProperties) : undefined}>

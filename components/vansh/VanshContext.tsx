@@ -159,8 +159,8 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const loadPeople = useCallback(
-    async (role: Role | null) => {
-      const { data, error } = await db.rpc("get_people", { p_role: role, p_as_person: asRef.current });
+    async (role: Role | null, pre?: PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
+      const { data, error } = await (pre ?? db.rpc("get_people", { p_role: role, p_as_person: asRef.current }));
       if (error) {
         if (isNetErr(error.message)) {
           // no connection: show the last copy we received for this role
@@ -250,6 +250,14 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
+    // ask for the people at the same time as the profile (one round trip less): the server falls back to the
+    // user's highest role when none is saved, exactly as `chosen` does below
+    let savedRole: string | null = null;
+    try {
+      savedRole = localStorage.getItem("vv_role");
+    } catch {}
+    const peopleP = Promise.resolve(db.rpc("get_people", { p_role: savedRole, p_as_person: asRef.current })); // the builder only sends when awaited, so start it now
+    let claimed = false;
     const profRes = await db.from("profiles").select("*").eq("id", session.user.id).single();
     let data = profRes.data;
     const pe = profRes.error;
@@ -270,6 +278,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
       if (md.invite) db.auth.updateUser({ data: { invite: null } });
       if (ie) toast("निम्तो: " + ie.message);
       else {
+        claimed = true; // roles may have changed: do not trust the early people request
         ({ data } = await db.from("profiles").select("*").eq("id", session.user.id).single());
         profile = (data as VProfile | null) || profile;
         toast("✅ तपाईंको खाता " + whoName + " को प्रोफाइलसँग जोडियो");
@@ -297,7 +306,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     const sn0 = await loadSnapshot();
     snap.current = sn0 && sn0.userId === session.user.id ? sn0 : null;
     meRef.current = profile;
-    await loadPeople(chosen);
+    await loadPeople(chosen, !claimed && (savedRole === chosen || !savedRole || !rs.includes(savedRole as Role)) ? peopleP : undefined);
     if (stale()) return;
     setPhase("app");
   }, [db, loadPeople, toast]);
