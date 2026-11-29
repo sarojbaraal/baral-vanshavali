@@ -92,6 +92,12 @@
 html[data-auth="1"] .sn-wait .sn-menu, html[data-auth="1"] .sn-wait .sn-end { visibility: hidden; }
 html[data-auth="1"] .mh-wait { visibility: hidden; }
 html[data-auth="1"] [data-pub] { display: none; }
+.mh-waitbox { position: relative; }
+.mh-load { display: none; }
+html[data-auth="1"] .mh-load { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .7rem; margin: 0; color: var(--c-gold-2, #d9b36a); font-size: 1.05rem; }
+.mh-load i { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: mh-spin 1s linear infinite; }
+@keyframes mh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mh-load i { animation: none; } }
 
 /* the four pillars: under the hero for visitors, at the end of the page for signed-in members */
 .band-end { display: none; }
