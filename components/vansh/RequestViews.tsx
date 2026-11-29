@@ -119,23 +119,31 @@ function ReplyBox({ m, onSent }: { m: { id: string; email: string | null; inboun
   );
 }
 
-/** Messages from the contact form and "समस्या रिपोर्ट" (admin and moderator): read, answer by e-mail, mark done. */
-function InboxPanel({ rows, onSet, onSent }: { rows: SiteMsg[]; onSet: (id: string, st: SiteMsg["status"]) => void; onSent: () => void }) {
-  if (!rows.length) return <div className="card">अहिलेसम्म कुनै सन्देश आएको छैन।</div>;
+/** Messages from the contact form and "समस्या रिपोर्ट" (admin and moderator): a compact list, click a row to read, answer by e-mail, mark done. Admin can delete. */
+function MsgRow({ m, onSet, onSent, onDelete }: { m: SiteMsg; onSet: (id: string, st: SiteMsg["status"]) => void; onSent: () => void; onDelete?: (ids: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const toggle = () => {
+    if (!open && m.status === "new") onSet(m.id, "read");
+    setOpen(!open);
+  };
+  const who = [m.name || m.sender, m.email].filter(Boolean).join(" · ");
   return (
-    <>
-      {rows.map((m) => (
-        <div className={`card msgc ${m.status}`} key={m.id}>
-          <p className="mut">
-            {m.kind === "problem" ? "⚠ समस्या" : "✉ सम्पर्क"} · {new Date(m.created_at).toLocaleString("ne-NP")}
-            {m.status === "new" ? " · नयाँ" : m.status === "done" ? " · सकियो" : ""}
-          </p>
-          <h4>{m.subject || (m.kind === "problem" ? "समस्या रिपोर्ट" : "सन्देश")}</h4>
+    <div className={`card msgc ${m.status}${open ? " open" : ""}`}>
+      <button type="button" className="msg-head" aria-expanded={open} onClick={toggle}>
+        <span className="msg-ico" aria-hidden="true">{m.kind === "problem" ? "⚠" : "✉"}</span>
+        <span className="msg-sub">
+          <b>{m.subject || (m.kind === "problem" ? "समस्या रिपोर्ट" : "सन्देश")}</b>
+          <small>{who || "—"} · {new Date(m.created_at).toLocaleDateString("ne-NP")}</small>
+        </span>
+        {m.status === "new" && <span className="msg-tag new">नयाँ</span>}
+        {m.status === "done" && <span className="msg-tag">सकियो</span>}
+        {!!m.replies?.length && <span className="msg-tag">↩ {np(m.replies.length)}</span>}
+        <span className="msg-car" aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </button>
+      {open && (
+        <div className="msg-body">
+          <p className="mut">{m.kind === "problem" ? "समस्या" : "सम्पर्क"} · {new Date(m.created_at).toLocaleString("ne-NP")}{m.page ? ` · पृष्ठ: ${m.page}` : ""}</p>
           <p style={{ whiteSpace: "pre-wrap" }}>{m.body}</p>
-          <p className="mut">
-            {[m.name || m.sender, m.email].filter(Boolean).join(" · ")}
-            {m.page ? ` · पृष्ठ: ${m.page}` : ""}
-          </p>
           {(m.replies || []).map((r) => (
             <div key={r.id} className={"ml-msg mine" + (r.status === "failed" ? " failed" : "")}>
               <div className="ml-meta">{r.by} · {new Date(r.at).toLocaleString("ne-NP")}{r.status === "failed" ? " · ⚠ पठाउन सकिएन" : " · इमेलबाट पठाइयो"}</div>
@@ -145,10 +153,25 @@ function InboxPanel({ rows, onSet, onSent }: { rows: SiteMsg[]; onSet: (id: stri
           <div className="row">
             <ReplyBox m={m} onSent={onSent} />
             {m.status !== "done" ? <button className="ghost" onClick={() => onSet(m.id, "done")}>सकियो</button> : <button className="ghost" onClick={() => onSet(m.id, "new")}>फेरि खोल्ने</button>}
-            {m.status === "new" && <button className="ghost" onClick={() => onSet(m.id, "read")}>पढियो</button>}
+            {onDelete && <button className="bad" onClick={() => confirm("यो सन्देश र यसका जवाफ स्थायी रूपमा मेट्ने?") && onDelete([m.id])}>🗑 मेट्ने</button>}
           </div>
         </div>
-      ))}
+      )}
+    </div>
+  );
+}
+
+function InboxPanel({ rows, onSet, onSent, onDelete }: { rows: SiteMsg[]; onSet: (id: string, st: SiteMsg["status"]) => void; onSent: () => void; onDelete?: (ids: string[]) => void }) {
+  if (!rows.length) return <div className="card">अहिलेसम्म कुनै सन्देश आएको छैन।</div>;
+  const done = rows.filter((m) => m.status === "done");
+  return (
+    <>
+      {onDelete && done.length > 0 && (
+        <div className="row" style={{ margin: "0 0 .8rem" }}>
+          <button className="bad" onClick={() => confirm(`सकिएका ${np(done.length)} सन्देश स्थायी रूपमा मेट्ने?`) && onDelete(done.map((m) => m.id))}>🗑 सकिएका सबै मेट्ने ({np(done.length)})</button>
+        </div>
+      )}
+      {rows.map((m) => <MsgRow key={m.id} m={m} onSet={onSet} onSent={onSent} onDelete={onDelete} />)}
     </>
   );
 }
@@ -192,10 +215,25 @@ function UserCard({ u, isNew, onSave, onAnchor, onSuspend, onDelete }: { u: VPro
   const c = u.position_person_id ? g.byId[u.position_person_id] : null;
   const q = u.position_parent_id ? g.byId[u.position_parent_id] : null;
   const gr = u.position_grand_id ? g.byId[u.position_grand_id] : null;
+  // new sign-ups need a decision and the signed-in admin's own card are open; the rest are a one-line row until clicked
+  const [open, setOpen] = useState(isNew || self);
+  const head = (
+    <button type="button" className="ucard-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <span className="ucard-name">
+        <b>{u.full_name || "—"}{self ? " (तपाईं)" : ""}</b>
+        <small className={isNew ? "" : "mut"}>{u.email}</small>
+      </span>
+      <span className="ucard-roles">
+        {roles.slice().sort((a, b) => ORDER.indexOf(a as never) - ORDER.indexOf(b as never)).slice(0, 1).map((r) => <span key={r} className="msg-tag">{ROLE_L[r as keyof typeof ROLE_L] || r}</span>)}
+        {u.suspended_at && <span className="msg-tag bad">⏸ निलम्बित</span>}
+      </span>
+      <span className="msg-car" aria-hidden="true">{open ? "▴" : "▾"}</span>
+    </button>
+  );
+  if (!open) return <div className="card ucard">{head}</div>;
   return (
-    <div className="card">
-      <b>{u.full_name || "—"}</b> · <span className={isNew ? "" : "mut"}>{u.email}</span>
-      {u.suspended_at && <span className="badge" style={{ marginLeft: ".5rem", color: "var(--bad, #e5484d)" }}>⏸ निलम्बित</span>}
+    <div className="card ucard open">
+      {head}
       {isNew && (
         <p className="mut">
           {c ? <>स्थान: {c.name}<br /></> : q ? <>स्थान: {q.name} को सन्तान<br /></> : gr ? <>स्थान: {gr.name} को वंश<br /></> : null}
@@ -247,7 +285,7 @@ function UserCard({ u, isNew, onSave, onAnchor, onSuspend, onDelete }: { u: VPro
 }
 
 export function AdminView() {
-  const { db, g, perms, toast, reload, openDialog } = useVansh();
+  const { db, g, perms, toast, reload, openDialog, me } = useVansh();
   const adm = perms.isAdm;
   const staff = perms.isStaff;
   const [sec, setSec] = useState<Sec>("req");
@@ -293,7 +331,8 @@ export function AdminView() {
   if (!data) return null;
   const { reqs, users, hist } = data;
   const pend = users.filter((u) => !u.roles?.length && u.role === "pending");
-  const mem = users.filter((u) => !pend.includes(u));
+  // the signed-in admin's own account is always the first card
+  const mem = users.filter((u) => !pend.includes(u)).sort((a, b) => (a.id === me?.id ? -1 : b.id === me?.id ? 1 : 0));
   const groups = groupBatches(reqs);
   const okIds = hist.filter((r) => r.status === "approved").map((r) => r.id);
   const cn = (c: string) => (c === "all" ? groups.length : groups.filter((x) => x.items[0].action === c).length);
@@ -373,6 +412,13 @@ export function AdminView() {
     setMsgs((x) => x.map((m) => (m.id === id ? { ...m, status: st } : m)));
   };
 
+  const delMsgs = async (ids: string[]) => {
+    const { error } = await db.rpc("delete_messages", { p_ids: ids });
+    if (error) return toast("⚠ " + error.message);
+    setMsgs((x) => x.filter((m) => !ids.includes(m.id)));
+    toast("✅ मेटियो");
+  };
+
   const CATS: [string, string][] = [["all", "सबै"], ["add", "➕ थप्ने"], ["update", "✏ सच्याउने"], ["delete", "🗑 हटाउने"]];
 
   let body: React.ReactNode;
@@ -433,7 +479,7 @@ export function AdminView() {
   } else if (cur === "as") {
     body = <PreviewAsPanel />;
   } else if (cur === "msg") {
-    body = <InboxPanel rows={msgs} onSet={setMsg} onSent={fetchAll} />;
+    body = <InboxPanel rows={msgs} onSet={setMsg} onSent={fetchAll} onDelete={adm ? delMsgs : undefined} />;
   } else if (cur === "new") {
     body = <>{pend.map((u) => <UserCard key={u.id} u={u} isNew onSave={saveUser} onAnchor={() => anchorFor(u)} onSuspend={suspend} onDelete={delUser} />)}</>;
   } else if (cur === "mem") {
