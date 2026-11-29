@@ -5,7 +5,7 @@
 //
 // Secrets: APP_SPECIFIC_PASSWORD. Optional: ZOHO_USER (default vanshavali@sarojbaral.com.np), ZOHO_HOST (default smtp.zoho.com).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import nodemailer from "npm:nodemailer@6.9.16";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -72,17 +72,17 @@ Deno.serve(async (req: Request) => {
       `<div style="margin-top:16px;padding:10px 14px;background:#f5f0e6;border-left:3px solid #b58a42;color:#555;white-space:pre-wrap"><small>तपाईंको सन्देश</small><br>${esc(m.body)}</div></div>`;
 
     let status: "sent" | "failed" = "sent";
-    const client = new SMTPClient({ connection: { hostname: host, port: 465, tls: true, auth: { username: user, password: pass } } });
     try {
-      const threading = m.msgid && /^<.+>$/.test(m.msgid) ? { "In-Reply-To": m.msgid, References: m.msgid } : undefined;
-      await client.send({ from: user, to: m.email, subject, content, html, replyTo: user, ...(threading ? { headers: threading } : {}) });
+      const tr = nodemailer.createTransport({ host, port: 465, secure: true, auth: { user, pass }, connectionTimeout: 15000, socketTimeout: 20000 });
+      const threading = m.msgid && /^<.+>$/.test(m.msgid) ? { inReplyTo: m.msgid, references: m.msgid } : {};
+      await tr.sendMail({ from: { name: "बराल वंशावली", address: user }, to: m.email, subject, text: content, html, replyTo: user, ...threading });
+      tr.close();
     } catch (e) {
       console.error("smtp", (e as Error).message);
       status = "failed";
-    } finally {
-      try { await client.close(); } catch { /* ignore */ }
     }
-    await db.from("site_message_replies").insert({ ...(inboundId ? { inbound_id: inboundId } : { message_id: id }), sender_id: au.user.id, body: text, status });
+    const { error: ie } = await db.from("site_message_replies").insert({ ...(inboundId ? { inbound_id: inboundId } : { message_id: id }), sender_id: au.user.id, body: text, status });
+    if (ie) console.error("reply insert", ie.message);
     if (status === "failed") return json({ error: "इमेल पठाउन सकिएन, केही बेरपछि फेरि प्रयास गर्नुहोस्।" }, 502);
     if (inboundId) await db.from("mail_inbound").update({ status: "done" }).eq("id", inboundId);
     else await db.from("site_messages").update({ status: "done" }).eq("id", id);
