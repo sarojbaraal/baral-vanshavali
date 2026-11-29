@@ -225,6 +225,31 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
       setPhase("reset");
       return;
     }
+    // Returning visitor: show the copy saved on this device at once and refresh it from the server below,
+    // instead of a blank page until profile + get_people (~0.5 s + 650 KB) have arrived. The server answer
+    // always replaces it, and a changed role / suspension / position still wins (see the phase changes below).
+    if (!(invTok() || session.user.user_metadata?.invite)) {
+      const early = await loadSnapshot();
+      if (stale()) return;
+      if (early && early.userId === session.user.id && early.me && !early.me.suspended_at && myRoles(early.me).length) {
+        let saved: string | null = null;
+        try {
+          saved = localStorage.getItem("vv_role");
+        } catch {}
+        const er = myRoles(early.me);
+        const role = er.includes(saved as Role) ? (saved as Role) : early.act;
+        const cached = early.peopleByRole[role ?? "none"];
+        if (cached) {
+          snap.current = early;
+          meRef.current = early.me;
+          setMe(early.me);
+          actRef.current = role;
+          setActState(role);
+          setPeople(cached);
+          setPhase("app");
+        }
+      }
+    }
     const profRes = await db.from("profiles").select("*").eq("id", session.user.id).single();
     let data = profRes.data;
     const pe = profRes.error;

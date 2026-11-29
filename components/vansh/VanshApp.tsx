@@ -261,7 +261,7 @@ function Shell() {
         </div>
       )}
       <main id="app" className={inApp && eff === "tree" ? "wide" : ""} style={pushed ? { marginLeft: "calc(var(--det-w, 460px) + 18px)", marginRight: 0 } : undefined}>
-        {phase === "loading" ? null : <>{banner}{inApp && <Crumbs tab={eff} />}{body}</>}
+        {phase === "loading" ? <div className="boot" role="status" aria-live="polite"><span className="boot-dot" aria-hidden="true" />वंशावली खुल्दैछ…</div> : <>{banner}{inApp && <Crumbs tab={eff} />}{body}</>}
       </main>
       {panelOpen && (
         <div style={pushed ? ({ ["--det-top" as string]: `${hdrH}px` } as React.CSSProperties) : undefined}>
