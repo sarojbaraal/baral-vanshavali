@@ -14,4 +14,4 @@ union all
 select 'api role can touch table', g.table_name || ' ← ' || g.grantee
 from information_schema.role_table_grants g
 where g.table_schema = 'public' and g.grantee in ('anon', 'authenticated')
-  and g.table_name in ('people','field_requests','field_grants','field_blocks','privacy_log','bio_attempts','view_grants','view_requests','anchor_requests','invites','access_scopes','access_scope_log');
+  and g.table_name in ('people','field_requests','field_grants','field_blocks','privacy_log','bio_attempts','view_grants','view_requests','anchor_requests','invites','access_scopes','access_scope_log','access_group_scopes');
