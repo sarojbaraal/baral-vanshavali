@@ -1,6 +1,7 @@
 // Change-request building and validation (ported from the original app.js: form submit / send / desc).
 import type { ChangeRequest, NewRequest, PersonDoc, RequestAction, VPerson, VProfile } from "./types";
 import type { Perms } from "./graph";
+import { cleanHighlights, hlKey, hlLabel, type Highlight } from "./highlights";
 import { DATE_RE, FIELDS, LABEL, XL, maritalLabel, surnameOf, wifeNames, withFatherSurname } from "./text";
 
 export const STATUS: Record<string, string> = { pending: "पर्खाइमा", approved: "स्वीकृत", rejected: "अस्वीकृत" };
@@ -20,6 +21,8 @@ export interface FormInput {
   photoUrl?: string; // set when a new profile photo was uploaded
   /** PDFs after the edit (already uploaded); only sent when the list differs from the stored one. */
   documents?: PersonDoc[];
+  /** life-summary facts after the edit; only sent when different from the stored list. */
+  highlights?: Highlight[];
 }
 
 const docKey = (l?: PersonDoc[] | null) => (l || []).map((d) => d.path).join("|");
@@ -44,6 +47,7 @@ export function buildPersonPayload(inp: FormInput, fbOkFn: (u: string) => boolea
   if (cur.marital_status === "unmarried" && (p?.spouse_id || p?.more_spouse_ids?.length))
     return { error: "जोडी जोडिएको व्यक्तिलाई अविवाहित राख्न मिल्दैन। स्थिति बदल्नुहोस्।" };
   const docsChanged = inp.documents !== undefined && docKey(inp.documents) !== docKey(p?.documents);
+  const hlChanged = inp.highlights !== undefined && hlKey(inp.highlights) !== hlKey(p?.highlights);
   const fb = (inp.facebook ?? "").trim();
   const fbChg = inp.facebook !== undefined && fb !== (p?.facebook || "");
 
@@ -91,8 +95,12 @@ export function buildPersonPayload(inp: FormInput, fbOkFn: (u: string) => boolea
     });
     if (inp.photoUrl) payload.photo_url = inp.photoUrl;
     if (docsChanged) payload.documents = inp.documents;
+    if (hlChanged) payload.highlights = cleanHighlights(inp.highlights);
     if (!Object.keys(payload).length && !fbChg) return { error: "कुनै परिवर्तन गरिएको छैन।" };
-  } else if (docsChanged) payload.documents = inp.documents;
+  } else {
+    if (docsChanged) payload.documents = inp.documents;
+    if (hlChanged) payload.highlights = cleanHighlights(inp.highlights);
+  }
   if (fbChg && fb && !fbOkFn(fb)) return { error: "Facebook लिंक https://facebook.com/... जस्तो हुनुपर्छ।" };
   return { payload, facebookChanged: fbChg, facebook: fb };
 }
@@ -192,6 +200,8 @@ export function describeRequest(
       const val =
         k === "documents" && Array.isArray(v)
           ? v.length ? v.map((d: { name?: string }) => d?.name || "PDF").join(", ") : "सबै हटाइयो"
+          : k === "highlights" && Array.isArray(v)
+            ? v.length ? (v as Highlight[]).map((h) => `${hlLabel(h.k)}: ${h.t}${h.y ? ` (${h.y})` : ""}`).join("; ") : "सबै हटाइयो"
           : k === "marital_status"
             ? maritalLabel(String(v)) || "—"
             : k.endsWith("_id") ? byId[String(v)]?.name || "—" : v === true ? "हो" : v === false ? "होइन" : (v as string) || "—";

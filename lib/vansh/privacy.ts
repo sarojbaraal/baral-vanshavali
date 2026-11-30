@@ -4,7 +4,7 @@ import { np } from "./text";
 export type Level = "all" | "near" | "family" | "me";
 export type FieldKey =
   | "phone" | "address" | "facebook" | "birth_bs" | "birth_place" | "photo_url"
-  | "marriage_bs" | "divorce_bs" | "education" | "occupation" | "organization";
+  | "marriage_bs" | "divorce_bs" | "education" | "occupation" | "organization" | "highlights";
 export type Viewer = "family" | "branch" | "far" | "trusted";
 
 /** what a field is when the owner has not chosen: phone and address stay close, the rest is open */

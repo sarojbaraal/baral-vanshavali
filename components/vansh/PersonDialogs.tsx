@@ -8,6 +8,8 @@ import { ORDER, ROLE_L } from "@/lib/vansh/graph";
 import {
   GOT, buildKidRequests, buildPersonPayload, makeRequest, type KidDraft,
 } from "@/lib/vansh/requests";
+import { HighlightsEditor } from "./HighlightsEditor";
+import type { Highlight } from "@/lib/vansh/highlights";
 import { MARITAL_OPTIONS, ageN, autoMarital, fbOk, np, oppositeGender, surnameOf, wifeNames, withFatherSurname, yr } from "@/lib/vansh/text";
 import { checkNewDocs, openDoc, uploadDocs } from "@/lib/vansh/docs";
 import { genNo, relMap } from "@/lib/vansh/relations";
@@ -155,6 +157,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
   const [occupation, setOccupation] = useState(v.occupation || "");
   const [organization, setOrganization] = useState(v.organization || "");
   const [docs, setDocs] = useState<PersonDoc[]>(v.documents || []);
+  const [hl, setHl] = useState<Highlight[]>(v.highlights || []);
   const [newDocs, setNewDocs] = useState<File[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const addFiles = (fl: File[]) => {
@@ -286,6 +289,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
             facebook: action === "update" ? fb : undefined,
             photoUrl,
             documents,
+            highlights: hl,
             values: {
               name: finalName, gender, father_id: father.value, mother_id: mother.value, spouse_id: spouse.value,
               father_name: father.newName, mother_name: mother.newName, spouse_name: spouse.newName,
@@ -499,6 +503,8 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
             कार्यरत संस्था
             <input value={organization} onChange={(e) => setOrganization(e.target.value)} placeholder="जस्तै: विद्यालय, बैंक, कार्यालयको नाम" />
           </label>
+          <div className="sech">जीवन-विवरण</div>
+          <HighlightsEditor value={hl} onChange={setHl} />
           <div className="sech">परिवार</div>
           <div className="edg">
             <label>

@@ -1,3 +1,4 @@
+import type { Highlight } from "./highlights";
 // Types for the Vansavali app. Mirrors the shape returned by the `get_people` RPC.
 
 export type Gender = "M" | "F" | "O" | "" | null;
@@ -50,6 +51,8 @@ export interface VPerson {
   /** workplace / organisation (next to education and occupation) */
   organization?: string | null;
   documents?: PersonDoc[] | null;
+  /** facts written for the life summary (hobby, publications, honours...) */
+  highlights?: Highlight[] | null;
   email?: string | null;
   facebook?: string | null;
   photo_url?: string | null;

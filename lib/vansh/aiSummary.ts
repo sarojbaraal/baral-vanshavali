@@ -7,7 +7,7 @@ export async function generateAiSummary(db: SupabaseClient, g: Pick<Graph, "byId
   const { data, error } = await db.functions.invoke("generate-ai-insights", {
     body: {
       action: "summarize",
-      person: { name: p.name, gender: p.gender, birth_bs: p.birth_bs, death_bs: p.death_bs, is_living: p.is_living, birth_place: p.birth_place, notes: p.notes },
+      person: { name: p.name, gender: p.gender, birth_bs: p.birth_bs, death_bs: p.death_bs, is_living: p.is_living, birth_place: p.birth_place, highlights: p.highlights },
       family_context: {
         father: (p.father_id && g.byId[p.father_id]?.name) || "अज्ञात",
         mother: (p.mother_id && g.byId[p.mother_id]?.name) || "अज्ञात",
