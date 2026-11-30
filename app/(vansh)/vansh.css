@@ -371,7 +371,7 @@ dialog[open] { animation: pop .22s var(--ease); }
 dialog::backdrop { background: rgba(30, 36, 20, .55); backdrop-filter: blur(4px); }
 dialog h3 { margin-bottom: .5rem; }
 dialog.ed { width: min(960px, 96vw); padding: 0; overflow: hidden; }
-.edw { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: min(88dvh, 820px); }
+.edw { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: min(calc(88dvh - 46px), 774px); }
 .eds { padding: 2rem 1.2rem; text-align: center; background: linear-gradient(180deg, color-mix(in srgb, var(--in) 16%, var(--bg-2)), var(--bg-2)); border-right: 1px solid var(--line); }
 .eds .pp-av { margin: 0 auto .9rem; width: 108px; height: 108px; }
 .eds b { display: block; font: 400 1.15rem var(--f-disp); overflow-wrap: anywhere; }
@@ -493,7 +493,7 @@ dialog.ed { width: min(960px, 96vw); padding: 0; overflow: hidden; }
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
   dialog { padding: 1.2rem 1.1rem; }
   dialog.ed { width: 100vw; max-width: 100vw; height: var(--vvh, 100dvh); max-height: var(--vvh, 100dvh); border-radius: 0; top: var(--vvt, 0px); bottom: auto; margin: 0; }
-  .edw { grid-template-columns: 1fr; height: var(--vvh, 100dvh); }
+  .edw { grid-template-columns: 1fr; height: calc(var(--vvh, 100dvh) - 46px); }
   .eds { display: none; }
   .edb { padding: 1.2rem 1rem .6rem; }
   .edg { grid-template-columns: 1fr; }
@@ -777,12 +777,28 @@ details.rv[open] > summary::after { transform: rotate(180deg); }
 .dlp-tbl th, .dlp-tbl td { padding: .3rem .5rem; border-bottom: 1px solid var(--line); text-align: left; }
 .dlp-tbl th { position: sticky; top: 0; background: var(--solid); }
 
-/* ---------- movable dialog ---------- */
-.dlg-grip { position: sticky; top: 0; z-index: 20; height: 0; display: flex; justify-content: center; align-items: flex-start; gap: .4rem; pointer-events: none; }
-.dlg-grip > * { pointer-events: auto; }
-.dlg-drag { margin-top: 4px; padding: 2px 12px; font-size: .72rem; line-height: 1.5; color: var(--mut); background: color-mix(in srgb, var(--solid) 88%, transparent); border: 1px solid var(--line-2); border-radius: 99px; cursor: grab; touch-action: none; user-select: none; }
+/* ---------- dialog title bar (drag handle, title, see-behind, close) ---------- */
+dialog { --dp-x: 1.6rem; --dp-t: 1.5rem; }
+dialog.ed { --dp-x: 0px; --dp-t: 0px; }
+.dlg-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: .4rem; min-height: 46px; margin: calc(-1 * var(--dp-t)) calc(-1 * var(--dp-x)) .8rem; padding: 0 .6rem 0 .5rem; background: color-mix(in srgb, var(--bg-2, var(--solid)) 92%, var(--solid)); border-bottom: 1px solid var(--line-2); }
+dialog.ed .dlg-bar { margin: 0; }
+.dlg-drag { flex: 1; min-width: 0; display: flex; align-items: center; gap: .55rem; align-self: stretch; padding: 0 .4rem; cursor: grab; touch-action: none; user-select: none; }
 .dlg-drag:active { cursor: grabbing; }
-.dlg-peek { margin-top: 4px; min-height: 0 !important; width: 28px; height: 22px; padding: 0 !important; font-size: .75rem; border-radius: 99px; touch-action: none; }
+.dlg-grab { color: var(--mut); font-size: .9rem; }
+.dlg-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 .98rem var(--f-disp); color: var(--ink); }
+.dlg-peek, .dlg-x { flex: none; min-height: 0 !important; width: 32px; height: 32px; padding: 0 !important; border-radius: 50%; }
+.dlg-peek { font-size: .8rem; touch-action: none; }
+.dlg-x { font-size: 1rem; line-height: 1; }
+.dlg-x:hover:not(:disabled) { color: var(--bad, #dc2626); border-color: color-mix(in srgb, var(--bad, #dc2626) 55%, transparent); }
+dialog [data-dt] { display: none; }
+.dlg-confirm { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 1rem; background: color-mix(in srgb, #1e2414 45%, transparent); backdrop-filter: blur(2px); }
+.dlg-cf-box { width: min(420px, 100%); padding: 1.1rem 1.2rem; border-radius: 18px; background: var(--solid); border: 2px solid var(--bad, #dc2626); box-shadow: var(--shadow-lg); }
+.dlg-cf-box h4 { margin: 0 0 .4rem; color: var(--bad, #dc2626); font-size: 1.05rem; }
+.dlg-cf-box p { margin: 0 0 .9rem; line-height: 1.6; }
+.dlg-cf-act { display: flex; flex-wrap: wrap; gap: .5rem; }
+.dlg-cf-act > button { flex: 1 1 140px; }
+.dlg-cf-act .dlg-discard { color: #fff; background: var(--bad, #dc2626); border-color: var(--bad, #dc2626); }
+.dlg-cf-act .dlg-discard:hover:not(:disabled) { background: color-mix(in srgb, var(--bad, #dc2626) 85%, #000); }
 dialog.moved::backdrop, dialog.peek::backdrop { background: transparent; backdrop-filter: none; }
 dialog.peek { opacity: .1; transition: opacity .12s; }
 dialog.moved { box-shadow: 0 14px 50px rgba(0, 0, 0, .45); }
@@ -807,14 +823,12 @@ dialog.moved { box-shadow: 0 14px 50px rgba(0, 0, 0, .45); }
   .edf button:first-child { flex: 2; }
   .pp-x { width: 44px; height: 44px; font-size: 1.5rem; }
   /* ordinary dialogs become bottom sheets */
-  dialog:not(.ed) { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 22px 22px 0 0; max-height: 90dvh; padding: 1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); }
+  dialog:not(.ed) { --dp-x: 1rem; --dp-t: 1.1rem; width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 22px 22px 0 0; max-height: 90dvh; padding: 1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom)); }
   dialog:not(.ed) .row { flex-wrap: wrap; }
   dialog:not(.ed) .row > button, dialog:not(.ed) .row > select { flex: 1 1 140px; }
   .dlw .dlopt .row button { width: 100%; }
   .dlp-img { max-height: 52dvh; }
   .dlp { width: 100%; }
-  .dlg-drag { display: none; } /* full-screen on phones: only the peek button is useful */
-  .dlg-grip { justify-content: flex-end; padding-right: 54px; }
   .tools button { min-height: 42px; }
   .cgrid .card, .mgrid > * { min-height: 56px; }
 }

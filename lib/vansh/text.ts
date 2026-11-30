@@ -59,6 +59,17 @@ export const MARITAL_OPTIONS: { v: string; l: string }[] = [
   { v: "divorced", l: "सम्बन्ध विच्छेद" },
   { v: "unknown", l: "थाहा नभएको" },
 ];
+/**
+ * Marital status when nobody has chosen one: has a husband/wife → married (divorced stays divorced), a saved value
+ * wins otherwise, under 18 → unmarried, 18 or older (or age unknown) → unknown. A dead person is aged at death.
+ */
+export function autoMarital(o: { stored?: string | null; hasSpouse: boolean; birth?: string | null; death?: string | null; living?: boolean }): string {
+  const st = o.stored && o.stored !== "unknown" ? o.stored : "";
+  if (o.hasSpouse) return st === "divorced" ? "divorced" : "married";
+  if (st) return st;
+  const a = ageN(o.birth, o.living === false ? o.death || null : null);
+  return a != null && a < 18 ? "unmarried" : "unknown";
+}
 export const maritalLabel = (v?: string | null): string => MARITAL_OPTIONS.find((o) => o.v === v)?.l || "";
 /** The other partner's gender: a man marries a woman and a woman a man. "" when this one is unknown / other. */
 export const oppositeGender = (g?: string | null): string => (g === "M" ? "F" : g === "F" ? "M" : "");

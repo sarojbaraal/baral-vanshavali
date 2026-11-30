@@ -8,7 +8,7 @@ import { ORDER, ROLE_L } from "@/lib/vansh/graph";
 import {
   GOT, buildKidRequests, buildPersonPayload, makeRequest, type KidDraft,
 } from "@/lib/vansh/requests";
-import { MARITAL_OPTIONS, ageN, fbOk, np, oppositeGender, surnameOf, wifeNames, withFatherSurname, yr } from "@/lib/vansh/text";
+import { MARITAL_OPTIONS, ageN, autoMarital, fbOk, np, oppositeGender, surnameOf, wifeNames, withFatherSurname, yr } from "@/lib/vansh/text";
 import { checkNewDocs, openDoc, uploadDocs } from "@/lib/vansh/docs";
 import { genNo, relMap } from "@/lib/vansh/relations";
 import { VIRTUAL_ME, withAnchor } from "@/lib/vansh/kinship";
@@ -133,13 +133,8 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
   const { byId } = g;
 
   const [genderSel, setGender] = useState(v.gender || "");
-  // बैवाहिक स्थिति: default "थाहा नभएको". विवाहित / सम्बन्ध विच्छेद ले जोडीको खण्ड खोल्छ।
-  const [marital, setMarital] = useState<string>(() =>
-    v.marital_status && v.marital_status !== "unknown"
-      ? v.marital_status
-      : v.spouse_id || v.married_name || v.maiden_name || v.more_spouse_ids?.length ? "married" : "unknown"
-  );
-  const married = marital === "married" || marital === "divorced";
+  // बैवाहिक स्थिति: user's own choice (null until chosen); otherwise autoMarital() below
+  const [mSel, setMSel] = useState<string | null>(null);
   const [name, setName] = useState(v.name || "");
   const [maiden, setMaiden] = useState(v.maiden_name || "");
   const [marriedName, setMarriedName] = useState(v.married_name || "");
@@ -194,6 +189,16 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
   const mother = useSx({ value: v.mother_id, label: lab(v.mother_id) });
   const spouse = useSx({ value: v.spouse_id, label: lab(v.spouse_id) });
   const opts = personOptions(g, perms);
+  const marital =
+    mSel ??
+    autoMarital({
+      stored: v.marital_status,
+      hasSpouse: !!(spouse.value || v.more_spouse_ids?.length || v.married_name || v.maiden_name),
+      birth,
+      death,
+      living,
+    });
+  const married = marital === "married" || marital === "divorced";
   const spn = v.spouse_id && byId[v.spouse_id] ? byId[v.spouse_id].name : "";
   // a man marries a woman and a woman a man: while the gender is not chosen it follows the chosen spouse's
   const spG = spouse.value ? byId[spouse.value]?.gender : "";
@@ -369,7 +374,6 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
         )}
       </aside>
       <div className="edm">
-        <button type="button" className="ghost pp-x" aria-label="बन्द" onClick={closeDialog}>×</button>
         <div className="edb">
           <h2>{title}</h2>
           <div className="sech first">व्यक्तिगत</div>
@@ -424,7 +428,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
           <div className="sech">विवाह</div>
           <label>
             बैवाहिक स्थिति
-            <select value={marital} onChange={(e) => setMarital(e.target.value)}>
+            <select value={marital} onChange={(e) => setMSel(e.target.value)}>
               {MARITAL_OPTIONS.map((o) => (
                 <option key={o.v} value={o.v}>{o.l}</option>
               ))}
@@ -570,7 +574,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
           <div className="msg" id="fm">{err}</div>
         </div>
         <div className="edf">
-          <button onClick={submit} disabled={busy}>{GOT(perms.isAdm)}</button>
+          <button data-save onClick={submit} disabled={busy}>{GOT(perms.isAdm)}</button>
           <button className="ghost" onClick={closeDialog}>रद्द</button>
         </div>
       </div>
@@ -664,6 +668,7 @@ export function KidsDialog({ parent }: { parent: VPerson }) {
       <div className="msg" id="fm">{err}</div>
       <div className="row">
         <button
+          data-save
           onClick={async () => {
             if (!me) return;
             if (!perms.canEdit(parent.id)) return setErr("यो व्यक्ति तपाईंको सम्पादन क्षेत्रमा हुनुहुन्न।");
@@ -742,7 +747,7 @@ export function SpouseDialog({ p }: { p: VPerson }) {
       <Note value={note} onChange={setNote} />
       <div className="msg" id="fm">{err}</div>
       <div className="row">
-        <button onClick={go}>{GOT(perms.isAdm)}</button>
+        <button data-save onClick={go}>{GOT(perms.isAdm)}</button>
         <button className="ghost" onClick={closeDialog}>रद्द</button>
       </div>
     </>
@@ -770,6 +775,7 @@ export function ParentDialog({ p, k }: { p: VPerson; k: "father" | "mother" }) {
       <div className="msg" id="fm">{err}</div>
       <div className="row">
         <button
+          data-save
           onClick={async () => {
             if (sx.pending) return setErr(SXMSG);
             const pl: Record<string, unknown> = {};
@@ -1028,7 +1034,7 @@ export function PasswordDialog() {
       <PasswordField label="पासवर्ड फेरि लेख्नुहोस्" value={b} onChange={setB} autoComplete="new-password" onEnter={save} />
       <div className="msg">{err}</div>
       <div className="row">
-        <button onClick={save}>सुरक्षित गर्ने</button>
+        <button data-save onClick={save}>सुरक्षित गर्ने</button>
         <button className="ghost" onClick={closeDialog}>रद्द</button>
       </div>
     </>

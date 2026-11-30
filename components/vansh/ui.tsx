@@ -1,6 +1,6 @@
 "use client";
 // Small shared UI pieces: avatar, password field, searchable person picker, BS date field, dialog host.
-import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getSiteAvatars, subscribeSiteAvatars } from "@/lib/vansh/avatars";
 import { composeDate, match, MONTHS_NE, na, np } from "@/lib/vansh/text";
 import { AD_MAX_YEAR, AD_MIN_YEAR, adToBsStr, bsToAdStr, neDate } from "@/lib/vansh/bs";
@@ -284,19 +284,58 @@ export function DateField({ value, onChange, after }: { value: string; onChange:
 }
 
 // ---------- dialog host (native <dialog>, same look as the original) ----------
+// Every pop-up gets a title bar: the heading of its content (taken from the first h2/h3, which is then hidden so it is not
+// shown twice), a drag handle, a "see behind" button and a close button. A pop-up that has a save button (marked
+// data-save) and whose fields were changed asks before closing: save, discard (red) or keep editing.
+const DLG_FIELDS = "input, select, textarea";
 export function DialogHost() {
   const { dialog, closeDialog } = useVansh();
   const ref = useRef<HTMLDialogElement>(null);
   const [off, setOff] = useState({ x: 0, y: 0 });
   const [peek, setPeek] = useState(false);
+  const [title, setTitle] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const base = useRef<string | null>(null);
+  const touched = useRef(false);
   const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const ser = useCallback(() => {
+    const d = ref.current;
+    if (!d) return "";
+    return Array.from(d.querySelectorAll<HTMLInputElement>(DLG_FIELDS))
+      .filter((el) => !el.closest(".dlg-bar, .dlg-confirm") && !["button", "submit", "reset"].includes(el.type))
+      .map((el) => (el.type === "checkbox" || el.type === "radio" ? (el.checked ? "1" : "0") : el.type === "file" ? Array.from(el.files || []).map((f) => f.name).join("|") : el.value))
+      .join("\u0001");
+  }, []);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (dialog && !d.open) d.showModal();
     if (!dialog && d.open) d.close();
-    if (!dialog) { setOff({ x: 0, y: 0 }); setPeek(false); }
+    if (!dialog) { setOff({ x: 0, y: 0 }); setPeek(false); setConfirm(false); setTitle(""); }
   }, [dialog]);
+  // title from the content, and the starting values of its fields (taken a moment after opening, so that values filled in
+  // at once by the form are not counted as changes)
+  useEffect(() => {
+    touched.current = false;
+    base.current = null;
+    if (!dialog) return;
+    const t = setTimeout(() => {
+      const h = ref.current?.querySelector<HTMLElement>("h2, h3");
+      if (h) { setTitle((h.textContent || "").trim()); h.setAttribute("data-dt", "1"); }
+      base.current = ser();
+    }, 250);
+    return () => clearTimeout(t);
+  }, [dialog, ser]);
+  const guarded = () => !!ref.current?.querySelector("[data-save]");
+  const requestClose = useCallback(() => {
+    if (guarded() && touched.current && base.current !== null && ser() !== base.current) setConfirm(true);
+    else closeDialog();
+  }, [closeDialog, ser]);
+  const saveAndClose = () => {
+    const btn = ref.current?.querySelector<HTMLButtonElement>("[data-save]");
+    setConfirm(false);
+    if (btn && !btn.disabled) btn.click(); // the form validates, saves and closes itself; on a problem it stays open with the message
+  };
   // Phones: the on-screen keyboard leaves the dialog at a stale size (dvh does not always recover when
   // it hides). Size the full-screen dialog from the visual viewport instead, and re-measure on every change.
   useEffect(() => {
@@ -325,6 +364,7 @@ export function DialogHost() {
     };
   }, [dialog]);
   const moved = off.x !== 0 || off.y !== 0;
+  const mark = () => { touched.current = true; };
   return (
     <dialog
       id="dlg"
@@ -332,13 +372,15 @@ export function DialogHost() {
       className={(dialog?.ed ? "ed" : "") + (moved ? " moved" : "") + (peek ? " peek" : "")}
       style={{ translate: `${off.x}px ${off.y}px` }}
       onClose={closeDialog}
-      onCancel={closeDialog}
+      onCancel={(e) => { e.preventDefault(); if (confirm) setConfirm(false); else requestClose(); }}
+      onInputCapture={mark}
+      onChangeCapture={mark}
     >
       {dialog && (
-        <div className="dlg-grip">
+        <div className="dlg-bar">
           <span
             className="dlg-drag"
-            title="तानेर सार्नुहोस्"
+            title="तानेर सार्नुहोस् (दुई पटक थिचे सुरुको ठाउँमा)"
             onPointerDown={(e) => {
               (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
               drag.current = { x: e.clientX, y: e.clientY, ox: off.x, oy: off.y };
@@ -352,7 +394,10 @@ export function DialogHost() {
             onPointerUp={() => { drag.current = null; }}
             onPointerCancel={() => { drag.current = null; }}
             onDoubleClick={() => setOff({ x: 0, y: 0 })}
-          >⠿ तान्नुहोस्</span>
+          >
+            <span className="dlg-grab" aria-hidden="true">⠿</span>
+            <b className="dlg-title">{title}</b>
+          </span>
           <button
             type="button"
             className="ghost dlg-peek"
@@ -362,9 +407,23 @@ export function DialogHost() {
             onPointerUp={() => setPeek(false)}
             onPointerCancel={() => setPeek(false)}
           >👁️</button>
+          <button type="button" className="ghost dlg-x" aria-label="बन्द गर्ने" title="बन्द गर्ने" onClick={requestClose}>✕</button>
         </div>
       )}
       {dialog?.node}
+      {dialog && confirm && (
+        <div className="dlg-confirm" role="alertdialog" aria-labelledby="dlg-cf-t">
+          <div className="dlg-cf-box">
+            <h4 id="dlg-cf-t">⚠ परिवर्तन सुरक्षित गरिएको छैन</h4>
+            <p>यो विन्डो बन्द गरे तपाईंले गरेका परिवर्तन हराउँछन्। के गर्ने?</p>
+            <div className="dlg-cf-act">
+              <button type="button" onClick={saveAndClose}>सुरक्षित गरेर बन्द गर्ने</button>
+              <button type="button" className="bad dlg-discard" onClick={() => { setConfirm(false); closeDialog(); }}>रद्द गरेर बन्द गर्ने</button>
+              <button type="button" className="ghost" autoFocus onClick={() => setConfirm(false)}>सम्पादन जारी राख्ने</button>
+            </div>
+          </div>
+        </div>
+      )}
     </dialog>
   );
 }
