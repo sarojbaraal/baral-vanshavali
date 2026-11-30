@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { famGroups, relMap } from "@/lib/vansh/relations";
 import { type Graph } from "@/lib/vansh/graph";
-import { ageN, dispName, match, np, surnameOf, yr } from "@/lib/vansh/text";  
+import { ageN, autoMarital, dispName, match, np, surnameOf, yr } from "@/lib/vansh/text";  
 import type { VPerson } from "@/lib/vansh/types";
 import { useVansh } from "./VanshContext";
 import { Avatar, KidCount } from "./ui";
@@ -160,7 +160,7 @@ const KEYS: FKey[] = ["gender", "age", "marital", "surname"];
 const TABS: { k: FKey; label: string; opts: [string, string][] }[] = [
   { k: "gender", label: "लिङ्ग", opts: [["F", "👩 महिला"], ["M", "👨 पुरुष"]] },
   { k: "age", label: "उमेर", opts: [["0", "०–२०"], ["20", "२०–४०"], ["40", "४०–६०"], ["60", "६०–८०"], ["80", "८०+"]] },
-  { k: "marital", label: "वैवाहिक", opts: [["m", "विवाहित"], ["u", "अविवाहित"]] },
+  { k: "marital", label: "वैवाहिक", opts: [["m", "विवाहित"], ["u", "अविवाहित"], ["x", "थाहा नभएको"]] },
   { k: "surname", label: "थर", opts: [["b2o", "बराल → अन्य"], ["o2b", "अन्य → बराल"]] },
 ];
 const STATUS: [Status, string][] = [["all", "सबै"], ["live", "🟢 जीवित"], ["dead", "🕊 दिवंगत"]];
@@ -184,7 +184,7 @@ const surnameChangeOf = (g: Graph, p: VPerson): string | null => {
   return null;
 };
 const valueOf = (g: Graph, p: VPerson, k: FKey): string | null =>
-  k === "gender" ? p.gender || null : k === "age" ? ageGroupOf(p) : k === "marital" ? (g.spousesOf(p).length ? "m" : "u") : surnameChangeOf(g, p);
+  k === "gender" ? p.gender || null : k === "age" ? ageGroupOf(p) : k === "marital" ? (({ married: "m", divorced: "m", unmarried: "u" } as Record<string, string>)[autoMarital({ stored: p.marital_status, hasSpouse: g.spousesOf(p).length > 0, birth: p.birth_bs, death: p.death_bs, living: p.is_living !== false })] || "x") : surnameChangeOf(g, p);
 
 export function MemView() {
   const { g, me, perms, pick } = useVansh();
