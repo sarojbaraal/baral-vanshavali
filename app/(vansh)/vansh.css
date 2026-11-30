@@ -1228,3 +1228,20 @@ label.chk input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin-top: 
 @keyframes bm-draw { 0% { stroke-dashoffset: 1; opacity: 1; } 35%, 80% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes bm-pop { 0%, 8% { transform: scale(0); opacity: 1; } 30%, 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .bm-l, .bm-n { animation: none; stroke-dashoffset: 0; transform: none; } }
+
+/* life-summary details (जीवन-विवरण) */
+.hle { display: grid; gap: .5rem; margin-top: .3rem; }
+.hle-note { margin: 0; font-size: .85rem; line-height: 1.6; }
+.hle-row { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 5.5rem 2.4rem; gap: .4rem; align-items: center; }
+.hle-row .hle-u { grid-column: 2 / 4; }
+.hle-x { grid-column: 4; grid-row: 1; width: 2.2rem; min-height: 0; padding: 0; }
+.hl-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
+.hl-chip { display: inline-flex; gap: .35rem; align-items: baseline; padding: .15rem .6rem; border-radius: 99px; background: color-mix(in srgb, var(--mg) 10%, var(--solid)); border: 1px solid color-mix(in srgb, var(--mg) 30%, transparent); font-size: .85rem; line-height: 1.5; }
+.hl-chip small { color: var(--mut); }
+.hl-chip a { color: inherit; text-decoration: underline; }
+@media (max-width: 640px) {
+  .hle-row { grid-template-columns: 1fr 2.6rem; padding-bottom: .5rem; border-bottom: 1px dashed var(--line-2); }
+  .hle-row > input, .hle-row .hle-u { grid-column: 1 / 3; }
+  .hle-row > select { grid-column: 1; }
+  .hle-x { grid-column: 2; grid-row: 1; }
+}
