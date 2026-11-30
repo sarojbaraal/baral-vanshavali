@@ -7,6 +7,7 @@ import type { VPerson } from "@/lib/vansh/types";
 import { chartGoto } from "@/lib/vansh/chartGoto";
 import { ageLabel, dateProof, deceasedLine, neTime } from "@/lib/vansh/bs";
 import { generateAiSummary } from "@/lib/vansh/aiSummary";
+import { cleanHighlights, hlLabel } from "@/lib/vansh/highlights";
 import { ageN, autoMarital, dispName, fbOk, maritalLabel, np, yr } from "@/lib/vansh/text";
 import { openDoc } from "@/lib/vansh/docs";
 import { useVansh } from "./VanshContext";
@@ -388,6 +389,19 @@ export default function DetailPanel({
           <Box c="" ic="🎓" l="शिक्षा" mg lock={lk("education")} ask={askFn("education")}>{p.education}</Box>
           <Box c="" ic="💼" l="पेशा" mg lock={lk("occupation")} ask={askFn("occupation")}>{p.occupation}</Box>
           <Box c="" ic="🏢" l="कार्यरत संस्था" mg lock={lk("organization")} ask={askFn("organization")}>{p.organization}</Box>
+          {!!cleanHighlights(p.highlights).length && (
+            <Box c="" ic="✨" l="जीवन-विवरण" mg>
+              <span className="hl-chips">
+                {cleanHighlights(p.highlights).map((h, i) => (
+                  <span className="hl-chip" key={i}>
+                    <small>{hlLabel(h.k)}</small>
+                    {h.u ? <a href={h.u} target="_blank" rel="noopener noreferrer">{h.t}</a> : h.t}
+                    {h.y && <small>({h.y})</small>}
+                  </span>
+                ))}
+              </span>
+            </Box>
+          )}
           <Box c="" ic="👫" l="बैवाहिक स्थिति" mg>{(() => { const m = autoMarital({ stored: p.marital_status, hasSpouse: g.spousesOf(p).length > 0, birth: p.birth_bs, death: p.death_bs, living: p.is_living !== false }); return m !== "unknown" ? maritalLabel(m) : null; })()}</Box>
           <Box c="" ic="💒" l="विवाह मिति" mg lock={lk("marriage_bs")} ask={askFn("marriage_bs")}>{dateProof(p.marriage_bs, p.marriage_exact)}</Box>
           {p.marital_status === "divorced" && <Box c="" ic="💔" l="सम्बन्ध विच्छेद मिति" mg lock={lk("divorce_bs")} ask={askFn("divorce_bs")}>{dateProof(p.divorce_bs, p.divorce_exact)}</Box>}

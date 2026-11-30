@@ -45,6 +45,7 @@ export const LABEL: Record<string, string> = {
 };
 export const XL: Record<string, string> = {
   documents: "कागजात (PDF)",
+  highlights: "जीवन-विवरण",
   facebook: "Facebook लिंक",
   add_spouse_id: "अर्को पति/पत्नी",
   add_spouse_name: "अर्को पति/पत्नी (नयाँ नाम)",

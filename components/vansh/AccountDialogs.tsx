@@ -13,6 +13,7 @@ const GROUPS: { t: string; f: { k: FieldKey; l: string }[] }[] = [
   { t: "व्यक्तिगत", f: [{ k: "birth_bs", l: "जन्ममिति र समय" }, { k: "birth_place", l: "जन्मस्थान" }, { k: "photo_url", l: "फोटो" }] },
   { t: "विवाह", f: [{ k: "marriage_bs", l: "विवाह मिति" }, { k: "divorce_bs", l: "सम्बन्ध विच्छेद मिति" }] },
   { t: "शिक्षा र पेशा", f: [{ k: "education", l: "शिक्षा" }, { k: "occupation", l: "पेशा" }, { k: "organization", l: "कार्यरत संस्था" }] },
+  { t: "जीवन-सार", f: [{ k: "highlights", l: "जीवन-विवरण (रुचि, कला, प्रकाशन, सम्मान...)" }] },
 ];
 /** Who the preview pretends to be. Same rules as get_people, so the preview never promises more than the server gives. */
 const VIEWERS = [
