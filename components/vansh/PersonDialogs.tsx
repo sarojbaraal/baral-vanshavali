@@ -912,8 +912,17 @@ const ANCHOR_LABEL: [string, string][] = [
 /** "म [व्यक्ति] को [नाता] हुँ": who the kinship terms are counted from. A member's choice is sent to the admin; an admin's (own or for another member via `userId`) applies at once. */
 export function AnchorDialog({ userId, current, onDone }: { userId?: string; current?: { target_id: string; relation_type: string } | null; onDone?: () => void }) {
   const { db, g, perms, me, closeDialog, toast, boot } = useVansh();
-  const direct = !!userId || perms.isAdm;
-  const cur = userId ? current : me?.custom_anchor;
+  // admin opening it from the tree can pick which member the sentence is about ("" = me)
+  const [subj, setSubj] = useState("");
+  const [members, setMembers] = useState<{ id: string; full_name: string | null; email: string | null; custom_anchor?: { target_id: string; relation_type: string } | null }[]>([]);
+  useEffect(() => {
+    if (userId || !perms.isAdm) return;
+    db.from("profiles").select("id,full_name,email,custom_anchor").order("full_name").then(({ data }) => setMembers((data as typeof members) || []));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db, userId, perms.isAdm]);
+  const uid = userId || subj;
+  const direct = !!uid || perms.isAdm;
+  const cur = userId ? current : subj ? members.find((m) => m.id === subj)?.custom_anchor : me?.custom_anchor;
   const [rel, setRel] = useState(cur?.relation_type || "");
   const sx = useSx({ value: cur?.target_id, label: cur?.target_id ? g.byId[cur.target_id]?.name || "" : "" });
   const [err, setErr] = useState("");
@@ -929,8 +938,17 @@ export function AnchorDialog({ userId, current, onDone }: { userId?: string; cur
   });
   const target = sx.value ? g.byId[sx.value] : undefined;
   const relT = ANCHOR_LABEL.find(([v]) => v === rel)?.[1];
-  const who = userId ? "यो सदस्य" : "म";
-  const verb = userId ? "हुनुहुन्छ" : "हुँ";
+  const subjM = members.find((m) => m.id === subj);
+  const who = userId ? "यो सदस्य" : subj ? subjM?.full_name || subjM?.email || "सदस्य" : "म";
+  const verb = uid ? "हुनुहुन्छ" : "हुँ";
+  const pickSubj = (id: string) => {
+    setSubj(id);
+    const a = id ? members.find((m) => m.id === id)?.custom_anchor : me?.custom_anchor;
+    setRel(a?.relation_type || "");
+    if (a?.target_id) sx.pickValue(a.target_id, g.byId[a.target_id]?.name || "");
+    else sx.setText("");
+    setErr("");
+  };
 
   // what the choice means for the family: the "me" the kinship terms will be counted from
   const result = useMemo(() => {
@@ -959,13 +977,13 @@ export function AnchorDialog({ userId, current, onDone }: { userId?: string; cur
     if (!clear && !direct) ({ error } = await db.rpc("request_anchor", { p_target: sx.value, p_rel: rel }));
     else {
       const args = clear ? { p_target: null, p_rel: null } : { p_target: sx.value, p_rel: rel };
-      ({ error } = userId ? await db.rpc("admin_set_anchor", { p_user: userId, ...args }) : await db.rpc("set_my_anchor", args));
+      ({ error } = uid ? await db.rpc("admin_set_anchor", { p_user: uid, ...args }) : await db.rpc("set_my_anchor", args));
     }
     setBusy(false);
     if (error) return setErr(error.message);
     toast(clear ? "सन्दर्भ हटाइयो" : direct ? "✅ सन्दर्भ सुरक्षित भयो" : "✅ अनुरोध एडमिनलाई पठाइयो — स्वीकृत भएपछि लागू हुन्छ");
     closeDialog();
-    if (!userId) await boot();
+    if (!uid || uid === me?.id) await boot();
     onDone?.();
   };
   return (
@@ -979,7 +997,17 @@ export function AnchorDialog({ userId, current, onDone }: { userId?: string; cur
       )}
       {!direct && mine?.status === "rejected" && <p className="msg">पछिल्लो अनुरोध एडमिनले स्वीकार गरेनन्। ठीक नाता छानेर फेरि पठाउन सक्नुहुन्छ।</p>}
       <div className="anc-sent">
-        <span>{who}</span>
+        {!userId && perms.isAdm ? (
+          <select value={subj} onChange={(e) => pickSubj(e.target.value)} aria-label="सदस्य">
+            <option value="">म</option>
+            {members.filter((m) => m.id !== me?.id).map((m) => (
+              <option key={m.id} value={m.id}>{m.full_name || m.email}</option>
+            ))}
+          </select>
+        ) : (
+          <span>{who}</span>
+        )}
+        {!userId && perms.isAdm && <span>सदस्य</span>}
         <div className="anc-blank"><Sx st={sx} options={opts} /></div>
         <span>को</span>
         <select value={rel} onChange={(e) => setRel(e.target.value)} aria-label="नाता">
@@ -988,7 +1016,7 @@ export function AnchorDialog({ userId, current, onDone }: { userId?: string; cur
             <option key={v} value={v}>{t}</option>
           ))}
         </select>
-        <span>{verb}।</span>
+        <span>{uid ? "हुनुहुन्छ" : "हुँ"}।</span>
       </div>
       {target && relT ? (
         <div className="anc-confirm">
