@@ -275,13 +275,49 @@ details.menu > div button:hover:not(:disabled) { color: var(--ink); background: 
 #chart {
   position: relative; overflow: hidden; height: calc(100dvh - 190px); min-height: 440px;
   border-radius: 24px; border: 1px solid var(--line-2); cursor: grab; touch-action: none;
-  background:
-    radial-gradient(circle, var(--line-2) 1px, transparent 1.4px) 0 0 / 30px 30px,
-    radial-gradient(ellipse 80% 70% at 50% 0%, color-mix(in srgb, var(--in) 16%, transparent), transparent 70%),
-    color-mix(in srgb, var(--bg) 72%, var(--solid));
+  background: color-mix(in srgb, var(--bg) 88%, var(--solid));
 }
 #chart:active { cursor: grabbing; }
-.chartwrap:fullscreen #chart { height: calc(100dvh - 130px); }
+.chartwrap:fullscreen #chart, .chartwrap.isfs #chart { height: calc(100dvh - 130px); }
+.chartwrap.isfs { position: fixed; inset: 0; z-index: 90; padding: .6rem; background: var(--bg); }
+body.pfs { overflow: hidden; }
+body.pfs .appbar, body.pfs #tabs { display: none; }
+
+/* bottom dock: phones/tablets only; desktop keeps the top toolbar */
+.dock { display: none; }
+@media (max-width: 900px) {
+  .tools .dsk { display: none; }
+  .dock {
+    position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 60;
+    display: flex; justify-content: space-around; gap: 2px; padding: .25rem;
+    background: var(--solid); border: 1px solid var(--line-2); border-radius: 20px; box-shadow: var(--shadow-lg);
+  }
+  .dock > button {
+    flex: 1; min-width: 0; min-height: 50px; padding: .2rem .1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    color: var(--ink-2); background: none; border: 0; border-radius: 14px; box-shadow: none; font-weight: 500;
+  }
+  .dock > button i { font-style: normal; font-size: 1.25rem; line-height: 1.1; }
+  .dock > button small { font-size: .66rem; line-height: 1; white-space: nowrap; }
+  .dock > button:hover:not(:disabled), .dock > button:active:not(:disabled) { background: var(--cy-glow); transform: none; box-shadow: none; }
+  .dock > button[aria-pressed="true"], .dock > button[aria-expanded="true"] { color: var(--cy); background: var(--cy-glow); }
+  .dock > button:disabled { opacity: .35; }
+  .dockmore {
+    position: absolute; right: 0; bottom: calc(100% + 8px); min-width: 220px; display: grid; gap: 2px; padding: .4rem;
+    background: var(--solid); border: 1px solid var(--line-2); border-radius: 16px; box-shadow: var(--shadow-lg);
+  }
+  .dockmore > button { justify-content: flex-start; width: 100%; min-height: 44px; }
+  .dockmore details.menu > div { position: static; box-shadow: none; border: 0; padding: 0; min-width: 0; }
+  .dockmore details.menu summary { width: 100%; min-height: 44px; }
+  .chartwrap { padding-bottom: 76px; }
+  .chartwrap.isfs, .chartwrap:fullscreen { padding: 0; }
+  .chartwrap:fullscreen .tools, .chartwrap.isfs .tools { display: none; }
+  .chartwrap:fullscreen #chart, .chartwrap.isfs #chart { height: 100dvh; border-radius: 0; border: 0; }
+  body:has(.dock) #det { bottom: calc(76px + env(safe-area-inset-bottom)); max-height: 66dvh; }
+  .gmfab { display: none; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .dock { left: auto; right: 8px; width: min(520px, 60vw); }
+}
 #stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 #stage.anim { transition: transform .45s var(--ease); }
 #stage > svg { position: absolute; left: 0; top: 0; overflow: visible; }
@@ -289,9 +325,9 @@ details.menu > div button:hover:not(:disabled) { color: var(--ink); background: 
 .ln[data-m] { stroke: var(--mg); stroke-dasharray: 6 5; }
 .ln.dim { opacity: .1; }
 .ln.path { stroke: var(--mg); stroke-width: 2.6; filter: drop-shadow(0 0 4px var(--mg-glow)); }
-.band rect { fill: var(--ink); opacity: .028; }
+.band rect { fill: var(--ink); opacity: .07; }
 .band.odd rect { opacity: .0; }
-.band text { font-size: 12px; fill: var(--mut); opacity: .75; letter-spacing: .02em; pointer-events: none; }
+.band text { font-size: 13px; font-weight: 700; fill: var(--ink-2); opacity: .9; letter-spacing: .02em; pointer-events: none; }
 .ln.on { stroke: var(--cy); stroke-width: 2.8; filter: drop-shadow(0 0 5px var(--cy-glow)); }
 .cd {
   position: absolute; display: flex; align-items: center; gap: .65rem; padding: .5rem .7rem .5rem .6rem; overflow: hidden;

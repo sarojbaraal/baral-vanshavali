@@ -51,6 +51,8 @@ export default function TreeView() {
 
   const [mode, setMode] = useState<"mine" | "all">(myPosId && byId[myPosId] ? "mine" : "all");
   const [hlId, setHlId] = useState<string | null>(null);
+  const [fs, setFs] = useState(false); // real or simulated (iOS) full screen
+  const [more, setMore] = useState(false);
   const hlRef = useRef<string | null>(null);
   hlRef.current = hlId;
   const hl = useMemo(() => (hlId ? g.branchOf([hlId]) : null), [g, hlId]);
@@ -242,7 +244,12 @@ export default function TreeView() {
         clear();
       }
     };
-    const onFs = () => setTimeout(fit, 120);
+    const onFs = () => {
+      const on = !!document.fullscreenElement;
+      setFs(on);
+      if (!on) unlockLandscape();
+      setTimeout(fit, 120);
+    };
     window.addEventListener("keydown", onKey);
     document.addEventListener("fullscreenchange", onFs);
     const zr = zrRef.current!;
@@ -354,6 +361,36 @@ export default function TreeView() {
   };
 
   // ---------- tools ----------
+  const unlockLandscape = () => {
+    try {
+      (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
+    } catch {}
+  };
+  // real full screen where supported (Android/desktop), landscape lock on phones/tablets;
+  // iOS Safari cannot fullscreen a page element, so fall back to a fixed full-viewport layout
+  const toggleFs = async () => {
+    const el = cwRef.current;
+    setMore(false);
+    if (!el) return;
+    if (document.fullscreenElement) return void document.exitFullscreen();
+    if (fs) {
+      setFs(false);
+      document.body.classList.remove("pfs");
+      return void setTimeout(fit, 120);
+    }
+    if (el.requestFullscreen) {
+      try {
+        await el.requestFullscreen();
+        const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+        if (matchMedia("(pointer:coarse)").matches) await o?.lock?.("landscape").catch(() => {});
+        return;
+      } catch {}
+    }
+    setFs(true);
+    document.body.classList.add("pfs");
+    setTimeout(fit, 120);
+  };
+  useEffect(() => () => document.body.classList.remove("pfs"), []);
   const mid = (f: number) => {
     const c = chartRef.current!;
     zoomAt(f, c.clientWidth / 2, c.clientHeight / 2);
@@ -386,7 +423,7 @@ export default function TreeView() {
   const on = (el: boolean | null) => (el === true ? " hl" : el === false ? " dim" : "");
 
   return (
-    <div className="chartwrap" id="cw" ref={cwRef}>
+    <div className={"chartwrap" + (fs ? " isfs" : "")} id="cw" ref={cwRef}>
       <div className="tools">
         <PersonSearch
           id="q"
@@ -401,18 +438,14 @@ export default function TreeView() {
           onChoose={choose}
           summary={(n) => <span id="qc" className="mut">{n ? `${np(n)} मिल्यो` : "भेटिएन"}</span>}
         />
-        <button className="ghost" aria-label="सानो" onClick={() => mid(0.9)}>−</button>
+        <button className="ghost dsk" aria-label="सानो" onClick={() => mid(0.9)}>−</button>
         <input type="number" id="zr" ref={zrRef} min={2} max={250} step={5} inputMode="numeric" aria-label="जुम प्रतिशत" title="जुम % लेखेर Enter थिच्नुहोस्" />
         <span className="mut zp">%</span>
-        <button className="ghost" aria-label="ठूलो" onClick={() => mid(1.1)}>+</button>
-        <button
-          className="ghost"
-          aria-label="पूरा स्क्रिन"
-          onClick={() => (document.fullscreenElement ? document.exitFullscreen() : cwRef.current?.requestFullscreen?.())}
-        >
-          ⛶
+        <button className="ghost dsk" aria-label="ठूलो" onClick={() => mid(1.1)}>+</button>
+        <button className="ghost dsk" aria-label="पूरा स्क्रिन" onClick={toggleFs}>
+          {fs ? "🗗" : "⛶"}
         </button>
-        <span className="seg sm" role="group" aria-label="वृक्षको दृश्य">
+        <span className="seg sm dsk" role="group" aria-label="वृक्षको दृश्य">
           <button className={mode === "mine" ? "on" : ""} aria-pressed={mode === "mine"} disabled={!road} title={road ? "आफ्नो शाखा मात्र खोलेर बाँकी बन्द" : "आफ्नो स्थान तोकेपछि"} onClick={() => { setMode("mine"); compact(); }}>
             🌿 मेरो शाखा
           </button>
@@ -420,9 +453,40 @@ export default function TreeView() {
             🌳 पूरा रुख
           </button>
         </span>
-        <button className="ghost" title="आफ्नो स्थान / नाता सन्दर्भ तोक्ने" onClick={() => openDialog(<AnchorDialog />)}>🧭 नाता सन्दर्भ</button>
-        <DownloadMenu />
+        <button className="ghost dsk" title="आफ्नो स्थान / नाता सन्दर्भ तोक्ने" onClick={() => openDialog(<AnchorDialog />)}>🧭 नाता सन्दर्भ</button>
+        <span className="dsk"><DownloadMenu /></span>
       </div>
+      <nav className="dock" aria-label="वृक्ष नियन्त्रण" onPointerDown={(e) => e.stopPropagation()}>
+        <button aria-label="सानो" onClick={() => mid(0.9)}><i>−</i><small>सानो</small></button>
+        <button aria-label="ठूलो" onClick={() => mid(1.1)}><i>+</i><small>ठूलो</small></button>
+        <button aria-label="पूरै देखाउने" onClick={() => fit()}><i>⤢</i><small>पूरै</small></button>
+        <button aria-label="मेरो स्थान" disabled={!myPosId} onClick={() => goMe()}><i>📍</i><small>म</small></button>
+        <button
+          aria-label={mode === "mine" ? "पूरा रुख" : "मेरो शाखा"}
+          disabled={mode === "all" && !road}
+          onClick={() => {
+            if (mode === "mine") {
+              setMode("all");
+              setCollapsed(new Set());
+              afterDraw.current = fit;
+            } else {
+              setMode("mine");
+              compact();
+            }
+          }}
+        >
+          <i>{mode === "mine" ? "🌳" : "🌿"}</i>
+          <small>{mode === "mine" ? "पूरा रुख" : "मेरो शाखा"}</small>
+        </button>
+        <button aria-label="पूरा स्क्रिन" aria-pressed={fs} onClick={toggleFs}><i>{fs ? "🗗" : "⛶"}</i><small>{fs ? "बाहिर" : "फुल"}</small></button>
+        <button aria-label="थप" aria-expanded={more} onClick={() => setMore((v) => !v)}><i>⋯</i><small>थप</small></button>
+        {more && (
+          <div className="dockmore" onClick={() => setMore(false)}>
+            <button className="ghost" onClick={() => openDialog(<AnchorDialog />)}>🧭 नाता सन्दर्भ</button>
+            <div onClick={(e) => e.stopPropagation()}><DownloadMenu /></div>
+          </div>
+        )}
+      </nav>
       <div id="chart" ref={chartRef} onPointerDown={onChartDown} onClick={onChartClick} onKeyDown={(e) => {
         const id = (e.target as HTMLElement).dataset?.id;
         if (e.key === "Enter" && id) select(id);
