@@ -9,7 +9,7 @@ import {
   GOT, buildKidRequests, buildPersonPayload, makeRequest, type KidDraft,
 } from "@/lib/vansh/requests";
 import { HighlightsEditor } from "./HighlightsEditor";
-import type { Highlight } from "@/lib/vansh/highlights";
+import { hlKey, type Highlight } from "@/lib/vansh/highlights";
 import { MARITAL_OPTIONS, ageN, autoMarital, fbOk, np, oppositeGender, surnameOf, wifeNames, withFatherSurname, yr } from "@/lib/vansh/text";
 import { checkNewDocs, openDoc, uploadDocs } from "@/lib/vansh/docs";
 import { genNo, relMap } from "@/lib/vansh/relations";
@@ -202,6 +202,22 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
       living,
     });
   const married = marital === "married" || marital === "divorced";
+  // Save stays off until something is changed (a cropped / uploaded photo or a new PDF counts). The starting values are taken a
+  // moment after opening, once the form has finished filling in its own defaults (surnames, spouse gender...).
+  const curKey = JSON.stringify([
+    genderSel, mSel, name, maiden, marriedName, living, birth, death, birthExact, deathExact, marriageExact, divorceBs, divorceExact,
+    deathTithi, deathReason, birthTime, birthPlace, deathPlace, education, occupation, organization, hlKey(hl), docs.map((d) => d.path),
+    newDocs.map((f) => f.name + f.size), marriageBs, phone, fb, address, notes, nt, father.text, father.value, mother.text, mother.value,
+    spouse.text, spouse.value, photo ? photo.size + photo.name : "",
+  ]);
+  const curRef = useRef(curKey);
+  curRef.current = curKey;
+  const [baseKey, setBaseKey] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setBaseKey(curRef.current), 400);
+    return () => clearTimeout(t);
+  }, []);
+  const dirty = baseKey !== null && curKey !== baseKey;
   const spn = v.spouse_id && byId[v.spouse_id] ? byId[v.spouse_id].name : "";
   // a man marries a woman and a woman a man: while the gender is not chosen it follows the chosen spouse's
   const spG = spouse.value ? byId[spouse.value]?.gender : "";
@@ -580,7 +596,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
           <div className="msg" id="fm">{err}</div>
         </div>
         <div className="edf">
-          <button data-save onClick={submit} disabled={busy}>{GOT(perms.isAdm)}</button>
+          <button data-save onClick={submit} disabled={busy || !dirty} title={dirty ? undefined : "कुनै परिवर्तन गरिएको छैन"}>{GOT(perms.isAdm)}</button>
           <button className="ghost" onClick={closeDialog}>रद्द</button>
         </div>
       </div>

@@ -39,11 +39,11 @@ const isMinor = (p: Priv) => {
 const HL_KIND: Record<string, string> = { hobby: "रुचि / शौक", art: "कला / संगीत", pub: "प्रकाशन / लेख", social: "सामाजिक भूमिका", award: "सम्मान / पुरस्कार", contrib: "योगदान", other: "अन्य" };
 const hlText = (h: unknown): string => {
   const by: Record<string, string[]> = {};
-  (Array.isArray(h) ? h : []).slice(0, 20).forEach((x: { k?: string; t?: string; y?: string }) => {
+  (Array.isArray(h) ? h : []).slice(0, 7).forEach((x: { k?: string; t?: string; d?: string }) => {
     const t = cut(x?.t, 200);
     if (!t) return;
     const k = x?.k && HL_KIND[x.k] ? x.k : "other";
-    (by[k] ||= []).push(x?.y ? `${t} (${cut(x.y, 9)})` : t);
+    (by[k] ||= []).push(x?.d ? `${t} — ${cut(x.d, 600)}` : t);
   });
   return Object.keys(HL_KIND).filter((k) => by[k]).map((k) => `${HL_KIND[k]}: ${by[k].join("; ")}`).join(" | ");
 };
@@ -111,7 +111,7 @@ async function gemini(key: string, ctx: Ctx, self = false): Promise<{ summary: s
 - पिता: ${cut(ctx.father, 120)}
 - माता: ${cut(ctx.mother, 120)}
 - जीवनसाथी: ${cut(ctx.spouse, 120)}
-- सन्तान: ${cut(ctx.children, 400)}${ctx.extra ? `\n- जीवन-विवरण (व्यक्ति/परिवारले लेखेको; रुचि, कला, प्रकाशन, सामाजिक भूमिका, सम्मान): ${cut(ctx.extra, 1500)}` : ""}
+- सन्तान: ${cut(ctx.children, 400)}${ctx.extra ? `\n- जीवन-विवरण (व्यक्ति/परिवारले लेखेको; रुचि, कला, प्रकाशन, सामाजिक भूमिका, सम्मान): ${cut(ctx.extra, 3500)}` : ""}
 `;
   const payload = JSON.stringify({
     contents: [{ role: "user", parts: [{ text: `${self ? SYSTEM_SELF : SYSTEM}\n\n${user}` }] }],
@@ -199,7 +199,7 @@ const lastWord = (n?: string | null) => {
 };
 
 async function geminiBio(key: string, f: Record<string, string>, baral: boolean): Promise<string> {
-  const lines = Object.entries(f).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${cut(v, k.startsWith("जीवन-विवरण") ? 1500 : 500)}`).join("\n");
+  const lines = Object.entries(f).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${cut(v, k.startsWith("जीवन-विवरण") ? 3500 : 500)}`).join("\n");
   const payload = JSON.stringify({
     contents: [{ role: "user", parts: [{ text: `${SYSTEM_BIO}\n\nव्यक्तिगत विवरण (तथ्यांक मात्र):\n${lines}${baral ? `\n- साझा वंश-जानकारी: ${COMMON}` : ""}\n` }] }],
     generationConfig: { temperature: 0.2, maxOutputTokens: 4000 },

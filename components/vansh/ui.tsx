@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getSiteAvatars, subscribeSiteAvatars } from "@/lib/vansh/avatars";
 import { composeDate, match, MONTHS_NE, na, np } from "@/lib/vansh/text";
-import { AD_MAX_YEAR, AD_MIN_YEAR, adToBsStr, bsToAdStr, neDate } from "@/lib/vansh/bs";
+import { reflowDate } from "@/lib/vansh/dateEdit";
+import { AD_MAX_YEAR, AD_MIN_YEAR, adToBsPartial, bsToAdPartial, neDate } from "@/lib/vansh/bs";
 import type { VPerson } from "@/lib/vansh/types";
 import type { Graph, Perms } from "@/lib/vansh/graph";
 import { useVansh } from "./VanshContext";
@@ -186,52 +187,41 @@ export function Sx({
 }
 
 // ---------- BS date field: one box, auto "YYYY-MM-DD" in Nepali digits ----------
-/** digits → "YYYY", "YYYY-MM" or "YYYY-MM-DD"; a month/day that can only be one digit long gets its leading 0. */
-function fmtDate(digits: string): string {
-  let y = digits.slice(0, 4);
-  let rest = digits.slice(4);
-  let m = "";
-  let d = "";
-  if (rest) {
-    if (+rest[0] > 1) rest = "0" + rest;
-    m = rest.slice(0, 2);
-    rest = rest.slice(2);
-  }
-  if (rest) {
-    if (+rest[0] > 3) rest = "0" + rest;
-    d = rest.slice(0, 2);
-  }
-  y = y.slice(0, 4);
-  return [y, m, d].filter((x, i) => x || i === 0).join("-");
-}
-
 export function DateField({ value, onChange, after }: { value: string; onChange: (v: string) => void; after?: React.ReactNode }) {
   const initial = String(value || "").replace(/(-00)+$/, "");
   const [text, setText] = useState(np(initial));
   // the date can be typed in BS (default) or AD; it is always stored and shown as BS in Nepali digits
   const [ad, setAd] = useState(false);
+  const inp = useRef<HTMLInputElement>(null);
+  const caret = useRef<number | null>(null);
+  useEffect(() => {
+    const el = inp.current;
+    if (el && caret.current !== null && document.activeElement === el) el.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  });
   const plain = na(text);
   const [y, m = "", d = ""] = plain.split("-");
-  const conv = ad && y.length === 4 && m.length === 2 && d.length === 2 ? adToBsStr(plain) : null;
+  // AD: a complete date, or just the year ("1993" / "1993-00-00") or year and month ("1993-08-00") converts to BS
+  const adOk = ad && y.length === 4 && (m.length === 0 || m.length === 2) && (d.length === 0 || d.length === 2);
+  const conv = adOk ? adToBsPartial(plain) : null;
   const bad = ad
     ? y.length === 4 && (+y < AD_MIN_YEAR || +y > AD_MAX_YEAR)
       ? `ई.सं. ${np(AD_MIN_YEAR)} देखि ${np(AD_MAX_YEAR)} सम्मको मिति मात्र वि.सं. मा बदलिन्छ`
-      : d.length === 2 && !conv ? "यो ई.सं. मिति मिलेन" : ""
+      : (m.length === 2 && +m > 12) ? "महिना ०० (थाहा छैन) वा ०१ देखि १२ सम्म हुनुपर्छ"
+      : adOk && !conv ? "यो ई.सं. मिति मिलेन" : ""
     : (m.length === 2 && +m > 12 ? "महिना ०० (थाहा छैन) वा ०१ देखि १२ सम्म हुनुपर्छ" : "") ||
       (d.length === 2 && +d > 32 ? "गते ०० (थाहा छैन) वा ०१ देखि ३२ सम्म हुनुपर्छ" : "");
-  const change = (raw: string) => {
-    let digits = na(raw).replace(/\D/g, "").slice(0, 8);
-    // a backspace over an auto-inserted hyphen must still delete a digit
-    if (raw.length < text.length && digits === plain.replace(/\D/g, "")) digits = digits.slice(0, -1);
-    const f = fmtDate(digits);
+  const change = (raw: string, pos: number | null) => {
+    const grow = raw.length > text.length;
+    const f = reflowDate(na(raw), grow);
     setText(np(f));
+    if (pos !== null && f.length === na(raw).replace(/[^\d-]/g, "").length) caret.current = pos;
     const [yy, mm, dd] = f.split("-");
     if (ad) {
-      // only a complete, valid AD date is converted; until then the stored BS value is left alone
-      if (yy?.length === 4 && mm?.length === 2 && dd?.length === 2) {
-        const bs = adToBsStr(f);
-        if (bs) onChange(bs);
-      }
+      // year / year-month / full AD dates are converted as soon as they are complete; until then the stored BS value stays
+      const okAd = yy?.length === 4 && (!mm || mm.length === 2) && (!dd || dd.length === 2);
+      const bs = okAd ? adToBsPartial(f) : null;
+      if (bs) onChange(bs);
       return;
     }
     onChange(composeDate(yy || "", mm && +mm >= 1 && +mm <= 12 ? mm : "", dd && +dd >= 1 && +dd <= 32 ? dd : ""));
@@ -240,42 +230,44 @@ export function DateField({ value, onChange, after }: { value: string; onChange:
   const switchTo = (toAd: boolean) => {
     if (toAd === ad) return;
     setAd(toAd);
-    // the date already entered is converted to the other calendar (only a complete date can be converted)
-    if (toAd) setText(np(bsToAdStr(String(value || "")) || ""));
+    // the date already entered is shown in the other calendar; a partial date keeps its unknown parts as 00
+    if (toAd) setText(np(bsToAdPartial(String(value || ""))));
     else setText(np(String(value || "").replace(/(-00)+$/, "")));
   };
   const finish = () => {
     // leaving the box with a converted AD date: show it as the Nepali (BS) date it became
     if (ad && conv) {
       setAd(false);
-      setText(np(conv));
+      setText(np(conv.replace(/(-00)+$/, "")));
     }
   };
+  const partialAd = ad && conv && (m.length !== 2 || +m === 0 || d.length !== 2 || +d === 0);
   return (
     <div className="dtr1">
       <div className="dtrow">
         <div className="dbox">
           <input
+            ref={inp}
             className="dsingle"
             inputMode="numeric"
             autoComplete="off"
             maxLength={10}
-            placeholder={ad ? "YYYY-MM-DD (ई.सं.)" : "बर्ष-महिना-गते"}
+            placeholder={ad ? "YYYY-MM-DD (ई.सं.) वा सालमात्र" : "बर्ष-महिना-गते"}
             aria-label={ad ? "मिति (ई.सं.)" : "मिति (वि.सं.)"}
             aria-invalid={bad ? true : undefined}
             value={text}
-            onChange={(e) => change(e.target.value)}
+            onChange={(e) => change(e.target.value, e.target.selectionStart)}
             onBlur={finish}
           />
           <div className="dmode" role="group" aria-label="मितिको प्रकार">
-            <button type="button" className={ad ? "" : "on"} onClick={() => switchTo(false)}>BS</button>
-            <button type="button" className={ad ? "on" : ""} onClick={() => switchTo(true)}>AD</button>
+            <button type="button" className={ad ? "" : "on"} aria-pressed={!ad} onClick={() => switchTo(false)}>BS</button>
+            <button type="button" className={ad ? "on" : ""} aria-pressed={ad} onClick={() => switchTo(true)}>AD</button>
           </div>
         </div>
         {after}
       </div>
-      {ad && conv && !bad && <small className="mut">= {neDate(conv)} (वि.सं.) — बाहिर थिचेपछि यही देखिन्छ</small>}
-      {ad && !conv && !bad && <small className="mut">पूरा मिति (वर्ष-महिना-गते) लेख्नुहोस्</small>}
+      {ad && conv && !bad && <small className="mut">= {neDate(conv)} (वि.सं.){partialAd ? " — अनुमानित" : ""} · बाहिर थिचेपछि यही देखिन्छ</small>}
+      {ad && !conv && !bad && <small className="mut">पूरा मिति (वर्ष-महिना-गते) वा वर्ष मात्र लेख्नुहोस् — थाहा नभएको महिना/गतेलाई ०० लेख्नुहोस्</small>}
       {!ad && y.length === 4 && m.length === 2 && +m === 0 && !bad && <small className="mut">{np(y)} साल (महिना/गते थाहा छैन)</small>}
       {!ad && m.length === 2 && +m >= 1 && +m <= 12 && !bad && <small className="mut">{MONTHS_NE[+m - 1]}{d.length === 2 ? ` ${np(+d)} गते` : ""}, {np(y)}</small>}
       {bad && <small className="dterr">{bad}</small>}
@@ -437,13 +429,47 @@ export function Toast() {
   );
 }
 
-/** ✔ box under a date: ticked = the date is proven (documents / certain), unticked = an estimate. */
-export function ProofBox({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+/** Verified seal (blue scalloped badge with a white check, as on Facebook / WhatsApp): the date is proven. */
+export function VerifiedBadge({ size = 18, title = "प्रमाणित मिति" }: { size?: number; title?: string }) {
   return (
-    <label className={"proof" + (checked ? " on" : "")}>
-      <input type="checkbox" checked={checked && !disabled} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span className="pbx" aria-hidden="true">{checked && !disabled ? "✓" : ""}</span>
-      <span>{checked && !disabled ? "प्रमाणित" : "अनुमानित"}</span>
-    </label>
+    <svg className="vbadge" width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={title}>
+      <title>{title}</title>
+      <path
+        fill="#1d9bf0"
+        d="M12 1.6l2.4 1.7 2.9-.3 1.2 2.7 2.6 1.4-.2 2.9 1.6 2.4-1.6 2.4.2 2.9-2.6 1.4-1.2 2.7-2.9-.3L12 22.4l-2.4-1.7-2.9.3-1.2-2.7-2.6-1.4.2-2.9L1.5 12l1.6-2.4-.2-2.9 2.6-1.4 1.2-2.7 2.9.3z"
+      />
+      <path fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" d="M7.6 12.3l3 3 5.9-6.2" />
+    </svg>
+  );
+}
+
+/** A stored date in words, then either the verified seal (proven) or "अनुमानित" (an estimate). */
+export function ProofDate({ date, exact }: { date?: string | null; exact?: boolean | null }) {
+  const t = neDate(date);
+  if (!t) return null;
+  return (
+    <span className="pdate">
+      {t}
+      {exact ? <VerifiedBadge size={17} /> : <em className="pest">अनुमानित</em>}
+    </span>
+  );
+}
+
+/**
+ * "प्रमाणित | अनुमानित" switch next to a date. Both choices are always visible and the chosen one is filled, so nothing has to be
+ * clicked to find out the state: proven (documents / certain) = verified seal, estimate = amber. Off until a date is written.
+ */
+export function ProofBox({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  const on = checked && !disabled;
+  return (
+    <span className={"proof2" + (disabled ? " off" : "")} role="group" aria-label="मिति प्रमाणित कि अनुमानित" title={disabled ? "पहिले मिति लेख्नुहोस्" : "प्रमाणित = कागजात वा पक्का मिति · अनुमानित = अन्दाजी मिति"}>
+      <button type="button" className={on ? "yes on" : "yes"} aria-pressed={on} disabled={disabled} onClick={() => onChange(true)}>
+        <VerifiedBadge size={15} title="" />
+        प्रमाणित
+      </button>
+      <button type="button" className={!on && !disabled ? "est on" : "est"} aria-pressed={!on && !disabled} disabled={disabled} onClick={() => onChange(false)}>
+        अनुमानित
+      </button>
+    </span>
   );
 }
