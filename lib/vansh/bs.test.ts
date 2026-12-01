@@ -28,3 +28,21 @@ describe("BS helpers", () => {
     expect(daysUntilBs("2050-00-00", new Date(2026, 3, 14))).toBeNull();
   });
 });
+
+import { adToBsPartial, bsToAdPartial } from "./bs";
+describe("partial BS <-> AD dates", () => {
+  it("year only / year+month convert to an AD year (or year-month) with 00 for the unknown part", () => {
+    expect(bsToAdPartial("2050-00-00")).toBe("1993-00-00");
+    expect(bsToAdPartial("2050-05-00")).toMatch(/^1993-0[89]-00$/);
+    expect(bsToAdPartial("2050-05-10")).toBe("1993-08-26");
+    expect(bsToAdPartial("")).toBe("");
+  });
+  it("AD year / year-month go back to a BS year / year-month", () => {
+    expect(adToBsPartial("1993-00-00")).toBe("2050-00-00");
+    expect(adToBsPartial("1993")).toBe("2050-00-00");
+    expect(adToBsPartial("1993-08-00")).toMatch(/^2050-0[45]-00$/);
+    expect(adToBsPartial("1993-08-26")).toBe("2050-05-10");
+    expect(adToBsPartial("1800-01-01")).toBeNull();
+    expect(adToBsPartial("1993-13-01")).toBeNull();
+  });
+});

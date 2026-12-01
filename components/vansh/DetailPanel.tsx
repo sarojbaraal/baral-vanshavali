@@ -5,7 +5,8 @@ import { relMap, relsOf, genNo } from "@/lib/vansh/relations";
 import { ordinalOf } from "@/lib/vansh/kinship";
 import type { VPerson } from "@/lib/vansh/types";
 import { chartGoto } from "@/lib/vansh/chartGoto";
-import { ageLabel, dateProof, deceasedLine, neTime } from "@/lib/vansh/bs";
+import { ageLabel, deceasedLine, neDate, neTime } from "@/lib/vansh/bs";
+import { ProofDate } from "./ui";
 import { generateAiSummary } from "@/lib/vansh/aiSummary";
 import { cleanHighlights, hlLabel } from "@/lib/vansh/highlights";
 import { ageN, autoMarital, dispName, fbOk, maritalLabel, np, yr } from "@/lib/vansh/text";
@@ -380,9 +381,9 @@ export default function DetailPanel({
           )}
           </Sec>
           <Sec id="pi" title="व्यक्तिगत विवरण" col={col} toggle={toggle}>
-          <Box c="#F59E0B" ic="🎂" l="जन्म मिति" lock={lk("birth_bs")} ask={askFn("birth_bs")}>{dateProof(p.birth_bs, p.birth_exact)}</Box>
+          <Box c="#F59E0B" ic="🎂" l="जन्म मिति" lock={lk("birth_bs")} ask={askFn("birth_bs")}>{neDate(p.birth_bs) ? <ProofDate date={p.birth_bs} exact={p.birth_exact} /> : ""}</Box>
           <Box c="#F59E0B" ic="🕰" l="जन्म समय" mg>{neTime(p.birth_time)}</Box>
-          {!p.is_living && <Box c="#6B7280" ic="🕊" l="मृत्यु मिति">{dateProof(p.death_bs, p.death_exact)}</Box>}
+          {!p.is_living && <Box c="#6B7280" ic="🕊" l="मृत्यु मिति">{neDate(p.death_bs) ? <ProofDate date={p.death_bs} exact={p.death_exact} /> : ""}</Box>}
           {!p.is_living && <Box c="#6B7280" ic="🌙" l="मृत्यु तिथि" mg>{p.death_tithi}</Box>}
           {!p.is_living && <Box c="#6B7280" ic="🩺" l="मृत्युको कारण" mg>{p.death_reason}</Box>}
           {!p.is_living && <Box c="#6B7280" ic="🪦" l="मृत्यु स्थान" mg>{p.death_place}</Box>}
@@ -391,20 +392,20 @@ export default function DetailPanel({
           <Box c="" ic="🏢" l="कार्यरत संस्था" mg lock={lk("organization")} ask={askFn("organization")}>{p.organization}</Box>
           {!!cleanHighlights(p.highlights).length && (
             <Box c="" ic="✨" l="जीवन-विवरण" mg>
-              <span className="hl-chips">
+              <span className="hl-list">
                 {cleanHighlights(p.highlights).map((h, i) => (
-                  <span className="hl-chip" key={i}>
+                  <span className="hl-item" key={i}>
                     <small>{hlLabel(h.k)}</small>
-                    {h.u ? <a href={h.u} target="_blank" rel="noopener noreferrer">{h.t}</a> : h.t}
-                    {h.y && <small>({h.y})</small>}
+                    <b>{h.u ? <a href={h.u} target="_blank" rel="noopener noreferrer">{h.t}</a> : h.t}</b>
+                    {h.d && <span className="hl-d">{h.d}</span>}
                   </span>
                 ))}
               </span>
             </Box>
           )}
           <Box c="" ic="👫" l="बैवाहिक स्थिति" mg>{(() => { const m = autoMarital({ stored: p.marital_status, hasSpouse: g.spousesOf(p).length > 0, birth: p.birth_bs, death: p.death_bs, living: p.is_living !== false }); return m !== "unknown" ? maritalLabel(m) : null; })()}</Box>
-          <Box c="" ic="💒" l="विवाह मिति" mg lock={lk("marriage_bs")} ask={askFn("marriage_bs")}>{dateProof(p.marriage_bs, p.marriage_exact)}</Box>
-          {p.marital_status === "divorced" && <Box c="" ic="💔" l="सम्बन्ध विच्छेद मिति" mg lock={lk("divorce_bs")} ask={askFn("divorce_bs")}>{dateProof(p.divorce_bs, p.divorce_exact)}</Box>}
+          <Box c="" ic="💒" l="विवाह मिति" mg lock={lk("marriage_bs")} ask={askFn("marriage_bs")}>{neDate(p.marriage_bs) ? <ProofDate date={p.marriage_bs} exact={p.marriage_exact} /> : ""}</Box>
+          {p.marital_status === "divorced" && <Box c="" ic="💔" l="सम्बन्ध विच्छेद मिति" mg lock={lk("divorce_bs")} ask={askFn("divorce_bs")}>{neDate(p.divorce_bs) ? <ProofDate date={p.divorce_bs} exact={p.divorce_exact} /> : ""}</Box>}
           {p.gender === "F" && (
             <>
               <Box c="#EC4899" ic="👰" l="विवाहअघिको थर">{p.maiden_name}</Box>

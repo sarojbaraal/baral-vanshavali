@@ -201,7 +201,7 @@ export function describeRequest(
         k === "documents" && Array.isArray(v)
           ? v.length ? v.map((d: { name?: string }) => d?.name || "PDF").join(", ") : "सबै हटाइयो"
           : k === "highlights" && Array.isArray(v)
-            ? v.length ? (v as Highlight[]).map((h) => `${hlLabel(h.k)}: ${h.t}${h.y ? ` (${h.y})` : ""}`).join("; ") : "सबै हटाइयो"
+            ? v.length ? (v as Highlight[]).map((h) => `${hlLabel(h.k)}: ${h.t}`).join("; ") : "सबै हटाइयो"
           : k === "marital_status"
             ? maritalLabel(String(v)) || "—"
             : k.endsWith("_id") ? byId[String(v)]?.name || "—" : v === true ? "हो" : v === false ? "होइन" : (v as string) || "—";

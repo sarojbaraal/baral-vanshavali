@@ -31,6 +31,34 @@ export function bsToAdStr(bs: string): string | null {
   }
 }
 
+/**
+ * Stored BS value (complete or partial) → text for the AD box. A complete date converts exactly; "yyyy-00-00" (year only) and
+ * "yyyy-mm-00" (month, no day) become the AD year / year-month most of it falls in, written the same way ("yyyy-00-00").
+ */
+export function bsToAdPartial(bs: string): string {
+  const [y, m, d] = na(bs).split("-").map((x) => parseInt(x, 10) || 0);
+  if (!y) return "";
+  if (m && d) return bsToAdStr(bs) || "";
+  const ad = bsToAdStr(m ? `${y}-${z(m)}-15` : `${y}-04-01`); // mid-month / Shrawan 1 (mid-July)
+  if (!ad) return "";
+  const [ay, am] = ad.split("-");
+  return m ? `${ay}-${am}-00` : `${ay}-00-00`;
+}
+
+/**
+ * AD text (complete, or "yyyy", "yyyy-mm", "yyyy-00-00", "yyyy-mm-00") → stored BS value, or null. A year-only or month-only
+ * AD date spans two BS years / months, so it is placed at its middle: the result is an estimate.
+ */
+export function adToBsPartial(ad: string): string | null {
+  const [y, m, d] = na(ad).split("-").map((x) => parseInt(x, 10) || 0);
+  if (!y || y < AD_MIN_YEAR || y > AD_MAX_YEAR || m > 12) return null;
+  if (m && d) return adToBsStr(`${y}-${z(m)}-${z(d)}`);
+  const bs = adToBsStr(m ? `${y}-${z(m)}-15` : `${y}-07-01`);
+  if (!bs) return null;
+  const [by, bm] = bs.split("-");
+  return m ? `${by}-${bm}-00` : `${by}-00-00`;
+}
+
 /** Today's exact BS date [year, month, day] (falls back to null outside the table). */
 export function todayBs(now: Date = new Date()): [number, number, number] | null {
   const s = adToBsStr(`${now.getFullYear()}-${z(now.getMonth() + 1)}-${z(now.getDate())}`);
