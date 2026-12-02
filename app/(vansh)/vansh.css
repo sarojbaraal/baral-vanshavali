@@ -712,7 +712,7 @@ details.menu > div { max-width: calc(100vw - 2rem); z-index: 60; }
 .kpt { margin: 0 1.1rem .6rem; font-size: .88rem; line-height: 1.8; color: var(--ink-2); }
 .kpt .kl { all: unset; cursor: pointer; color: var(--cy); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
 .kpt .kl:hover { color: var(--ink); }
-.kpt .ka { margin: 0 .35rem; color: var(--mut); }
+.kpt .ka { margin: 0 .2rem; color: var(--mut); }
 .kpt .ke { color: var(--ink); font-weight: 700; }
 .mq-top { margin-bottom: .8rem; }
 

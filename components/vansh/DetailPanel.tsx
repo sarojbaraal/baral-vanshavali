@@ -9,7 +9,7 @@ import { ageLabel, deceasedLine, neDate, neTime } from "@/lib/vansh/bs";
 import { ProofDate, VerifiedBadge } from "./ui";
 import { generateAiSummary } from "@/lib/vansh/aiSummary";
 import { cleanHighlights, hlLabel } from "@/lib/vansh/highlights";
-import { ageN, autoMarital, dispName, fbOk, maritalLabel, np, yr } from "@/lib/vansh/text";
+import { ageN, autoMarital, dispName, dropSharedSurname, fbOk, maritalLabel, np, yr } from "@/lib/vansh/text";
 import { openDoc } from "@/lib/vansh/docs";
 import { useVansh } from "./VanshContext";
 import { Avatar, KidCount } from "./ui";
@@ -341,11 +341,11 @@ export default function DetailPanel({
               <p className="kpt">
                 {lineage.map((x, i) => (
                   <React.Fragment key={x.id}>
-                    {i > 0 && <span className="ka">→</span>}
+                    {i > 0 && <span className="ka" aria-hidden="true">&gt;</span>}
                     {can(x.id) ? (
-                      <button className={`kl ${x.id === p.id ? "ke" : ""}`} onClick={() => x.id !== p.id && pick(x.id)}>{dispName(x, true)}</button>
+                      <button className={`kl ${x.id === p.id ? "ke" : ""}`} onClick={() => x.id !== p.id && pick(x.id)}>{dropSharedSurname(dispName(x, true), lineage[i + 1]?.name)}</button>
                     ) : (
-                      <span>{nm(x)}</span>
+                      <span>{dropSharedSurname(nm(x), lineage[i + 1]?.name)}</span>
                     )}
                   </React.Fragment>
                 ))}
