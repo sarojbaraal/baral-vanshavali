@@ -59,6 +59,18 @@ const MENU: { a: AccountAction; l: string; icon: string; sep?: boolean }[] = [
   { a: "report", l: "समस्या रिपोर्ट", icon: "M12 3l10 18H2zM12 10v5M12 18v.5" },
 ];
 
+// icons for the bottom bar (phones/tablets): 24px outline paths, one per place
+const ICON: Record<string, string> = {
+  home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
+  lineage: "M12 21V11M12 11c-4 0-6-2-6-5M12 11c4 0 6-2 6-5M12 16c-3 0-5-1.5-5-4M12 16c3 0 5-1.5 5-4M8 21h8",
+  members: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2 .7 3.5 2.6 3.5 5.7",
+  history: "M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0zM12 5.5V19",
+  profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7",
+  admin: "M12 3l8 3v6c0 4.5-3.3 7.8-8 9-4.7-1.2-8-4.5-8-9V6zM9 12l2.2 2.2L15.5 10",
+  contact: "M4 5h16v14H4zM4 7l8 6 8-6",
+  login: "M14 4h6v16h-6M10 8l-4 4 4 4M6 12h10",
+};
+
 export function Logo({ size = 48 }: { size?: number }) {
   // the approved Baral heritage badge (public/logo.png)
   // eslint-disable-next-line @next/next/no-img-element
@@ -277,6 +289,37 @@ export default function SiteNav({
             </Link>
           )}
         </nav>
+        {!wait && (
+          <nav className="sn-dock" aria-label="तलको मेनु">
+            {items.map((it) => (
+              <Link
+                key={it.k}
+                href={it.href}
+                aria-current={active === it.k ? "page" : undefined}
+                className={active === it.k ? "on" : ""}
+                onClick={(e) => {
+                  if (it.tab && onTab) {
+                    e.preventDefault();
+                    onTab(it.tab);
+                  }
+                }}
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={ICON[it.k] || ICON.home} />
+                </svg>
+                <span>{it.l}</span>
+              </Link>
+            ))}
+            {acc === null && (
+              <Link href="/app" className="cta">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={ICON.login} />
+                </svg>
+                <span>लगइन</span>
+              </Link>
+            )}
+          </nav>
+        )}
         <div className="sn-end">
           {acc && (
             <button className="sn-add" onClick={() => acc.onAction("add")} title="सदस्य थप्ने">

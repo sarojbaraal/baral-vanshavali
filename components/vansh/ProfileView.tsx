@@ -20,7 +20,7 @@ import { np } from "@/lib/vansh/text";
 import { ageLabel, deceasedLine } from "@/lib/vansh/bs";
 import { openDoc } from "@/lib/vansh/docs";
 import { useVansh } from "./VanshContext";
-import { Avatar } from "./ui";
+import { Avatar, FactValue, VerifiedBadge } from "./ui";
 import { MineView } from "./RequestViews";
 import { AnchorDialog, PersonForm } from "./PersonDialogs";
 import { useTodayLabel } from "./HeroAi";
@@ -189,8 +189,8 @@ export default function ProfileView({ pid }: { pid?: string }) {
           <p className="prof-kin">{kin.length > 1 ? kin.join(" → ") : "वंश-क्रम पूरा भइसकेको छैन"}</p>
           <p className="prof-chips">
             {gen > 0 && <span>{np(gen)} औँ पुस्ता</span>}
-            {age && p.is_living !== false && <span>उमेर {age}</span>}
-            <span>{p.is_living === false ? "दिवङ्गत" + (deceasedLine(p) ? ": " + deceasedLine(p) : "") : "जीवित"}</span>
+            {age && p.is_living !== false && <span>उमेर {age}{p.birth_exact && <VerifiedBadge size={15} />}</span>}
+            <span>{p.is_living === false ? "दिवङ्गत" + (deceasedLine(p) ? ": " + deceasedLine(p) : "") : "जीवित"}{p.is_living === false && p.birth_exact && p.death_exact && deceasedLine(p) && <VerifiedBadge size={15} />}</span>
           </p>
         </div>
         <div className="prof-act">
@@ -251,7 +251,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
             {facts.map((f) => (
               <React.Fragment key={f.k}>
                 <dt>{f.k}</dt>
-                <dd className={f.locked ? "lockd" : undefined} title={f.locked ? "यो विवरण मालिकले वा साइटको नियमले लुकाएको छ" : undefined}>{f.v}
+                <dd className={f.locked ? "lockd" : undefined} title={f.locked ? "यो विवरण मालिकले वा साइटको नियमले लुकाएको छ" : undefined}><FactValue v={f.v} />
                   {f.locked && f.key && other && me?.position_person_id && (
                     <button type="button" className="fa-ask" onClick={() => openDialog(<FieldRequestDialog personId={p.id} fields={[f.key!]} name={p.name} />)}>
                       अनुमति माग्ने

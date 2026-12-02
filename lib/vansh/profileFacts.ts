@@ -27,7 +27,7 @@ export function profileFacts(g: Graph, p: VPerson, opts: { showEmail?: boolean; 
     if (L.has(key)) out.push({ k: label, v: LOCKED_TEXT, locked: true, key });
   };
   const age = ageLabel(p);
-  add("जन्म मिति (वि.सं.)", dateProof(p.birth_bs, p.birth_exact) + (age && p.is_living !== false ? ` · उमेर ${age}` : ""));
+  add("जन्म मिति (वि.सं.)", dateProof(p.birth_bs, p.birth_exact) + (age && p.is_living !== false ? ` · उमेर ${age}${p.birth_exact ? " ✔" : ""}` : ""));
   lock("birth_bs", "जन्म मिति (वि.सं.)");
   add("जन्म समय", neTime(p.birth_time));
   add("जन्म स्थान", p.birth_place);

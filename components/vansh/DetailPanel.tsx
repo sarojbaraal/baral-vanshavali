@@ -6,7 +6,7 @@ import { ordinalOf } from "@/lib/vansh/kinship";
 import type { VPerson } from "@/lib/vansh/types";
 import { chartGoto } from "@/lib/vansh/chartGoto";
 import { ageLabel, deceasedLine, neDate, neTime } from "@/lib/vansh/bs";
-import { ProofDate } from "./ui";
+import { ProofDate, VerifiedBadge } from "./ui";
 import { generateAiSummary } from "@/lib/vansh/aiSummary";
 import { cleanHighlights, hlLabel } from "@/lib/vansh/highlights";
 import { ageN, autoMarital, dispName, fbOk, maritalLabel, np, yr } from "@/lib/vansh/text";
@@ -255,7 +255,9 @@ export default function DetailPanel({
             <div className="pp-l">
               🧬 पुस्ता# {np(genNo(g, p.id, depthOf))}
               {age ? " · उमेर " + age : ""}
+              {age && p.birth_exact && <VerifiedBadge size={15} />}
               {gone ? " · दिवङ्गत: " + gone : ""}
+              {gone && p.birth_exact && p.death_exact && <VerifiedBadge size={15} />}
             </div>
             {g.addrOf(p) && <div className="pp-l">📍 {g.addrOf(p)}</div>}
           </div>
