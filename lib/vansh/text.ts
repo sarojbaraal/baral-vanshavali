@@ -145,6 +145,12 @@ export const surnameOf = (n?: string | null): string => {
   return w.length > 1 ? w[w.length - 1] : "";
 };
 
+/** In a chain of ancestors the surname is written once: dropped when the next person has the same one ("शिवराज बराल" before "रामप्रसाद बराल" → "शिवराज"). */
+export const dropSharedSurname = (name: string, nextName?: string | null): string => {
+  const sn = surnameOf(name);
+  return sn && sn === surnameOf(nextName) ? name.trim().slice(0, name.trim().length - sn.length).trim() : name;
+};
+
 /** A child written with a first name only takes the father's surname ("सरोज" + "हरि बराल" → "सरोज बराल"). */
 export const withFatherSurname = (name: string, fatherName?: string | null): string => {
   const n = name.trim();
