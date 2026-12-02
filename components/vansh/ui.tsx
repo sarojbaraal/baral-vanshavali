@@ -443,6 +443,21 @@ export function VerifiedBadge({ size = 18, title = "प्रमाणित म
   );
 }
 
+/** Text where each "✔" proof mark (see dateProof) is drawn as the verified seal. */
+export function FactValue({ v }: { v: string }) {
+  const parts = v.split("✔");
+  return (
+    <>
+      {parts.map((t, i) => (
+        <React.Fragment key={i}>
+          {t.replace(/ +$/, i < parts.length - 1 ? " " : "")}
+          {i < parts.length - 1 && <VerifiedBadge size={16} />}
+        </React.Fragment>
+      ))}
+    </>
+  );
+}
+
 /** A stored date in words, then either the verified seal (proven) or "अनुमानित" (an estimate). */
 export function ProofDate({ date, exact }: { date?: string | null; exact?: boolean | null }) {
   const t = neDate(date);
