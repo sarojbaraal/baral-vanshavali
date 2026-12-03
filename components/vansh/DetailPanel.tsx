@@ -84,6 +84,15 @@ export default function DetailPanel({
 }) {
   const { db, g, me, sel, perms, pick, unpick, openDialog, toast, reload, setTab, openProfile } = useVansh();
   const [more, setMore] = useState(false);
+  // desktop: the panel can be folded to a small tab so the chart is fully visible (remembered on this device)
+  const [folded, setFolded] = useState(() => {
+    try { return localStorage.getItem("vv_det_fold") === "1"; } catch { return false; }
+  });
+  const fold = (v: boolean) => {
+    setFolded(v);
+    try { localStorage.setItem("vv_det_fold", v ? "1" : "0"); } catch {}
+  };
+  const [famAll, setFamAll] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
   // folded sections are remembered on this device
@@ -237,9 +246,16 @@ export default function DetailPanel({
 
   return (
     <>
-    <aside id="det" ref={asideRef} data-snap={snap} style={top ? { top } : undefined}>
-      <div className="pp-fix" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+    <aside id="det" ref={asideRef} data-snap={snap} className={folded ? "folded" : ""} style={top ? { top } : undefined}>
+      {folded && (
+        <button type="button" className="det-tab" onClick={() => fold(false)} aria-label={`${dispName(p)} — पैनल खोल्नुहोस्`} title="पैनल खोल्नुहोस्" aria-expanded={false}>
+          <span className={`pp-av g${p.gender || "O"}`}><Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /></span>
+          <i aria-hidden="true">›</i>
+        </button>
+      )}
+      <div className="pp-fix" hidden={folded} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
         <button type="button" className="sheet-handle" aria-label="उचाइ बदल्नुहोस्" onClick={() => setSnap(((snap + 1) % 3) as 0 | 1 | 2)} />
+        <button className="ghost pp-fold" aria-label="पैनल लुकाउने" aria-expanded={true} title="पैनल लुकाउने (चार्ट पूरा देखिन्छ)" onClick={() => fold(true)}>‹</button>
         <button className="ghost pp-x" id="dx" aria-label="बन्द" onClick={unpick}>×</button>
         <div className="pp-top">
           <div className="pp-avw">
@@ -270,30 +286,22 @@ export default function DetailPanel({
             <button className="ghost" onClick={showInChart} title="चार्टमा हेर्नुहोस्">
               <i>🌳</i>चार्ट
             </button>
-            {perms.isStaff && me?.position_person_id !== p.id && (
-              <button className="ghost" onClick={() => openDialog(<PrivacyDialog personId={p.id} />)} title="गोपनीयता सेटिङ">
-                <i>🔒</i>गोपनीयता
-              </button>
-            )}
-            {isAdm && (
-              <button className="ghost" disabled={busyAi} onClick={aiSummary} title="AI सारांश">
-                <i>📖</i>शारांश
-              </button>
-            )}
             {ce && (
-              <>
-                <button className="ghost" onClick={() => openDialog(<PersonForm action="update" p={p} />, true)} title={isAdm ? "सच्याउने" : "सच्याउने (अनुरोध)"}>
-                  <i>✏️</i>सच्च्याउने
-                </button>
-                <button className="ghost" onClick={() => openDialog(<AddMenu p={p} />)}><i>➕</i>सदस्य जोड्ने</button>
-              </>
+              <button className="ghost" onClick={() => openDialog(<PersonForm action="update" p={p} />, true)} title={isAdm ? "सच्याउने" : "सच्याउने (अनुरोध)"}>
+                <i>✏️</i>सच्याउने
+              </button>
             )}
             <div className="pp-moreW" ref={moreRef}>
-              <button className={`ghost ${more ? "on" : ""}`} aria-haspopup="menu" aria-expanded={more} onClick={() => setMore((m) => !m)}>
-                <i>⋯</i>थप बिकल्प
+              <button className={`ghost ${more ? "on" : ""}`} aria-haspopup="menu" aria-expanded={more} aria-label="थप विकल्प" title="थप विकल्प" onClick={() => setMore((m) => !m)}>
+                <i>⋯</i>थप
               </button>
               {more && (
                 <div className="pp-menu" role="menu">
+                  {ce && <button role="menuitem" onClick={() => { setMore(false); openDialog(<AddMenu p={p} />); }}>➕ सदस्य जोड्ने</button>}
+                  {perms.isStaff && me?.position_person_id !== p.id && (
+                    <button role="menuitem" onClick={() => { setMore(false); openDialog(<PrivacyDialog personId={p.id} />); }}>🔒 गोपनीयता सेटिङ</button>
+                  )}
+                  {isAdm && <button role="menuitem" disabled={busyAi} onClick={() => { setMore(false); aiSummary(); }}>📖 AI सारांश</button>}
                   {onPrint && <button role="menuitem" onClick={() => { setMore(false); onPrint(p.id); }}>🖨️ प्रिन्ट</button>}
                   {ce && isAdm && <button role="menuitem" onClick={() => { setMore(false); openDialog(<InviteDialog p={p} />); }}>🔗 निम्तो पठाउने</button>}
                   {isAdm && (
@@ -312,7 +320,7 @@ export default function DetailPanel({
           </div>
         )}
       </div>
-      {lim ? (
+      {folded ? null : lim ? (
         <p className="mut" style={{ marginTop: "1rem" }}>यो शाखाको नाम मात्र हेर्न मिल्छ।</p>
       ) : (
         <>
@@ -354,7 +362,7 @@ export default function DetailPanel({
           )}
           <Sec id="fam" title="परिवार" col={col} toggle={toggle}>
           {RL.length ? (
-            RL.map(({ q, l, self }) => {
+            (famAll ? RL : RL.slice(0, 8)).map(({ q, l, self }) => {
               const ok = can(q.id);
               return (
                 <div
@@ -380,6 +388,11 @@ export default function DetailPanel({
             })
           ) : (
             <p className="mut">कुनै नाता जोडिएको छैन।</p>
+          )}
+          {RL.length > 8 && (
+            <button type="button" className="ghost fam-more" aria-expanded={famAll} onClick={() => setFamAll((v) => !v)}>
+              {famAll ? "कम देखाउने" : `+${RL.length - 8} थप देखाउने`}
+            </button>
           )}
           </Sec>
           <Sec id="pi" title="व्यक्तिगत विवरण" col={col} toggle={toggle}>

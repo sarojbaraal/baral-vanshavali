@@ -1319,3 +1319,23 @@ label.chk input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin-top: 
 @media (prefers-reduced-motion: no-preference) { .ptip { animation: ptipIn .12s ease-out; } }
 @keyframes ptipIn { from { opacity: 0; transform: translateY(3px); } }
 [data-tip] { -webkit-touch-callout: none; }
+
+/* ---- PR B: compact actions + foldable side panel ---- */
+.pp-act { display: flex; flex-wrap: nowrap; gap: .4rem; }
+.pp-act > button, .pp-act > .pp-moreW { flex: 1 1 0; min-width: 0; }
+.pp-act > .pp-moreW > button { width: 100%; }
+.pp-act button { flex-direction: row; gap: .35rem; height: 40px; min-height: 40px; font-size: .82rem; padding: .2rem .5rem; }
+.pp-act button i { font-size: 1rem; }
+.pp-act button.on { background: var(--cy-glow); color: var(--ink); border-color: var(--cy); }
+.fam-more { display: block; width: calc(100% - 2.2rem); margin: .4rem 1.1rem 0; min-height: 40px; font-size: .84rem; }
+#det .fr { padding-top: .35rem; padding-bottom: .35rem; min-height: 44px; }
+.pp-fold, .det-tab { display: none; }
+@media (min-width: 761px) {
+  .pp-fold { display: grid; place-items: center; position: absolute; right: 3.2rem; top: .7rem; z-index: 3; width: 34px; min-height: 34px; padding: 0; font-size: 1.2rem; border-radius: 50%; }
+  #det.folded { width: 52px; height: 64px; min-height: 0; overflow: hidden; padding: 0; border-radius: 0 16px 16px 0; left: 0; animation: none; }
+  #det.folded .det-tab { display: flex; align-items: center; justify-content: space-between; gap: 2px; width: 100%; height: 100%; padding: 4px 6px; border: 0; background: none; cursor: pointer; color: var(--ink-2); }
+  #det.folded .det-tab .pp-av { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; display: block; }
+  #det.folded .det-tab i { font-style: normal; font-size: 1.1rem; }
+  #det { transition: width .18s ease; }
+}
+@media (prefers-reduced-motion: reduce) { #det { transition: none; } }
