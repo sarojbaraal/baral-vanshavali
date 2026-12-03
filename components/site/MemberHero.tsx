@@ -11,6 +11,7 @@ import { treeArtSvg } from "@/lib/vansh/treeArt";
 import { fatherLine } from "@/lib/vansh/profileFacts";
 import { genNo } from "@/lib/vansh/relations";
 import { np } from "@/lib/vansh/text";
+import Onboarding from "./Onboarding";
 
 export default function MemberHero({ children }: { children: React.ReactNode }) {
   const { d } = useMember();
@@ -41,6 +42,7 @@ export default function MemberHero({ children }: { children: React.ReactNode }) 
             <Link className="btn" href="/app?do=kin">आफ्नो स्थान छान्नुहोस्</Link>
             <Link className="btn ghost" href="/app?tab=tree">वंशावली हेर्नुहोस्</Link>
           </div>
+          <Onboarding me={undefined} uid={d.uid} />
           <div className="hp-grid"><HeroOccasions /></div>
         </div>
       </div>
@@ -67,6 +69,7 @@ export default function MemberHero({ children }: { children: React.ReactNode }) 
           <li><b>{np(kids)}</b> सन्तान</li>
           <li><b>{np(open)}</b> सदस्य तपाईंले हेर्न मिल्ने</li>
         </ul>
+        <Onboarding me={me} uid={d.uid} />
         <div className="hp-grid">
           <HeroStory />
           <HeroOccasions />

@@ -4,9 +4,11 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { baseTerm } from "@/lib/vansh/kinship";
 import { dispName, match, np, yr } from "@/lib/vansh/text";
+import { rank, words } from "@/lib/vansh/search";
 import type { VPerson } from "@/lib/vansh/types";
 
 interface Row { p: VPerson; sub: string }
+
 interface Section { title: string; rows: Row[] }
 
 export default function PersonSearch({
@@ -68,8 +70,15 @@ export default function PersonSearch({
     });
     byRel.forEach((rows, t) => out.push({ title: `${t} (${np(rows.length)})`, rows }));
     const shown = new Set(out.flatMap((s) => s.rows.map((r) => r.p.id)));
-    const names = people.filter((p) => !shown.has(p.id) && match(p.name, q)).map((p) => ({ p, sub: sub(p) }));
+    const toks = words(q);
+    const hits = people
+      .filter((p) => !shown.has(p.id))
+      .map((p) => ({ p, ...rank(p, toks) }))
+      .filter((x) => x.r >= 0);
+    const names = hits.filter((x) => x.r < 2).sort((a, b) => a.r - b.r).map((x) => ({ p: x.p, sub: sub(x.p) }));
+    const other = hits.filter((x) => x.r === 2).map((x) => ({ p: x.p, sub: [x.why, sub(x.p)].filter(Boolean).join(" · ") }));
     if (names.length) out.push({ title: `नाम (${np(names.length)})`, rows: names });
+    if (other.length) out.push({ title: `अन्य विवरणमा (${np(other.length)})`, rows: other });
     return out;
   }, [people, rel, q]);
 

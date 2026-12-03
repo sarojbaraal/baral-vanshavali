@@ -8,6 +8,7 @@ import {
   CH, CW, GEN, SCREEN_DIMS, compactCollapsed, computeLayout, initialCollapsed, myBranchCollapsed, openUp,
 } from "@/lib/vansh/layout";
 import { dispName, match, np, yr } from "@/lib/vansh/text";
+import MiniMap from "./MiniMap";
 import { lodOf } from "@/lib/vansh/lod";
 import { relMap } from "@/lib/vansh/relations";
 import type { VPerson } from "@/lib/vansh/types";
@@ -71,6 +72,10 @@ export default function TreeView() {
   const zrRef = useRef<HTMLInputElement>(null);
   const cwRef = useRef<HTMLDivElement>(null);
   const V = useRef<View>({ x: 0, y: 0, k: 1 });
+  const mmUpd = useRef<(() => void) | null>(null);
+  const mmView = useCallback(() => V.current, []);
+  const mmSize = useCallback(() => ({ w: chartRef.current?.clientWidth || 1, h: chartRef.current?.clientHeight || 1 }), []);
+  const mmReg = useCallback((fn: (() => void) | null) => { mmUpd.current = fn; }, []);
   const afterDraw = useRef<(() => void) | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (fn: () => void, ms: number) => {
@@ -95,6 +100,15 @@ export default function TreeView() {
     if (stageRef.current && stageRef.current.dataset.lod !== lodOf(v.k)) stageRef.current.dataset.lod = lodOf(v.k);
     stageRef.current?.style.setProperty("--ik", String(1 / v.k));
     if (zrRef.current) zrRef.current.value = String(Math.round(v.k * 100));
+    mmUpd.current?.();
+  };
+  const mmCenter = (lx: number, ly: number) => {
+    const c = chartRef.current;
+    if (!c) return;
+    const v = V.current;
+    v.x = c.clientWidth / 2 - lx * v.k;
+    v.y = c.clientHeight / 2 - ly * v.k;
+    applyV();
   };
   const zoomAt = (f: number, cx: number, cy: number) => {
     const v = V.current;
@@ -491,6 +505,7 @@ export default function TreeView() {
         const id = (e.target as HTMLElement).dataset?.id;
         if (e.key === "Enter" && id) select(id);
       }}>
+        <MiniMap layout={layout} cardH={CH} view={mmView} size={mmSize} centerAt={mmCenter} register={mmReg} />
         <div id="stage" ref={stageRef} style={{ width: layout.W, height: layout.H }}>
           <svg width={layout.W} height={layout.H}>
             {rows.map((d) => {
