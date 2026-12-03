@@ -408,7 +408,7 @@ button.tg:hover:not(:disabled) { transform: translateX(-50%) scale(1.12); box-sh
 
 /* ---------- dialogs ---------- */
 dialog {
-  width: min(560px, 94vw); max-height: 92dvh; padding: 1.5rem 1.6rem; margin: auto; color: var(--ink); overflow: auto; overscroll-behavior: contain;
+  width: min(560px, 94vw); max-height: 92dvh; padding: var(--dp-t) var(--dp-x); margin: auto; color: var(--ink); overflow: auto; overscroll-behavior: contain;
   background: color-mix(in srgb, var(--solid) 94%, transparent); border: 1px solid var(--line-2); border-radius: 24px; box-shadow: var(--shadow-lg);
   backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
 }
@@ -537,7 +537,7 @@ dialog.ed { width: min(960px, 96vw); padding: 0; overflow: hidden; }
   .tools { padding: .45rem; }
   #det { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; max-height: 76dvh; border-radius: 22px; animation: rise .3s var(--ease); }
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-  dialog { padding: 1.2rem 1.1rem; }
+  dialog { --dp-x: 1.1rem; --dp-t: 1.2rem; }
   dialog.ed { width: 100vw; max-width: 100vw; height: var(--vvh, 100dvh); max-height: var(--vvh, 100dvh); border-radius: 0; top: var(--vvt, 0px); bottom: auto; margin: 0; }
   .edw { grid-template-columns: 1fr; height: calc(var(--vvh, 100dvh) - 46px); }
   .eds { display: none; }
@@ -826,7 +826,7 @@ details.rv[open] > summary::after { transform: rotate(180deg); }
 /* ---------- dialog title bar (drag handle, title, see-behind, close) ---------- */
 dialog { --dp-x: 1.6rem; --dp-t: 1.5rem; }
 dialog.ed { --dp-x: 0px; --dp-t: 0px; }
-.dlg-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: .4rem; min-height: 46px; margin: calc(-1 * var(--dp-t)) calc(-1 * var(--dp-x)) .8rem; padding: 0 .6rem 0 .5rem; background: color-mix(in srgb, var(--bg-2, var(--solid)) 92%, var(--solid)); border-bottom: 1px solid var(--line-2); }
+.dlg-bar { position: sticky; top: calc(-1 * var(--dp-t)); z-index: 20; display: flex; align-items: center; gap: .4rem; min-height: 46px; margin: calc(-1 * var(--dp-t)) calc(-1 * var(--dp-x)) .8rem; padding: 0 .6rem 0 .5rem; background: color-mix(in srgb, var(--bg-2, var(--solid)) 92%, var(--solid)); border-bottom: 1px solid var(--line-2); }
 dialog.ed .dlg-bar { margin: 0; }
 .dlg-drag { flex: 1; min-width: 0; display: flex; align-items: center; gap: .55rem; align-self: stretch; padding: 0 .4rem; cursor: grab; touch-action: none; user-select: none; }
 .dlg-drag:active { cursor: grabbing; }
