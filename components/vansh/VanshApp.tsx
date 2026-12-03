@@ -185,6 +185,7 @@ function Shell() {
           if (a === "profile") setTab("me");
           else if (a === "add") openDialog(<PersonForm action="add" />, true);
           else if (a === "kin") openDialog(<AnchorDialog />);
+          else if (a === "editme") { if (meP) openDialog(<PersonForm action="update" p={meP} />, true); else openDialog(<AnchorDialog />); }
           else if (a === "download") openDialog(<DownloadDialog />);
           else if (a === "privacy") openDialog(<PrivacyDialog />);
           else if (a === "access") openDialog(<AccessDialog />);

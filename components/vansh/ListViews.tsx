@@ -1,6 +1,7 @@
 "use client";
 // "सदस्य": one page with two views of the same people — grouped by family (समूह) and a filterable list (सूची).
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { rank, words } from "@/lib/vansh/search";
 import { famGroups, relMap } from "@/lib/vansh/relations";
 import { type Graph } from "@/lib/vansh/graph";
 import { ageN, autoMarital, dispName, match, np, surnameOf, yr } from "@/lib/vansh/text";  
@@ -209,7 +210,7 @@ export function MemView() {
         const v = valueOf(g, p, k);
         return !!v && f[k].includes(v);
       });
-    const list = base.filter((p) => ok(p) && (!ql || match(p.name, ql) || (R[p.id] || "").includes(ql))).sort(g.byBirth);
+    const list = base.filter((p) => ok(p) && (!ql || rank(p, words(ql)).r >= 0 || (R[p.id] || "").includes(ql))).sort(g.byBirth);
     const counts: Record<string, number> = {};
     TABS.forEach((t) => {
       const pool = base.filter((p) => ok(p, t.k));

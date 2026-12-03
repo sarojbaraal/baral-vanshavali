@@ -293,3 +293,25 @@ body { margin: 0; background: #f5f0e6; }
 .hp-row.today b, .hp-row.own b { color: var(--c-gold-ink); }
 .hp-more-n { color: var(--c-mut); }
 .mh .hero-copy .row { margin-top: .2rem; }
+
+/* first-run checklist */
+.onb { margin: 0 0 1.1rem; padding: .85rem 1rem 1rem; max-width: 34rem; border: 1px solid var(--c-gold-2); border-radius: 16px; background: rgba(251, 248, 241, .85); box-shadow: 0 4px 16px rgba(30, 36, 20, .08); }
+.onb-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.onb h2 { margin: 0; font: 700 1.05rem var(--c-serif); color: var(--c-green); }
+.onb h2 small { margin-left: .4rem; font: 500 .82rem var(--c-sans, inherit); color: var(--c-ink); opacity: .7; }
+.onb-x { all: unset; cursor: pointer; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; font-size: 1.3rem; line-height: 1; color: var(--c-ink); opacity: .6; }
+.onb-x:hover, .onb-x:focus-visible { opacity: 1; background: rgba(30, 36, 20, .08); }
+.onb-bar { height: 6px; margin: .5rem 0 .7rem; border-radius: 999px; background: rgba(30, 36, 20, .1); overflow: hidden; }
+.onb-bar i { display: block; height: 100%; border-radius: inherit; background: var(--c-green); transition: width .4s; }
+.onb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.onb-list li { display: flex; align-items: center; gap: .65rem; padding: .45rem .5rem; border-radius: 12px; }
+.onb-list li.now { background: rgba(214, 178, 94, .18); }
+.onb-ck { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid var(--c-gold-2); border-radius: 50%; font-size: .85rem; font-weight: 700; color: #fff; }
+.onb-list li.done .onb-ck { background: var(--c-green); border-color: var(--c-green); }
+.onb-tx { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.onb-tx b { font-weight: 600; font-size: .95rem; color: var(--c-ink); }
+.onb-list li.done .onb-tx b { font-weight: 500; opacity: .6; text-decoration: line-through; }
+.onb-tx small { font-size: .8rem; line-height: 1.45; color: var(--c-ink); opacity: .72; }
+.onb-go { flex: none; padding: .45rem .9rem; font-size: .88rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 520px) { .onb-list li.now { flex-wrap: wrap; } .onb-go { margin-left: 2.1rem; } }

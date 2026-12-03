@@ -12,7 +12,7 @@ import type { VProfile } from "@/lib/vansh/types";
 
 export type NavKey = "home" | "history" | "profile" | "lineage" | "members" | "contact" | "admin" | "none";
 export type AppTab = "me" | "fam" | "tree" | "mem" | "admin";
-export type AccountAction = "profile" | "add" | "kin" | "download" | "privacy" | "access" | "mail" | "report" | "password" | "logout";
+export type AccountAction = "profile" | "add" | "kin" | "editme" | "download" | "privacy" | "access" | "mail" | "report" | "password" | "logout";
 
 export interface AccountInfo {
   name: string;

@@ -12,6 +12,8 @@ export interface MemberData {
   name: string;
   people: VPerson[];
   meId: string | null;
+  /** auth user id (keys per-member settings kept on this device) */
+  uid: string;
   /** acting role is admin or moderator */
   staff: boolean;
 }
@@ -35,7 +37,7 @@ async function load(): Promise<MemberData | null> {
   const role = saved && rs.includes(saved) ? saved : rs[0] || null;
   const { data: ppl, error } = role === saved ? await early : await db.rpc("get_people", { p_role: role, p_as_person: null });
   if (error) return null;
-  return { name: p.full_name || "", people: (ppl as VPerson[]) || [], meId: p.position_person_id || null, staff: role === "admin" || role === "moderator" };
+  return { name: p.full_name || "", people: (ppl as VPerson[]) || [], meId: p.position_person_id || null, uid: p.id, staff: role === "admin" || role === "moderator" };
 }
 
 /** The copy this device saved last time (same one /app opens from), so a returning member sees their page at once. */
@@ -52,7 +54,7 @@ async function fromSnapshot(): Promise<MemberData | null> {
     const role = saved && rs.includes(saved) ? saved : sn.act || rs[0] || null;
     const people = sn.peopleByRole[role ?? "none"];
     if (!people) return null;
-    return { name: sn.me.full_name || "", people, meId: sn.me.position_person_id || null, staff: role === "admin" || role === "moderator" };
+    return { name: sn.me.full_name || "", people, meId: sn.me.position_person_id || null, uid: sn.me.id, staff: role === "admin" || role === "moderator" };
   } catch {
     return null;
   }

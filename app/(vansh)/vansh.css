@@ -1291,3 +1291,11 @@ label.chk input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin-top: 
 .hl-item a { color: inherit; text-decoration: underline; }
 .hl-d { font-size: .9rem; line-height: 1.6; color: var(--ink-2); white-space: pre-wrap; }
 
+
+/* mini-map: the whole tree as dots, the visible part as a frame */
+.mm { position: absolute; left: 10px; bottom: 10px; z-index: 6; padding: 3px; box-sizing: content-box; border: 1px solid var(--line-2); border-radius: 10px; background: color-mix(in srgb, var(--solid) 88%, transparent); box-shadow: var(--shadow-lg); cursor: crosshair; touch-action: none; user-select: none; }
+.mm[hidden] { display: none; }
+.mm svg { display: block; }
+.mm rect.m { fill: #4f7fb3; } .mm rect.f { fill: #b3577e; } .mm rect.o { fill: #8a8f80; }
+.mm .mm-view { fill: rgba(214, 178, 94, .18); stroke: #b8892f; stroke-width: 6; vector-effect: non-scaling-stroke; stroke-width: 1.6px; }
+@media (max-width: 900px) { .mm { left: 8px; bottom: 8px; transform: scale(.9); transform-origin: left bottom; } }
