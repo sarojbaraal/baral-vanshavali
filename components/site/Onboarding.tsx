@@ -1,7 +1,7 @@
 "use client";
 // First-run checklist on the member's home page: place in the tree → photo → birth date. Each step opens the right
 // dialog in the app (/app?do=…). It disappears once all three are done, or when the member closes it on this device.
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { np } from "@/lib/vansh/text";
 import type { VPerson } from "@/lib/vansh/types";
@@ -19,10 +19,10 @@ export function onboardingSteps(me: VPerson | undefined): OnbStep[] {
 const KEY = "vv_onb_off";
 
 export default function Onboarding({ me, uid }: { me: VPerson | undefined; uid: string }) {
-  const [off, setOff] = useState(true); // closed until we know, so it never flashes for someone who dismissed it
-  useEffect(() => {
-    try { setOff(localStorage.getItem(KEY + ":" + uid) === "1"); } catch { setOff(false); }
-  }, [uid]);
+  // rendered only after the member's data has loaded in the browser, so reading the device setting here is safe
+  const [off, setOff] = useState(() => {
+    try { return localStorage.getItem(KEY + ":" + uid) === "1"; } catch { return false; }
+  });
   const steps = onboardingSteps(me);
   const n = steps.filter((s) => s.done).length;
   if (off || n === steps.length) return null;
