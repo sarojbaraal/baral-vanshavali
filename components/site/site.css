@@ -134,3 +134,31 @@ html[data-auth="1"] .band-top { display: none; }
   body:has(.dock) .sn-dock { display: none; }
   body:has(.dock) { padding-bottom: 0; }
 }
+
+/* ---- statistics slide-over ---- */
+dialog.sdr { border: 0; padding: 0; margin: 0; background: transparent; max-width: none; max-height: none; color: var(--ink, #2b2a22); overflow: visible; }
+dialog.sdr::backdrop { background: rgba(20, 24, 14, .4); }
+.sdr-box { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); display: flex; flex-direction: column; background: var(--solid, #fffdf7); border-left: 1px solid var(--line-2, rgba(0, 0, 0, .15)); box-shadow: -12px 0 40px rgba(0, 0, 0, .18); overflow-y: auto; overscroll-behavior: contain; animation: sdr-in .22s ease-out; }
+@keyframes sdr-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes sdr-up { from { transform: translateY(100%); } to { transform: none; } }
+.sdr-top { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; gap: .6rem; padding: 1rem 1rem .6rem 1.1rem; background: inherit; border-bottom: 1px solid var(--line, rgba(0, 0, 0, .1)); }
+.sdr-top h3 { margin: 0; font-size: 1.1rem; outline: none; }
+.sdr-note { margin: .25rem 0 0; padding: 0 1.1rem; font-size: .82rem; color: var(--c-mut, #6b7280); }
+.sdr-top .sdr-note { padding: 0; }
+.sdr-x { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line, rgba(0, 0, 0, .15)); background: none; font-size: 1.5rem; line-height: 1; cursor: pointer; color: inherit; }
+.sdr-hint { margin: .6rem 1.1rem 0; padding: .5rem .7rem; font-size: .84rem; border-radius: 10px; background: rgba(217, 179, 106, .18); }
+.sdr-list { list-style: none; margin: .4rem 0 1rem; padding: 0; }
+.sdr-list li { display: flex; align-items: center; gap: .3rem; padding: 0 .8rem 0 .5rem; border-left: 3px solid transparent; }
+.sdr-list li.m { border-left-color: #4b6b3a; } .sdr-list li.f { border-left-color: #a4506a; }
+.sdr-p { flex: 1; min-width: 0; display: flex; align-items: center; gap: .65rem; min-height: 52px; padding: .3rem .4rem; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.sdr-p:disabled { cursor: default; }
+.sdr-ini { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: rgba(217, 179, 106, .3); font-weight: 700; }
+.sdr-t { display: grid; min-width: 0; }
+.sdr-t b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sdr-t small { color: var(--c-mut, #6b7280); }
+.sdr-fix { flex: none; min-height: 40px; padding: .2rem .65rem; border-radius: 999px; border: 1px solid var(--c-gold-2, #b58a06); background: none; font: inherit; font-size: .8rem; cursor: pointer; color: inherit; }
+.sdr-empty { padding: 1rem; color: var(--c-mut, #6b7280); }
+@media (max-width: 640px) {
+  .sdr-box { top: auto; left: 0; width: 100vw; max-height: 82dvh; border-left: 0; border-top: 1px solid var(--line-2, rgba(0, 0, 0, .15)); border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px rgba(0, 0, 0, .2); animation-name: sdr-up; }
+}
+@media (prefers-reduced-motion: reduce) { .sdr-box { animation: none; } }

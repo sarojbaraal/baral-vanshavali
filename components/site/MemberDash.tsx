@@ -3,6 +3,8 @@
 // people behind it are listed. (The story and the coming occasions sit in the hero, next to the member's own tree.)
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import StatDrawer, { type DrawerRow } from "./StatDrawer";
 import { createGraph } from "@/lib/vansh/graph";
 import { genNo } from "@/lib/vansh/relations";
 import { bsYear, np, yr } from "@/lib/vansh/text";
@@ -26,6 +28,7 @@ interface Group { key: string; label: string; ppl: VPerson[] }
 
 export default function MemberDash() {
   const { d } = useMember();
+  const router = useRouter();
   const [sub, setSub] = useState<Subset>("all");
   const [dim, setDim] = useState<Dim>("gen");
   const [sel, setSel] = useState<string | null>(null);
@@ -65,7 +68,7 @@ export default function MemberDash() {
       else B[Math.min(8, Math.floor((e - b) / 10))].push(p);
     });
     const out = B.map((ppl, i) => ({ key: "a" + i, label: AGE_LABELS[i], ppl }));
-    if (unk.length) out.push({ key: "au", label: "?", ppl: unk });
+    if (unk.length) out.push({ key: "au", label: "अज्ञात", ppl: unk });
     return out;
   }, [subset, dim, gens]);
 
@@ -81,6 +84,15 @@ export default function MemberDash() {
   };
   const max = Math.max(1, ...groups.map((x) => x.ppl.length));
   const picked = groups.find((x) => x.key === sel) || null;
+  const drawerRows: DrawerRow[] = picked
+    ? picked.ppl.slice().sort(g.byBirth).map((p) => ({
+        id: p.id,
+        name: p.name,
+        gender: p.gender,
+        sub: [yr(p.birth_bs) ? np(yr(p.birth_bs)) : "", p.is_living === false ? "दिवङ्गत" : ""].filter(Boolean).join(" · "),
+        missing: picked.key === "au" ? (parseInt(yr(p.birth_bs)) ? "मृत्यु वर्ष" : "जन्म वर्ष") : undefined,
+      }))
+    : [];
   const stay = () => {
     try { sessionStorage.setItem("vv_back", "/#stats|" + Date.now()); } catch {}
   };
@@ -130,7 +142,7 @@ export default function MemberDash() {
                     type="button"
                     className={"gbar" + (sel === x.key ? " on" : "")}
                     aria-pressed={sel === x.key}
-                    title={`${dim === "gen" ? np(x.label) + " औँ पुस्ता" : x.label + " वर्ष"}: ${np(x.ppl.length)} (पुरुष ${np(m)}, महिला ${np(f)})`}
+                    title={`${x.key === "au" ? "जन्म/मृत्यु वर्ष नभएका (अज्ञात)" : dim === "gen" ? np(x.label) + " औँ पुस्ता" : x.label + " वर्ष"}: ${np(x.ppl.length)} जना · ${np(Math.round((x.ppl.length / Math.max(1, subset.length)) * 100))}% (${SUBSET_NAME[sub]} ${np(subset.length)} मध्ये) — पुरुष ${np(m)}, महिला ${np(f)}`}
                     onClick={() => setSel(sel === x.key ? null : x.key)}
                   >
                     <em>{np(x.ppl.length)}</em>
@@ -148,26 +160,24 @@ export default function MemberDash() {
             <p className="mut">देखाउन सदस्य छैनन्।</p>
           )}
           <p className="split-l"><span><s className="m" />पुरुष</span><span><s className="f" />महिला</span><span className="mut">{picked ? "" : "कुनै स्तम्भ थिच्दा सदस्यको नाम देखिन्छ"}</span></p>
-
-          {picked && (
-            <div className="sx-list" aria-live="polite">
-              <h4>
-                {dim === "gen" ? `${picked.label} औँ पुस्ता` : `${picked.label} वर्ष`} · {np(picked.ppl.length)} जना
-                <button type="button" className="sx-x" onClick={() => setSel(null)} aria-label="बन्द गर्नुहोस्">×</button>
-              </h4>
-              <ul>
-                {picked.ppl.slice().sort(g.byBirth).slice(0, 30).map((p) => (
-                  <li key={p.id} className={p.gender === "F" ? "f" : p.gender === "M" ? "m" : ""}>
-                    <b>{p.name}</b>
-                    <small>{yr(p.birth_bs) ? np(yr(p.birth_bs)) : ""}{p.is_living === false ? " · दिवङ्गत" : ""}</small>
-                  </li>
-                ))}
-              </ul>
-              {picked.ppl.length > 30 && <small className="mut">+{np(picked.ppl.length - 30)} जना — सबै हेर्न <Link href="/app?tab=fam">सदस्य सूची</Link> खोल्नुहोस्</small>}
-            </div>
+          {dim === "age" && groups.some((x) => x.key === "au") && (
+            <p className="sx-inc">
+              <button type="button" onClick={() => setSel("au")}>⚠ {np(groups.find((x) => x.key === "au")!.ppl.length)} जनाको जन्म/मृत्यु वर्ष छैन — भर्नुहोस्</button>
+            </p>
           )}
+
         </div>
       </div>
+      <StatDrawer
+        open={!!picked}
+        onClose={() => setSel(null)}
+        title={picked ? (picked.key === "au" ? "वर्ष नभएका सदस्य" : dim === "gen" ? `${picked.label} औँ पुस्ता` : `${picked.label} वर्ष`) : ""}
+        note={picked ? `${SUBSET_NAME[sub]} ${np(subset.length)} मध्ये ${np(picked.ppl.length)} जना (${np(Math.round((picked.ppl.length / Math.max(1, subset.length)) * 100))}%)${picked.key === "au" ? " · जन्म वा (दिवङ्गतको) मृत्यु वर्ष नभएकाले उमेर निकाल्न सकिएन" : ""}` : undefined}
+        rows={drawerRows}
+        fixHint="विवरण भर्दा तपाईंको सम्पादन क्षेत्रका व्यक्तिको अनुरोध/सुधार खुल्छ; बाहिरकाको हकमा नजिकको परिवारलाई भन्नुपर्छ।"
+        onOpen={(id) => router.push(`/app?do=open:${id}`)}
+        onFix={(id, field) => router.push(`/app?do=fix:${id}:${encodeURIComponent(field)}`)}
+      />
     </section>
   );
 }
