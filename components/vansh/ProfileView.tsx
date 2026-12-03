@@ -183,7 +183,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
   return (
     <div className="prof">
       <section className="prof-hero">
-        <span className="prof-av"><Avatar g={p.gender} photo={p.photo_url} /></span>
+        <span className="prof-av" data-tip={p.id}><Avatar g={p.gender} photo={p.photo_url} /></span>
         <div className="prof-id">
           <h2>{p.is_living === false ? "स्व. " : ""}{p.name}</h2>
           <p className="prof-kin">{kin.length > 1 ? kin.join(" → ") : "वंश-क्रम पूरा भइसकेको छैन"}</p>
@@ -294,7 +294,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           <div className="kin-grid">
             {family.map(({ q, l }) => (
               <button key={q.id} className={`kin g${q.gender || "O"} ${q.is_living === false ? "dead" : ""}`} onClick={() => (other ? openProfile(q.id) : pick(q.id))}>
-                <span className="kin-av"><Avatar g={q.gender} photo={q.photo_url} live={q.is_living} /></span>
+                <span className="kin-av" data-tip={q.id}><Avatar g={q.gender} photo={q.photo_url} live={q.is_living} /></span>
                 <b>{perms.nm(q)}</b>
                 <small>{l}</small>
               </button>

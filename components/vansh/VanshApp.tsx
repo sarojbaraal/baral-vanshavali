@@ -1,6 +1,7 @@
 "use client";
 // App shell: header (tabs, user, theme), the active view, profile panel, dialogs, toast, PWA install button.
 import Crumbs from "./Crumbs";
+import PersonTip from "./PersonTip";
 import React, { useEffect, useRef, useState } from "react";
 import { DownloadDialog } from "./DownloadMenu";
 import Link from "next/link";
@@ -286,6 +287,7 @@ function Shell() {
         </div>
       )}
       <DialogHost />
+      <PersonTip />
       <Toast />
       <InstallButton />
     </>
