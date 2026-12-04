@@ -42,3 +42,10 @@ describe("cleanTags", () => {
     expect(cleanTags(["बराल वंश", "bapaл", "Baral", "धनकुटा", "जीवित"])).toEqual(["बराल वंश", "धनकुटा", "जीवित"]);
   });
 });
+
+describe("badFacts stray scripts", () => {
+  it("flags Gurmukhi / Cyrillic letters inside Nepali text", () => {
+    expect(badFacts("मुख्य पेਸा बैदेशिक", "")).toContain("ਸ");
+    expect(badFacts("राम बराल", "")).toEqual([]);
+  });
+});
