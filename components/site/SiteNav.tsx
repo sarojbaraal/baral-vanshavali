@@ -12,7 +12,7 @@ import type { VProfile } from "@/lib/vansh/types";
 
 export type NavKey = "home" | "history" | "profile" | "lineage" | "members" | "contact" | "admin" | "none";
 export type AppTab = "me" | "fam" | "tree" | "mem" | "admin";
-export type AccountAction = "profile" | "add" | "kin" | "editme" | "download" | "privacy" | "access" | "mail" | "report" | "password" | "logout";
+export type AccountAction = "profile" | "add" | "search" | "kin" | "editme" | "download" | "privacy" | "access" | "mail" | "report" | "password" | "logout";
 
 export interface AccountInfo {
   name: string;
@@ -29,6 +29,8 @@ export interface AccountInfo {
   badge?: number;
   /** unread site messages */
   mailBadge?: number;
+  /** may use the member search (approved members only) */
+  canSearch?: boolean;
   onAction: (a: AccountAction) => void;
 }
 
@@ -90,7 +92,7 @@ function PubAvatar({ name, photo }: { name: string; photo: string | null }) {
 function usePublicAccount(enabled: boolean): AccountInfo | null | undefined {
   const router = useRouter();
   const [act, setAct] = useState<string | null>(null);
-  const [raw, setRaw] = useState<{ name: string; roles: string[]; photo: string | null } | null | undefined>(undefined);
+  const [raw, setRaw] = useState<{ name: string; roles: string[]; photo: string | null; approved: boolean } | null | undefined>(undefined);
 
   useEffect(() => {
     if (!enabled) return;
@@ -114,7 +116,7 @@ function usePublicAccount(enabled: boolean): AccountInfo | null | undefined {
         } catch {}
         if (off) return;
         setAct(saved && (rs as string[]).includes(saved) ? saved : rs[0] || null);
-        setRaw({ name: p?.full_name || data.session.user.email || "", roles: rs, photo });
+        setRaw({ name: p?.full_name || data.session.user.email || "", roles: rs, photo, approved: !!p && p.role !== "pending" });
       })
       .catch(() => !off && setRaw(null));
     return () => {
@@ -131,6 +133,7 @@ function usePublicAccount(enabled: boolean): AccountInfo | null | undefined {
       roles: raw.roles.map((r) => ({ key: r, label: ROLE_L[r as keyof typeof ROLE_L] || r })),
       act,
       staff: act === "admin" || act === "moderator",
+      canSearch: raw.approved,
       onRole: (k) => {
         setAct(k);
         try {
@@ -321,12 +324,13 @@ export default function SiteNav({
           </nav>
         )}
         <div className="sn-end">
-          {acc && (
-            <button className="sn-add" onClick={() => acc.onAction("add")} title="सदस्य थप्ने">
+          {acc?.canSearch && (
+            <button className="sn-add" onClick={() => acc.onAction("search")} title="सदस्य खोज्ने (Ctrl+K)" aria-label="सदस्य खोज्ने">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m20 20-4.2-4.2" />
               </svg>
-              <span>सदस्य थप्ने</span>
+              <span>सदस्य खोज्ने</span>
             </button>
           )}
           {acc && <AccountMenu acc={acc} />}

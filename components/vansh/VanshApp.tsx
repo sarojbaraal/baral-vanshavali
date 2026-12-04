@@ -10,6 +10,7 @@ import { np } from "@/lib/vansh/text";
 import type { Role, TabKey } from "@/lib/vansh/types";
 import { VanshProvider, useVansh } from "./VanshContext";
 import { Avatar, DialogHost, Toast } from "./ui";
+import SearchPalette from "./SearchPalette";
 import { AuthView, PendingView, PosView, ResetView } from "./AuthViews";
 import { MembersView } from "./ListViews";
 import SiteNav, { type AccountAction, type AccountInfo } from "@/components/site/SiteNav";
@@ -54,6 +55,7 @@ function Shell() {
   const { db, phase, me, act, roles, setAct, tab, setTab, profId, sel, perms, treeApi, people, openDialog, online, outbox, syncNow, discardOutbox, previewAs, setPreviewAs, g, toast, dialog } = useVansh();
   const [wide, setWide] = useState(true);
   const [hdrH, setHdrH] = useState(72);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     const f = () => {
@@ -178,12 +180,14 @@ function Shell() {
         act,
         onRole: (k) => setAct(k as Role),
         staff: perms.isStaff,
+        canSearch: phase === "app",
         badge: reqN,
         mailBadge: mailN,
         oauthOnly,
         version: `आज ${todayTxt}${perms.isAdm ? ` · Build: ${APP_VER}` : ` · ${APP_VER}`}`,
         onAction: (a) => {
           if (a === "profile") setTab("me");
+          else if (a === "search") setSearchOpen(true);
           else if (a === "add") openDialog(<PersonForm action="add" />, true);
           else if (a === "kin") openDialog(<AnchorDialog />);
           else if (a === "editme") { if (meP) openDialog(<PersonForm action="update" p={meP} />, true); else openDialog(<AnchorDialog />); }
@@ -197,6 +201,23 @@ function Shell() {
         },
       }
     : null;
+  // Ctrl/⌘+K and "/" open the member search (not while typing somewhere, nor over another dialog)
+  const canSearch = phase === "app";
+  useEffect(() => {
+    if (!canSearch) return;
+    const k = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      const mod = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k";
+      const slash = e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !typing;
+      if (!mod && !slash) return;
+      if (document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      setSearchOpen(true);
+    };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [canSearch]);
   const doRef = useRef<string | null>(null);
   useEffect(() => {
     if (!inApp || doRef.current) return;
@@ -287,6 +308,7 @@ function Shell() {
         </div>
       )}
       <DialogHost />
+      {canSearch && <SearchPalette open={searchOpen} onClose={() => setSearchOpen(false)} />}
       <PersonTip />
       <Toast />
       <InstallButton />

@@ -1,5 +1,6 @@
 // Finding people by what is typed: every word must match the name, or another detail the viewer can already see.
-import { match } from "./text";
+import { baseTerm } from "./kinship";
+import { match, np, yr } from "./text";
 import type { VPerson } from "./types";
 
 /** Other fields a person can be found by (only what the viewer already sees is in `people`). */
@@ -29,4 +30,40 @@ export function rank(p: VPerson, toks: string[]): { r: number; why: string } {
     if (!why) why = `${f[1]}: ${String(p[f[0]]).trim().slice(0, 28)}`;
   }
   return { r: 2, why };
+}
+
+export interface SearchRow { p: VPerson; sub: string }
+export interface SearchSection { title: string; rows: SearchRow[] }
+
+/** The suggestion list for a typed text: nothing typed → everybody grouped by relation; a relation word → all who are
+ *  that to the viewer; otherwise people by name, then by other details. `q` must already be trimmed and lower-cased. */
+export function buildSections(people: VPerson[], rel: Record<string, string>, q: string): SearchSection[] {
+  const out: SearchSection[] = [];
+  const sub = (p: VPerson) => [rel[p.id], np(yr(p.birth_bs))].filter(Boolean).join(" · ");
+  if (!q) {
+    const by = new Map<string, SearchRow[]>();
+    people.forEach((p) => {
+      const b = rel[p.id] ? baseTerm(rel[p.id]) : "";
+      if (b) (by.get(b) || by.set(b, []).get(b)!).push({ p, sub: sub(p) });
+    });
+    [...by.entries()].sort((a, b) => b[1].length - a[1].length).forEach(([t, rows]) => out.push({ title: `${t} (${np(rows.length)})`, rows }));
+    return out;
+  }
+  const byRel = new Map<string, SearchRow[]>();
+  people.forEach((p) => {
+    const t = rel[p.id];
+    if (t && baseTerm(t).toLowerCase().includes(q)) (byRel.get(baseTerm(t)) || byRel.set(baseTerm(t), []).get(baseTerm(t))!).push({ p, sub: sub(p) });
+  });
+  byRel.forEach((rows, t) => out.push({ title: `${t} (${np(rows.length)})`, rows }));
+  const shown = new Set(out.flatMap((s) => s.rows.map((r) => r.p.id)));
+  const toks = words(q);
+  const hits = people
+    .filter((p) => !shown.has(p.id))
+    .map((p) => ({ p, ...rank(p, toks) }))
+    .filter((x) => x.r >= 0);
+  const names = hits.filter((x) => x.r < 2).sort((a, b) => a.r - b.r).map((x) => ({ p: x.p, sub: sub(x.p) }));
+  const other = hits.filter((x) => x.r === 2).map((x) => ({ p: x.p, sub: [x.why, sub(x.p)].filter(Boolean).join(" · ") }));
+  if (names.length) out.push({ title: `नाम (${np(names.length)})`, rows: names });
+  if (other.length) out.push({ title: `अन्य विवरणमा (${np(other.length)})`, rows: other });
+  return out;
 }
