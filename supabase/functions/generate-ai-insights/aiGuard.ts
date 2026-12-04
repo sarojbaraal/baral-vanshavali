@@ -32,6 +32,7 @@ export const RULE_DATES = `
 `;
 
 const NUM = /\d+/g;
+const STRAY = /[\u0400-\u04ff\u0980-\u09ff\u0a00-\u0a7f\u0a80-\u0dff\u0e00-\u1fff\u3040-\u9fff]/g;
 const monthsIn = (s: string) => MONTHS_NE.filter((m) => s.includes(m));
 
 /**
@@ -44,6 +45,8 @@ export function badFacts(output: string, facts: string): string[] {
   const bad: string[] = [];
   for (const n of asciiDigits(output).match(NUM) || []) if (!okNums.has(n) && !bad.includes(toDev(n))) bad.push(toDev(n));
   for (const m of monthsIn(output)) if (!okMonths.has(m) && !bad.includes(m)) bad.push(m);
+  // letters of other scripts (Gurmukhi "ਾ", Bengali, Cyrillic, CJK ...) are model glitches, never part of a Nepali text
+  for (const c of output.match(STRAY) || []) if (!bad.includes(c)) bad.push(c);
   return bad;
 }
 
