@@ -209,6 +209,7 @@ export function descendantsSvg(g: Graph, me: VPerson, o: DescOpts = {}): Descend
     const words = full.split(/\s+/);
     const nameLines = Array.from(full).length <= 14 || words.length < 2 ? [cut(full, 16)] : [cut(words.slice(0, -1).join(" "), 16), cut(words[words.length - 1], 14)];
     nodes +=
+      `<g data-tip="${esc(p.id)}">` +
       (o2.focus ? `<circle cx="${x}" cy="${y}" r="${R + 16}" fill="url(#dhalo)"/>` : "") +
       `<circle cx="${x}" cy="${y + 2.5}" r="${R + 5}" fill="#3b2d16" opacity=".2"/>` +
       `<circle cx="${x}" cy="${y}" r="${R + 5}" fill="#fffdf8" stroke="${ring}" stroke-width="${o2.focus ? 3.6 : o2.rootNode ? 3 : 2.2}"${o2.role ? ' stroke-dasharray="5 3"' : ""}/>` +
@@ -216,7 +217,8 @@ export function descendantsSvg(g: Graph, me: VPerson, o: DescOpts = {}): Descend
       face +
       nameLines.map((l, k) => halo(l, x, y + R + 24 + k * 15, 13, 700, o2.focus ? "#8a4f06" : "#2b2a20")).join("") +
       (span ? halo(span, x, y + R + 40 + (nameLines.length - 1) * 15, 10.5, 400, "#7d5a1e") : "") +
-      (o2.role ? halo(o2.role, x, y - R - 12, 11, 600, "#8a6a3a") : "");
+      (o2.role ? halo(o2.role, x, y - R - 12, 11, 600, "#8a6a3a") : "") +
+      `</g>`;
     if (o2.focus) nodes += `<g transform="translate(${x} ${y - R - 17})"><rect x="-27" y="-11" width="54" height="20" rx="10" fill="#d98a1e"/><text y="3.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" ${FONT}>तपाईं</text></g>`;
     if (o2.rootNode) {
       // a small lotus above the founder

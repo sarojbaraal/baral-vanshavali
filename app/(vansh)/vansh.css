@@ -1293,9 +1293,29 @@ label.chk input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin-top: 
 
 
 /* mini-map: the whole tree as dots, the visible part as a frame */
-.mm { position: absolute; left: 10px; bottom: 10px; z-index: 6; padding: 3px; box-sizing: content-box; border: 1px solid var(--line-2); border-radius: 10px; background: color-mix(in srgb, var(--solid) 88%, transparent); box-shadow: var(--shadow-lg); cursor: crosshair; touch-action: none; user-select: none; }
+.mm { position: absolute; right: 10px; bottom: 10px; z-index: 6; padding: 3px; box-sizing: content-box; border: 1px solid var(--line-2); border-radius: 10px; background: color-mix(in srgb, var(--solid) 88%, transparent); box-shadow: var(--shadow-lg); cursor: crosshair; touch-action: none; user-select: none; }
 .mm[hidden] { display: none; }
 .mm svg { display: block; }
 .mm rect.m { fill: #4f7fb3; } .mm rect.f { fill: #b3577e; } .mm rect.o { fill: #8a8f80; }
 .mm .mm-view { fill: rgba(214, 178, 94, .18); stroke: #b8892f; stroke-width: 6; vector-effect: non-scaling-stroke; stroke-width: 1.6px; }
-@media (max-width: 900px) { .mm { left: 8px; bottom: 8px; transform: scale(.9); transform-origin: left bottom; } }
+@media (max-width: 900px) { .mm { right: 8px; bottom: 8px; transform: scale(.9); transform-origin: right bottom; } }
+
+/* zoom group: − 62 % + 100 % ⛶ as one connected pill */
+.zpill { display: inline-flex; align-items: stretch; border: 1px solid var(--line-2); border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--solid) 80%, transparent); }
+.zpill > * { border-radius: 0; }
+.zpill > button.ghost { border: 0; box-shadow: none; min-height: 38px; padding: 0 .75rem; background: none; }
+.zpill > button.ghost:hover { background: var(--cy-glow); transform: none; }
+.zpill > button.ghost + button.ghost, .zpill > .zp + button.ghost { border-left: 1px solid var(--line); }
+.zpill #zr { width: 48px; min-height: 38px; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: right; padding: 0 .1rem 0 .4rem; -moz-appearance: textfield; appearance: textfield; }
+.zpill #zr::-webkit-outer-spin-button, .zpill #zr::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.zpill .zp { display: inline-flex; align-items: center; padding-right: .5rem; }
+.zpill .zreset { font-size: .8rem; font-weight: 700; color: var(--ink-2); }
+@media (max-width: 900px) { .zpill { border: 0; background: none; } .zpill #zr { border: 1px solid var(--line-2); border-radius: 10px; text-align: center; padding: 0 .3rem; } }
+
+/* person hover card (PersonTip) */
+.ptip { position: fixed; z-index: 400; max-width: min(280px, calc(100vw - 16px)); display: grid; gap: .12rem; padding: .55rem .75rem; pointer-events: none; color: var(--ink); background: var(--solid); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: var(--shadow-lg); font-size: .82rem; line-height: 1.4; }
+.ptip b { font-size: .95rem; overflow-wrap: anywhere; }
+.ptip span { color: var(--mut); }
+@media (prefers-reduced-motion: no-preference) { .ptip { animation: ptipIn .12s ease-out; } }
+@keyframes ptipIn { from { opacity: 0; transform: translateY(3px); } }
+[data-tip] { -webkit-touch-callout: none; }
