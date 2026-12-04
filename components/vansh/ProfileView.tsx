@@ -18,7 +18,8 @@ import { fatherLine, profileFacts } from "@/lib/vansh/profileFacts";
 import { genNo, relsOf } from "@/lib/vansh/relations";
 import { np } from "@/lib/vansh/text";
 import { ageLabel, deceasedLine } from "@/lib/vansh/bs";
-import { openDoc } from "@/lib/vansh/docs";
+import PdfViewer from "./PdfViewer";
+import type { PersonDoc } from "@/lib/vansh/types";
 import { useVansh } from "./VanshContext";
 import { Avatar, FactValue, VerifiedBadge } from "./ui";
 import { MineView } from "./RequestViews";
@@ -44,6 +45,8 @@ export default function ProfileView({ pid }: { pid?: string }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [zoom, setZoom] = useState(0.8);
+  const [ctab, setCtab] = useState<"royal" | "desc" | "fan">("royal");
+  const [viewDoc, setViewDoc] = useState<PersonDoc | null>(null);
 
   const site = useSyncExternalStore(subscribeSiteAvatars, getSiteAvatars, () => ({}) as SiteAvatars);
   const chart = useMemo(() => (p ? lineageSvg(g, p, { selfLabel: other ? "यही व्यक्ति" : "म", nm: perms.nm }) : null), [g, p, perms.nm, other]);
@@ -51,6 +54,22 @@ export default function ProfileView({ pid }: { pid?: string }) {
   const royal = useMemo(() => (p ? muralSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
   const desc = useMemo(() => (p ? descendantsSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
   const fan = useMemo(() => (p ? fanSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
+  const tabs = useMemo(() => {
+    const t: { k: "royal" | "desc" | "fan"; l: string }[] = [{ k: "royal", l: "वंशवृक्ष" }];
+    if (desc && desc.count > 1) t.push({ k: "desc", l: "वंश-विस्तार" });
+    if (fan && fan.known > 0) t.push({ k: "fan", l: "पुर्खा-चक्र" });
+    return t;
+  }, [desc, fan]);
+  const tab = tabs.some((t) => t.k === ctab) ? ctab : "royal";
+  const tabKey = (e: React.KeyboardEvent) => {
+    const i = tabs.findIndex((t) => t.k === tab);
+    const n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+    if (n < 0) return;
+    e.preventDefault();
+    const t = tabs[(n + tabs.length) % tabs.length];
+    setCtab(t.k);
+    requestAnimationFrame(() => document.getElementById(`ct-${t.k}`)?.focus());
+  };
   const mkStamp = useStampMaker();
   const [fanBusy, setFanBusy] = useState("");
 
@@ -245,6 +264,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           )}
         </section>
 
+        <div className="prof-side">
         <section className="card">
           <h3>विवरण</h3>
           <dl className="facts">
@@ -262,28 +282,25 @@ export default function ProfileView({ pid }: { pid?: string }) {
             ))}
           </dl>
           {!facts.length && <p className="mut">थप विवरण राखिएको छैन।</p>}
-          {!!p.documents?.length && (
-            <p className="dl">
-              {p.documents.map((d) => (
-                <button key={d.path} type="button" className="ghost" onClick={async () => { const e = await openDoc(db, d.path); if (e) toast(e); }}>📄 {d.name}</button>
-              ))}
-            </p>
-          )}
         </section>
-      </div>
-
-      <section className="card">
-        <div className="prof-bar">
-          <h3>हजुरबुबादेखिको वंशवृक्ष</h3>
-          {perms.act !== "general" && royal && royal.ids.length > 1 && <ChartMenu busy={fanBusy === "royal" ? "royal" : ""} onPick={(f) => saveChart("royal", f)} />}
-        </div>
-        {royal && royal.ids.length > 1 ? (
-          <div className="lineage royal" dangerouslySetInnerHTML={{ __html: royal.svg }} />
-        ) : (
-          <div className="lineage" dangerouslySetInnerHTML={{ __html: chart?.svg || "" }} />
+        {!!p.documents?.length && (
+          <section className="card docs-card">
+            <h3>कृति र कागजात</h3>
+            <ul className="docs">
+              {p.documents.map((d) => (
+                <li key={d.path}>
+                  <button type="button" className="doc" onClick={() => setViewDoc(d)}>
+                    <span className="doc-ic" aria-hidden="true">PDF</span>
+                    <span className="doc-t"><b>{d.name}</b><small>{d.size ? np((d.size / 1048576).toFixed(1)) + " MB" : "PDF"}</small></span>
+                    <span aria-hidden="true">›</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-        <p className="mut">बुबा-आमाको नाम रेकर्डमा भए मात्र माथिल्ला पुस्ता देखिन्छन्। नपुगेको विवरण थप्न &ldquo;विवरण सच्याउने&rdquo; प्रयोग गर्नुहोस्।</p>
-      </section>
+        </div>
+      </div>
 
       <section className="card">
         <div className="prof-bar">
@@ -305,32 +322,52 @@ export default function ProfileView({ pid }: { pid?: string }) {
         )}
       </section>
 
-      {desc && desc.count > 1 && (
-        <section className="card desc-card">
-          <div className="prof-bar">
-            <h3>वंश-विस्तार <span className="mut">· {desc.root.id === p.id ? (other ? "यहाँदेखि तल" : "तपाईंदेखि तल") : "हजुरबुबादेखि तलका सबै सदस्य"}</span></h3>
-            <span className="chart-tools">
-              <ZoomPill zoom={zoom} set={setZoom} />
-              {perms.act !== "general" && <ChartMenu busy={fanBusy === "desc" ? "desc" : ""} onPick={(f) => saveChart("desc", f)} />}
-            </span>
+      <section className="card chart-card">
+        <div className="prof-bar">
+          <div className="ctabs" role="tablist" aria-label="वंश चार्ट">
+            {tabs.map((t) => (
+              <button key={t.k} type="button" role="tab" id={`ct-${t.k}`} aria-selected={tab === t.k} aria-controls="ct-panel" tabIndex={tab === t.k ? 0 : -1} className={tab === t.k ? "on" : ""} onClick={() => setCtab(t.k)} onKeyDown={tabKey}>
+                {t.l}
+              </button>
+            ))}
           </div>
-          <div className="desc-wrap">
-            <div className="desc" style={{ width: desc.width * zoom }} dangerouslySetInnerHTML={{ __html: desc.svg }} />
-          </div>
-          <p className="mut">सुनौलो बाटोले {other ? "यहाँसम्मको" : "तपाईंसम्मको"} वंश-क्रम देखाउँछ। दायाँ-बायाँ सार्न स्क्रोल गर्नुहोस्, सानो/ठूलो गर्न + − थिच्नुहोस्; ⬇ बाट PDF वा SVG लिन सकिन्छ।</p>
-        </section>
-      )}
-
-      {fan && fan.known > 0 && (
-        <section className="card fan-card">
-          <div className="prof-bar">
-            <h3>पुर्खा-चक्र <span className="mut">· ५ पुस्तासम्मका पुर्खा</span></h3>
-            {perms.act !== "general" && <ChartMenu busy={fanBusy === "fan" ? "fan" : ""} onPick={(f) => saveChart("fan", f)} />}
-          </div>
-          <div className="fan-wrap" dangerouslySetInnerHTML={{ __html: fan.svg }} />
-          <p className="mut">बायाँ भाग बुबाको पक्ष, दायाँ भाग आमाको पक्ष। भित्रबाट बाहिर एक-एक पुस्ता माथि जान्छ; खाली ठाउँ अहिलेसम्म दर्ता नभएका पुर्खा हुन्।</p>
-        </section>
-      )}
+          <span className="chart-tools">
+            {tab === "desc" && <ZoomPill zoom={zoom} set={setZoom} />}
+            {perms.act !== "general" && (tab !== "royal" || (royal && royal.ids.length > 1)) && (
+              <ChartMenu busy={fanBusy === tab ? tab : ""} onPick={(f) => saveChart(tab, f)} />
+            )}
+          </span>
+        </div>
+        <div id="ct-panel" role="tabpanel" aria-labelledby={`ct-${tab}`} className="ct-panel">
+          {tab === "royal" && (
+            <>
+              <p className="ct-sub">हजुरबुबादेखिको वंशवृक्ष</p>
+              {royal && royal.ids.length > 1 ? (
+                <div className="lineage royal" dangerouslySetInnerHTML={{ __html: royal.svg }} />
+              ) : (
+                <div className="lineage" dangerouslySetInnerHTML={{ __html: chart?.svg || "" }} />
+              )}
+              <p className="mut">बुबा-आमाको नाम रेकर्डमा भए मात्र माथिल्ला पुस्ता देखिन्छन्। नपुगेको विवरण थप्न माथिको ✏ विवरण सच्याउने थिच्नुहोस्।</p>
+            </>
+          )}
+          {tab === "desc" && desc && (
+            <>
+              <p className="ct-sub">{desc.root.id === p.id ? (other ? "यहाँदेखि तल" : "तपाईंदेखि तल") : "हजुरबुबादेखि तलका सबै"} · {np(desc.count)} जना</p>
+              <div className="desc-wrap">
+                <div className="desc" style={{ width: desc.width * zoom }} dangerouslySetInnerHTML={{ __html: desc.svg }} />
+              </div>
+              <p className="mut">सुनौलो बाटोले {other ? "यहाँसम्मको" : "तपाईंसम्मको"} वंश-क्रम देखाउँछ। चार्ट ठूलो भए दायाँ-बायाँ वा माथि-तल सार्नुहोस्।</p>
+            </>
+          )}
+          {tab === "fan" && fan && (
+            <>
+              <p className="ct-sub">५ पुस्तासम्मका पुर्खा</p>
+              <div className="fan-wrap" dangerouslySetInnerHTML={{ __html: fan.svg }} />
+              <p className="mut">बायाँ भाग बुबाको पक्ष, दायाँ भाग आमाको पक्ष। भित्रबाट बाहिर एक-एक पुस्ता माथि जान्छ।</p>
+            </>
+          )}
+        </div>
+      </section>
 
       {baral ? (
         <section className="card">
@@ -365,6 +402,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           <MineView />
         </>
       )}
+      <PdfViewer doc={viewDoc} onClose={() => setViewDoc(null)} />
     </div>
   );
 }

@@ -1372,3 +1372,41 @@ dialog.sp::backdrop { background: rgba(20, 24, 14, .45); }
   #det { transition: width .18s ease; }
 }
 @media (prefers-reduced-motion: reduce) { #det { transition: none; } }
+
+/* ---- profile page v2: chart tabs, side column, documents, viewer, justified text ---- */
+.prof-side { display: grid; gap: 1rem; min-width: 0; align-content: start; }
+.ctabs { display: inline-flex; gap: .25rem; padding: .2rem; border-radius: 999px; background: var(--line, rgba(0,0,0,.06)); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.ctabs button { flex: none; min-height: 40px; padding: .3rem 1rem; border: 0; border-radius: 999px; background: none; box-shadow: none; font: inherit; font-weight: 600; color: var(--ink-2, inherit); cursor: pointer; }
+.ctabs button.on { background: var(--solid, #fff); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.16); }
+.ctabs button:focus-visible { outline: 2px solid var(--cy, #b58a42); outline-offset: 1px; }
+.ct-sub { margin: .6rem 0 0; font-weight: 600; color: var(--ink-2, inherit); }
+.chart-card .lineage { max-height: min(70vh, 680px); overflow: auto; }
+.chart-card .desc-wrap { max-height: min(70vh, 680px); }
+.chart-card .fan-wrap { max-width: 760px; margin-left: auto; margin-right: auto; max-height: min(78vh, 760px); overflow: auto; }
+.docs { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.doc { width: 100%; display: flex; align-items: center; gap: .7rem; min-height: 56px; padding: .4rem .7rem; text-align: left; border-radius: 12px; border: 1px solid var(--line-2, rgba(0,0,0,.15)); background: var(--solid, #fff); color: inherit; cursor: pointer; }
+.doc-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; background: #a4382c; color: #fff; font-size: .7rem; font-weight: 800; letter-spacing: .02em; }
+.doc-t { flex: 1; min-width: 0; display: grid; }
+.doc-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.doc-t small { color: var(--mut, #6b7280); }
+dialog.pdfv { border: 0; padding: 0; margin: 0; background: transparent; max-width: none; max-height: none; width: 100vw; height: 100dvh; overflow: visible; }
+dialog.pdfv::backdrop { background: rgba(20, 24, 14, .6); }
+.pdfv-box { position: fixed; inset: 3vh 0 0; margin: 0 auto; width: min(900px, 100vw); display: flex; flex-direction: column; background: var(--solid, #fff); border-radius: 16px 16px 0 0; overflow: hidden; box-shadow: 0 -8px 40px rgba(0,0,0,.35); color: var(--ink); }
+.pdfv-top { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem .5rem 1rem; border-bottom: 1px solid var(--line, rgba(0,0,0,.1)); }
+.pdfv-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdfv-tools { display: inline-flex; gap: .3rem; flex: none; }
+.pdfv-tools button { min-height: 44px; min-width: 44px; padding: .2rem .7rem; }
+.pdfv-body { flex: 1; overflow: auto; overscroll-behavior: contain; background: #e9e4d6; padding: .6rem; }
+.pdfv-pages { display: grid; gap: .6rem; margin: 0 auto; }
+.pdfv-pages canvas { width: 100%; height: auto; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+.pdfv-msg { text-align: center; padding: 2rem 1rem; }
+.pdfv-ft { padding: .4rem 1rem; font-size: .8rem; color: var(--mut, #6b7280); border-top: 1px solid var(--line, rgba(0,0,0,.1)); }
+@media (max-width: 640px) { .pdfv-box { inset: 0; width: 100vw; border-radius: 0; } .pdfv-tools .ghost:nth-child(3) { display: none; } }
+
+/* Long paragraphs are justified from 520px up (phones stay ragged-right). Devanagari rules: space-only justification
+   (text-justify: inter-word), the shirorekha stays unbroken; no hyphenation (no Nepali dictionary); strict line breaking;
+   the last line stays left; no letter-spacing tricks. */
+@media (min-width: 520px) {
+  .prof .bio p, .prof .card > p.mut:not(.bio-src), .prof .ct-panel > p.mut { text-align: justify; text-justify: inter-word; text-align-last: left; hyphens: manual; line-break: strict; word-break: normal; overflow-wrap: break-word; }
+}
+@media (max-width: 860px) { .prof-grid { grid-template-columns: minmax(0, 1fr); } }
