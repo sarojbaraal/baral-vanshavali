@@ -229,10 +229,20 @@ export function muralSvg(g: Graph, me: VPerson, o: MuralOpts = {}): Mural {
     }
     return `<circle cx="${fx(cx)}" cy="${fx(cy)}" r="${r}" fill="${female ? "url(#mrose)" : "url(#mpine)"}"/><text x="${fx(cx)}" y="${fx(cy + r * 0.36)}" text-anchor="middle" font-size="${Math.round(r * 1.05)}" font-weight="700" fill="#fdf3d2" ${FONT}>${esc(Array.from(nm(p).trim())[0] || "•")}</text>`;
   };
-  // a small ornament in each corner of a frame
+  // A small ornament in each corner of a frame. The four corners are NOT mirror copies: each has its own motif
+  // (top-left curl · top-right leaf · bottom-left three buds · bottom-right diamond), all sharing one inner arc.
+  const cornerArt = (k: number, x: number, y: number, a: number, b: number, col: string) => {
+    const arc = `<path d="M${fx(x + a * 3)} ${fx(y + b * 15)} q0 -12 12 -12" fill="none" stroke="${col}" stroke-width="1.5" stroke-linecap="round"/>`;
+    const dot = (cx: number, cy: number, r: number) => `<circle cx="${fx(x + a * cx)}" cy="${fx(y + b * cy)}" r="${r}" fill="${col}"/>`;
+    if (k === 0) return arc + `<path d="M${fx(x + a * 7)} ${fx(y + b * 7)} l${a * 3} ${b * 3}" fill="none" stroke="${col}" stroke-width="1.5" stroke-linecap="round"/>` + dot(5, 5, 2.3);
+    if (k === 1)
+      return arc + `<path d="M${fx(x + a * 4)} ${fx(y + b * 4)} q${a * 9} ${b * 1} ${a * 10} ${b * 10} q${-a * 1} ${-b * 9} ${-a * 10} ${-b * 10}z" fill="${col}" fill-opacity=".3" stroke="${col}" stroke-width="1.1" stroke-linejoin="round"/>`;
+    if (k === 2) return arc + dot(5, 5, 2.4) + dot(11, 5, 1.7) + dot(5, 11, 1.7) + dot(16, 5, 1) + dot(5, 16, 1);
+    return arc + `<path d="M${fx(x + a * 4)} ${fx(y + b * 9)} l${a * 5} ${-b * 5} l${a * 5} ${b * 5} l${-a * 5} ${b * 5}z" fill="${col}" fill-opacity=".25" stroke="${col}" stroke-width="1.2" stroke-linejoin="round"/>` + dot(9, 9, 1.5);
+  };
   const corners = (x0: number, y0: number, w: number, h: number, col: string) =>
     [[x0, y0, 1, 1], [x0 + w, y0, -1, 1], [x0, y0 + h, 1, -1], [x0 + w, y0 + h, -1, -1]]
-      .map(([x, y, sx, sy]) => `<path d="M${fx(x + sx * 3)} ${fx(y + sy * 14)} q0 -11 11 -11 M${fx(x + sx * 7)} ${fx(y + sy * 7)} l${sx * 3} ${sy * 3}" fill="none" stroke="${col}" stroke-width="1.5" stroke-linecap="round"/><circle cx="${fx(x + sx * 5)}" cy="${fx(y + sy * 5)}" r="2.3" fill="${col}"/>`)
+      .map(([x, y, a, b], k) => cornerArt(k, x, y, a, b, col))
       .join("");
 
   const drawPerson = (p: VPerson, cx: number, d: number, top: number, plate: boolean, lit: boolean, focus: boolean) => {
@@ -378,7 +388,21 @@ export function muralSvg(g: Graph, me: VPerson, o: MuralOpts = {}): Mural {
     `<rect x="${b1}" y="${b1}" width="${width - 2 * b1}" height="${height - 2 * b1}" rx="18" fill="none" stroke="url(#mgold)" stroke-width="3.2"/>` +
     `<rect x="${b2}" y="${b2}" width="${width - 2 * b2}" height="${height - 2 * b2}" rx="12" fill="none" stroke="#b58a42" stroke-width="1" opacity=".7"/>` +
     [[b2, b2, 1, 1], [width - b2, b2, -1, 1], [b2, height - b2, 1, -1], [width - b2, height - b2, -1, -1]]
-      .map(([x, y, sx, sy]) => `<path d="M${x + sx * 4} ${y + sy * 46} q0 -42 42 -42 M${x + sx * 12} ${y + sy * 30} q0 -18 18 -18" fill="none" stroke="#b58a42" stroke-width="1.6" stroke-linecap="round"/><path d="M${x + sx * 4} ${y + sy * 4} l${sx * 7} ${sy * 7} l${sx * -7} ${sy * 7} l${sx * -7} ${sy * -7}z" fill="url(#mgold)" stroke="#7a5412" stroke-width=".9"/>`)
+      .map(([x, y, sx, sy], k) => {
+        const arcs = `<path d="M${x + sx * 4} ${y + sy * 46} q0 -42 42 -42 M${x + sx * 12} ${y + sy * 30} q0 -18 18 -18" fill="none" stroke="#b58a42" stroke-width="1.6" stroke-linecap="round"/>`;
+        const P = (dx: number, dy: number) => `${x + sx * dx} ${y + sy * dy}`;
+        const gold = 'fill="url(#mgold)" stroke="#7a5412" stroke-width=".9"';
+        const piece =
+          k === 0 // diamond
+            ? `<path d="M${P(4, 4)} l${sx * 7} ${sy * 7} l${sx * -7} ${sy * 7} l${sx * -7} ${sy * -7}z" ${gold}/>`
+            : k === 1 // ringed jewel
+              ? `<circle cx="${x + sx * 10}" cy="${y + sy * 10}" r="8" fill="none" stroke="#b58a42" stroke-width="1.2"/><circle cx="${x + sx * 10}" cy="${y + sy * 10}" r="4.6" ${gold}/>`
+              : k === 2 // leaf
+                ? `<path d="M${P(4, 4)} C${P(4, 12)} ${P(10, 19)} ${P(19, 19)} C${P(19, 10)} ${P(12, 4)} ${P(4, 4)}z" ${gold}/><path d="M${P(6, 6)} L${P(16, 16)}" fill="none" stroke="#7a5412" stroke-width=".8"/>`
+                : // four-petal flower
+                  [[8, 3], [13, 8], [8, 13], [3, 8]].map(([dx, dy]) => `<circle cx="${x + sx * dx}" cy="${y + sy * dy}" r="3.2" ${gold}/>`).join("") + `<circle cx="${x + sx * 8}" cy="${y + sy * 8}" r="2.2" fill="#7a5412"/>`;
+        return arcs + `<g transform="translate(${x} ${y}) scale(1.45) translate(${-x} ${-y})">${piece}</g>`;
+      })
       .join("");
 
   const dsDefs =
