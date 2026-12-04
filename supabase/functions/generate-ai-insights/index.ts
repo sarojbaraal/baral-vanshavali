@@ -21,10 +21,11 @@ const json = (body: unknown, status = 200) =>
 // Free-tier key: Pro models have no free quota (429) and the 2.5 family is closed to new users (404), so they are not listed.
 // Strongest available Flash first; weaker ones only as fallback. A model that answered 404/429-quota is remembered as dead
 // for this worker so later calls skip it at once. 503 (high demand) is retried once; everything else goes to the next model.
-const MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+// Order = quality first, but a lite model is tried second: when the big Flash models are busy the lite ones usually still answer.
+const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-flash-latest"];
 const DEAD = new Set<string>();
 const NO_THINK = new Set<string>(); // models that rejected thinkingConfig
-const BUDGET_MS = 90_000; // whole request: no new model call after this (Edge Function wall-clock limit is 150 s)
+const BUDGET_MS = 115_000; // whole request: no new model call after this (Edge Function wall-clock limit is 150 s)
 const REQ_T0 = { t: Date.now() };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** One generateContent call with fallback over MODELS. Returns the OK response, or the last HTTP status.
@@ -35,34 +36,36 @@ async function callGemini(key: string, payload: string, tag: string): Promise<{ 
   let last = 0;
   const base = JSON.parse(payload);
   const withThink = JSON.stringify({ ...base, generationConfig: { ...base.generationConfig, thinkingConfig: { thinkingLevel: "low" } } });
-  for (const model of MODELS) {
-    if (DEAD.has(model)) continue;
-    let body = NO_THINK.has(model) ? payload : withThink;
-    for (let i = 0; i < 3; i++) {
-      const left = BUDGET_MS - (Date.now() - REQ_T0.t);
-      if (left < 8_000) return { res: null, last: last || 503 };
-      let r: Response;
-      try {
-        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-          body,
-          signal: AbortSignal.timeout(Math.min(40_000, left)),
-        });
-      } catch (e) {
-        console.error(tag, model, "timeout/network", (e as Error).message);
-        last = 503;
-        break; // too slow or unreachable: next model
+  for (let pass = 0; pass < 2; pass++) {
+    for (const model of MODELS) {
+      if (DEAD.has(model)) continue;
+      let body = NO_THINK.has(model) ? payload : withThink;
+      for (let i = 0; i < 2; i++) {
+        const left = BUDGET_MS - (Date.now() - REQ_T0.t);
+        if (left < 8_000) return { res: null, last: last || 503 };
+        let r: Response;
+        try {
+          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+            body,
+            signal: AbortSignal.timeout(Math.min(30_000, left)),
+          });
+        } catch (e) {
+          console.error(tag, model, "timeout/network", (e as Error).message);
+          last = 503;
+          break; // too slow or unreachable: next model
+        }
+        if (r.ok) return { res: r, last };
+        last = r.status;
+        const msg = (await r.text()).slice(0, 160);
+        console.error(tag, model, r.status, msg);
+        if (r.status === 400 && body !== payload) { NO_THINK.add(model); body = payload; continue; } // thinking setting not accepted
+        if (r.status === 404 || r.status === 429) { DEAD.add(model); break; } // no access / no quota: skip next time
+        break; // 503 and the rest: busy right now, go to the next model at once
       }
-      if (r.ok) return { res: r, last };
-      last = r.status;
-      const msg = (await r.text()).slice(0, 160);
-      console.error(tag, model, r.status, msg);
-      if (r.status === 400 && body !== payload) { NO_THINK.add(model); body = payload; continue; } // thinking setting not accepted
-      if (r.status === 404 || r.status === 429) { DEAD.add(model); break; } // no access / no quota: skip next time
-      if (![500, 502, 503, 504].includes(r.status)) break;
-      await sleep(1200);
     }
+    await sleep(2_500); // everything was busy: one more pass over the models
   }
   return { res: null, last };
 }
