@@ -23,25 +23,43 @@ const json = (body: unknown, status = 200) =>
 // for this worker so later calls skip it at once. 503 (high demand) is retried once; everything else goes to the next model.
 const MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 const DEAD = new Set<string>();
+const NO_THINK = new Set<string>(); // models that rejected thinkingConfig
 const BUDGET_MS = 90_000; // whole request: no new model call after this (Edge Function wall-clock limit is 150 s)
 const REQ_T0 = { t: Date.now() };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** One generateContent call with fallback over MODELS. Returns the OK response, or the last HTTP status. */
+/** One generateContent call with fallback over MODELS. Returns the OK response, or the last HTTP status.
+ *  Every fetch has its own timeout (a hung call used to eat the whole 150 s wall clock), and thinking is kept low
+ *  (Flash "thinks" before answering, which is slow and counts against the output tokens); a model that rejects
+ *  the thinking setting (400) is asked again without it. */
 async function callGemini(key: string, payload: string, tag: string): Promise<{ res: Response | null; last: number }> {
   let last = 0;
+  const base = JSON.parse(payload);
+  const withThink = JSON.stringify({ ...base, generationConfig: { ...base.generationConfig, thinkingConfig: { thinkingLevel: "low" } } });
   for (const model of MODELS) {
     if (DEAD.has(model)) continue;
-    for (let i = 0; i < 2; i++) {
-      if (Date.now() - REQ_T0.t > BUDGET_MS) return { res: null, last: last || 503 };
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: payload,
-      });
+    let body = NO_THINK.has(model) ? payload : withThink;
+    for (let i = 0; i < 3; i++) {
+      const left = BUDGET_MS - (Date.now() - REQ_T0.t);
+      if (left < 8_000) return { res: null, last: last || 503 };
+      let r: Response;
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body,
+          signal: AbortSignal.timeout(Math.min(40_000, left)),
+        });
+      } catch (e) {
+        console.error(tag, model, "timeout/network", (e as Error).message);
+        last = 503;
+        break; // too slow or unreachable: next model
+      }
       if (r.ok) return { res: r, last };
       last = r.status;
-      console.error(tag, model, r.status, (await r.text()).slice(0, 160));
-      if (r.status === 404 || r.status === 429) { DEAD.add(model); break; } // no access / no quota: do not retry, skip next time
+      const msg = (await r.text()).slice(0, 160);
+      console.error(tag, model, r.status, msg);
+      if (r.status === 400 && body !== payload) { NO_THINK.add(model); body = payload; continue; } // thinking setting not accepted
+      if (r.status === 404 || r.status === 429) { DEAD.add(model); break; } // no access / no quota: skip next time
       if (![500, 502, 503, 504].includes(r.status)) break;
       await sleep(1200);
     }
