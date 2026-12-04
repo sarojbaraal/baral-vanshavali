@@ -233,6 +233,7 @@ async function geminiBio(key: string, f: Record<string, string>, baral: boolean)
 
 // Collects the recorded facts of one person (public-level only) and writes the long biography.
 // deno-lint-ignore no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function composeBio(db: any, key: string, p: any, facts: string[]): Promise<string> {
   const ids = [p.father_id, p.mother_id, p.spouse_id, ...(p.more_spouse_ids || [])].filter(Boolean);
   const { data: near } = ids.length ? await db.from("people").select("id,name,father_id,mother_id").in("id", ids).eq("hidden", false) : { data: [] };

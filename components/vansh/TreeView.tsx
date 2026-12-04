@@ -452,13 +452,16 @@ export default function TreeView() {
           onChoose={choose}
           summary={(n) => <span id="qc" className="mut">{n ? `${np(n)} मिल्यो` : "भेटिएन"}</span>}
         />
-        <button className="ghost dsk" aria-label="सानो" onClick={() => mid(0.9)}>−</button>
-        <input type="number" id="zr" ref={zrRef} min={2} max={250} step={5} inputMode="numeric" aria-label="जुम प्रतिशत" title="जुम % लेखेर Enter थिच्नुहोस्" />
-        <span className="mut zp">%</span>
-        <button className="ghost dsk" aria-label="ठूलो" onClick={() => mid(1.1)}>+</button>
-        <button className="ghost dsk" aria-label="पूरा स्क्रिन" onClick={toggleFs}>
-          {fs ? "🗗" : "⛶"}
-        </button>
+        <span className="zpill" role="group" aria-label="जुम">
+          <button className="ghost dsk" aria-label="सानो" onClick={() => mid(0.9)}>−</button>
+          <input type="number" id="zr" ref={zrRef} min={2} max={250} step={5} inputMode="numeric" aria-label="जुम प्रतिशत" title="जुम % लेखेर Enter थिच्नुहोस्" />
+          <span className="mut zp">%</span>
+          <button className="ghost dsk" aria-label="ठूलो" onClick={() => mid(1.1)}>+</button>
+          <button className="ghost dsk zreset" aria-label="जुम १००% मा फर्काउने" title="१००% मा फर्काउने" onClick={() => mid(1 / (V.current.k || 1))}>१००%</button>
+          <button className="ghost dsk" aria-label={fs ? "पूरा स्क्रिनबाट बाहिर" : "पूरा स्क्रिन"} title="पूरा स्क्रिन" onClick={toggleFs}>
+            {fs ? "🗗" : "⛶"}
+          </button>
+        </span>
         <span className="seg sm dsk" role="group" aria-label="वृक्षको दृश्य">
           <button className={mode === "mine" ? "on" : ""} aria-pressed={mode === "mine"} disabled={!road} title={road ? "आफ्नो शाखा मात्र खोलेर बाँकी बन्द" : "आफ्नो स्थान तोकेपछि"} onClick={() => { setMode("mine"); compact(); }}>
             🌿 मेरो शाखा
@@ -529,6 +532,7 @@ export default function TreeView() {
                 className={`cd g${p.gender || "O"} ${p.is_living ? "" : "dead"} ${hlId === p.id ? "sel" : ""} ${ok ? "" : "locked"} ${p.id === me?.position_person_id ? "mine" : ""}${p.hidden ? " hid" : ""}${hl ? on(hl.has(p.id)) : ""}`}
                 tabIndex={0}
                 data-id={p.id}
+                data-tip={p.id}
                 style={{ left: x, top: y, width: CW, height: CH, ["--gc" as string]: GEN[d % GEN.length] }}
               >
                 <div className="av">{ok ? <Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /> : "🔒"}</div>

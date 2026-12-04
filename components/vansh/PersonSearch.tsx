@@ -2,14 +2,11 @@
 // Name / relation search box with suggestions: ▾ opens the list, ✕ clears, results are grouped by relation
 // ("काका (३)"), typing a relation word ("मामा") lists everybody who is that to you. Arrow keys, Enter and Esc work.
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import { baseTerm } from "@/lib/vansh/kinship";
-import { dispName, match, np, yr } from "@/lib/vansh/text";
-import { rank, words } from "@/lib/vansh/search";
+import { dispName } from "@/lib/vansh/text";
+import { buildSections } from "@/lib/vansh/search";
 import type { VPerson } from "@/lib/vansh/types";
 
-interface Row { p: VPerson; sub: string }
-
-interface Section { title: string; rows: Row[] }
+import type { SearchSection as Section } from "@/lib/vansh/search";
 
 export default function PersonSearch({
   id, value, onChange, onChoose, people, rel, placeholder, className, summary,
@@ -50,37 +47,7 @@ export default function PersonSearch({
   }, []);
 
   const q = dq.trim().toLowerCase();
-  const sections = useMemo<Section[]>(() => {
-    const out: Section[] = [];
-    const sub = (p: VPerson) => [rel[p.id], np(yr(p.birth_bs))].filter(Boolean).join(" · ");
-    if (!q) {
-      // chevron with nothing typed: group everybody by relation
-      const by = new Map<string, Row[]>();
-      people.forEach((p) => {
-        const b = rel[p.id] ? baseTerm(rel[p.id]) : "";
-        if (b) (by.get(b) || by.set(b, []).get(b)!).push({ p, sub: sub(p) });
-      });
-      [...by.entries()].sort((a, b) => b[1].length - a[1].length).forEach(([t, rows]) => out.push({ title: `${t} (${np(rows.length)})`, rows }));
-      return out;
-    }
-    const byRel = new Map<string, Row[]>();
-    people.forEach((p) => {
-      const t = rel[p.id];
-      if (t && baseTerm(t).toLowerCase().includes(q)) (byRel.get(baseTerm(t)) || byRel.set(baseTerm(t), []).get(baseTerm(t))!).push({ p, sub: sub(p) });
-    });
-    byRel.forEach((rows, t) => out.push({ title: `${t} (${np(rows.length)})`, rows }));
-    const shown = new Set(out.flatMap((s) => s.rows.map((r) => r.p.id)));
-    const toks = words(q);
-    const hits = people
-      .filter((p) => !shown.has(p.id))
-      .map((p) => ({ p, ...rank(p, toks) }))
-      .filter((x) => x.r >= 0);
-    const names = hits.filter((x) => x.r < 2).sort((a, b) => a.r - b.r).map((x) => ({ p: x.p, sub: sub(x.p) }));
-    const other = hits.filter((x) => x.r === 2).map((x) => ({ p: x.p, sub: [x.why, sub(x.p)].filter(Boolean).join(" · ") }));
-    if (names.length) out.push({ title: `नाम (${np(names.length)})`, rows: names });
-    if (other.length) out.push({ title: `अन्य विवरणमा (${np(other.length)})`, rows: other });
-    return out;
-  }, [people, rel, q]);
+  const sections = useMemo<Section[]>(() => buildSections(people, rel, q), [people, rel, q]);
 
   const flat = useMemo(() => sections.flatMap((s) => s.rows).slice(0, 80), [sections]);
   const total = sections.reduce((n, s) => n + s.rows.length, 0);
