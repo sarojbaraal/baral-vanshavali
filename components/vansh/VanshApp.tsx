@@ -52,7 +52,7 @@ function InstallButton() {
 }
 
 function Shell() {
-  const { db, phase, me, act, roles, setAct, tab, setTab, profId, sel, perms, treeApi, people, openDialog, online, outbox, syncNow, discardOutbox, previewAs, setPreviewAs, g, toast, dialog } = useVansh();
+  const { db, phase, me, act, roles, setAct, tab, setTab, profId, sel, perms, treeApi, people, openDialog, online, outbox, syncNow, discardOutbox, previewAs, setPreviewAs, g, toast, dialog, openProfile } = useVansh();
   const [wide, setWide] = useState(true);
   const [hdrH, setHdrH] = useState(72);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -224,9 +224,19 @@ function Shell() {
     const u = new URL(location.href);
     const d = u.searchParams.get("do");
     if (!d) return;
+    // "open:<id>" = that person's profile; "fix:<id>:<field>" = edit form (members outside their edit area are told so)
+    const m = /^(open|fix):([^:]+)(?::(.+))?$/.exec(d);
+    if (m && !g.byId[m[2]]) return;
     doRef.current = d;
     u.searchParams.delete("do");
     history.replaceState(null, "", u.pathname + u.search);
+    if (m) {
+      const per = g.byId[m[2]];
+      if (m[1] === "open") openProfile(per.id);
+      else if (perms.canEdit(per.id)) openDialog(<PersonForm action="update" p={per} />, true);
+      else toast("यो व्यक्ति तपाईंको सम्पादन क्षेत्रमा हुनुहुन्न — नजिकको परिवारका सदस्य वा एडमिनलाई भन्नुहोस्।");
+      return;
+    }
     account?.onAction(d as AccountAction);
   });
 

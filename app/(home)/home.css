@@ -315,3 +315,6 @@ body { margin: 0; background: #f5f0e6; }
 .onb-go { flex: none; padding: .45rem .9rem; font-size: .88rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 520px) { .onb-list li.now { flex-wrap: wrap; } .onb-go { margin-left: 2.1rem; } }
+
+.sx-inc { margin: .5rem 0 0; }
+.sx-inc button { min-height: 44px; padding: .3rem .9rem; border-radius: 999px; border: 1px solid var(--c-gold-2); background: rgba(217, 179, 106, .16); font: inherit; font-size: .9rem; color: inherit; cursor: pointer; }

@@ -7,7 +7,8 @@ import { relMap } from "@/lib/vansh/relations";
 import { bsYear, np, yr } from "@/lib/vansh/text";
 import type { VPerson } from "@/lib/vansh/types";
 import { useVansh } from "./VanshContext";
-import { Avatar } from "./ui";
+import StatDrawer, { type DrawerRow } from "@/components/site/StatDrawer";
+import { PersonForm } from "./PersonDialogs";
 
 const PAL = ["#3B82F6", "#EC4899", "#F59E0B", "#14B8A6", "#8B5CF6", "#EF4444", "#6B7280"];
 type Data = [string, string[]][];
@@ -62,7 +63,12 @@ export function ageBuckets(pool: VPerson[], now: number): Data {
   return ag;
 }
 
-function Donut({ title, data, onPick }: { title: string; data: Data; onPick: (t: string, l: string, ids: string[]) => void }) {
+/** Tooltip text: exact count, share and what it is a share of. */
+const UNKNOWN = ["वर्ष नभएका", "अन्य/नतोकिएको", "अविवाहित/अज्ञात", "🌐 साझा पुर्खा नभएका"];
+const tip = (l: string, n: number, total: number) =>
+  `${l}: ${np(n)} जना · ${np(Math.round((n / total) * 100))}% (कुल ${np(total)} मध्ये)${UNKNOWN.includes(l) ? " — अज्ञात/अपूर्ण समूह" : ""}`;
+
+function Donut({ title, data, onPick }: { title: string; data: Data; onPick: (t: string, l: string, ids: string[], total: number) => void }) {
   const T = data.reduce((a, d) => a + d[1].length, 0) || 1;
   const R = 40;
   const C = 2 * Math.PI * R;
@@ -88,7 +94,8 @@ function Donut({ title, data, onPick }: { title: string; data: Data; onPick: (t:
                 strokeDasharray={`${n} ${C - n}`}
                 strokeDashoffset={-o}
                 transform="rotate(-90 60 60)"
-                onClick={() => onPick(title, l, ids)}
+                aria-label={tip(l, ids.length, T)}
+                onClick={() => onPick(title, l, ids, T)}
               />
             );
             o += n;
@@ -100,7 +107,7 @@ function Donut({ title, data, onPick }: { title: string; data: Data; onPick: (t:
         </svg>
         <ul className="ovl">
           {data.map(([l, ids], i) => (
-            <li className="ovx" key={l} onClick={() => onPick(title, l, ids)}>
+            <li className="ovx" key={l} title={tip(l, ids.length, T)} onClick={() => onPick(title, l, ids, T)}>
               <i style={{ background: PAL[i % 7] }} />
               {l} <b>{np(ids.length)}</b> <span className="mut">({np(Math.round((ids.length / T) * 100))}%)</span>
             </li>
@@ -111,13 +118,14 @@ function Donut({ title, data, onPick }: { title: string; data: Data; onPick: (t:
   );
 }
 
-function Bars({ title, data, note, onPick }: { title: string; data: Data; note?: string; onPick: (t: string, l: string, ids: string[]) => void }) {
+function Bars({ title, data, note, onPick }: { title: string; data: Data; note?: string; onPick: (t: string, l: string, ids: string[], total: number) => void }) {
   const M = Math.max(1, ...data.map((d) => d[1].length));
+  const TT = data.reduce((a, d) => a + d[1].length, 0) || 1;
   return (
     <div className="card ovc">
       <h3>{title}</h3>
       {data.map(([l, ids], i) => (
-        <div className="ovb ovx" key={l} onClick={() => onPick(title, l, ids)}>
+        <div className="ovb ovx" key={l} title={tip(l, ids.length, TT)} onClick={() => onPick(title, l, ids, TT)}>
           <span>{l}</span>
           <div>
             <i style={{ width: `${(ids.length / M) * 100}%`, background: PAL[i % 7] }} />
@@ -131,14 +139,14 @@ function Bars({ title, data, note, onPick }: { title: string; data: Data; note?:
 }
 
 export default function OverviewView() {
-  const { g, me, perms, setTab, pick } = useVansh();
-  const [list, setList] = useState<{ t: string; l: string; ids: string[] } | null>(null);
+  const { g, me, perms, setTab, openProfile, openDialog } = useVansh();
+  const [list, setList] = useState<{ t: string; l: string; ids: string[]; total: number } | null>(null);
   const pool = useMemo(() => g.people.filter((p) => perms.can(p.id)), [g, perms]);
   const R = useMemo(() => relMap(g, me).R, [g, me]);
   const f = (fn: (p: VPerson) => boolean) => pool.filter(fn).map((p) => p.id);
   const base = (myPos(me) && g.byId[myPos(me) as string]) || null;
   const nz = (d: Data) => d.filter((x) => x[1].length);
-  const onPick = (t: string, l: string, ids: string[]) => setList({ t, l, ids });
+  const onPick = (t: string, l: string, ids: string[], total: number) => setList({ t, l, ids, total });
   // opened from the home page's "पारिवारिक तथ्यांक": go back there, to the same place (the mark is only good for ten minutes)
   const [fromHome] = useState(() => {
     try {
@@ -148,6 +156,15 @@ export default function OverviewView() {
       return false;
     }
   });
+  const drawerRows: DrawerRow[] = list
+    ? list.ids.map((id) => g.byId[id]).filter(Boolean).sort(g.byBirth).map((p) => ({
+        id: p.id,
+        name: p.name,
+        gender: p.gender,
+        sub: [R[p.id] || "", yr(p.birth_bs) ? np(yr(p.birth_bs)) : ""].filter(Boolean).join(" · "),
+        missing: list.l === "वर्ष नभएका" ? (parseInt(yr(p.birth_bs)) ? "मृत्यु वर्ष" : "जन्म वर्ष") : list.l === "अन्य/नतोकिएको" ? "लिङ्ग" : undefined,
+      }))
+    : [];
   const goBack = () => {
     if (fromHome) {
       try { sessionStorage.removeItem("vv_back"); } catch {}
@@ -158,38 +175,21 @@ export default function OverviewView() {
   return (
     <>
       <div className="row" style={{ margin: "0 0 1rem" }}>
-        <button className="ghost" onClick={goBack}>{fromHome ? "← पारिवारिक तथ्यांक" : "← सदस्य"}</button>
+        <button className="ghost" onClick={goBack}>{fromHome ? "← गृहपृष्ठ" : "← सदस्य"}</button>
       </div>
       <h2>
-        📊 पारिवारिक तथ्यांक <small className="mut">{np(pool.length)} सदस्य · कुनै भागमा क्लिक गर्नुहोस्</small>
+        📊 पारिवारिक तथ्यांक <small className="mut">{np(pool.length)} सदस्य · कुनै भाग थिच्दा सदस्य सूची खुल्छ</small>
       </h2>
-      {list && (
-        <div className="card hscroll" id="ovlist">
-          <h3>
-            {list.t} → {list.l} <small className="mut">({np(list.ids.length)})</small>
-          </h3>
-          {list.ids.length ? (
-            list.ids
-              .map((id) => g.byId[id])
-              .filter(Boolean)
-              .sort(g.byBirth)
-              .map((p) => (
-                <div className="fr" key={p.id} onClick={() => pick(p.id)}>
-                  <div className={`mav2 sm g${p.gender || "O"}`} data-tip={p.id}><Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /></div>
-                  <div>
-                    <b>{p.name}</b>
-                    <small>
-                      {R[p.id] || ""}
-                      {yr(p.birth_bs) ? " · " + np(yr(p.birth_bs)) : ""}
-                    </small>
-                  </div>
-                </div>
-              ))
-          ) : (
-            <p className="mut">कोही छैन।</p>
-          )}
-        </div>
-      )}
+      <StatDrawer
+        open={!!list}
+        onClose={() => setList(null)}
+        title={list ? `${list.t} → ${list.l}` : ""}
+        note={list ? `कुल ${np(list.total)} मध्ये ${np(list.ids.length)} जना (${np(Math.round((list.ids.length / list.total) * 100))}%)` : undefined}
+        rows={drawerRows}
+        fixHint="नाम थिचेर प्रोफाइल खोल्नुहोस्, वा ✏️ बाट सिधै विवरण भर्नुहोस्।"
+        onOpen={(id) => { setList(null); openProfile(id); }}
+        onFix={(id) => { const p = g.byId[id]; if (p) openDialog(<PersonForm action="update" p={p} />, true); }}
+      />
       <div className="ovgrid">
         <Donut
           title="१. लिङ्ग"
