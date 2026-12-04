@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { badFacts, cleanTags, dateWords } from "../../../supabase/functions/_shared/aiGuard";
+import { badFacts, cleanTags, dateWords } from "../../../supabase/functions/generate-ai-insights/aiGuard";
 
 describe("dateWords", () => {
   it("writes ready Nepali words, month name included", () => {
