@@ -237,7 +237,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
               <div className="bio">{p.bio.split(/\n{2,}/).map((x, i) => <p key={i}>{x}</p>)}</div>
               <p className="mut bio-src">
                 {p.bio_ai ? "रेकर्डमा भएका तथ्यबाट लेखिएको हो, गलत भए आफैँ सच्याउनुहोस्।" : "✍ आफैँले लेखेको / सच्याएको। लेखेको जानकारी आफै मेटिदैन।"}
-                {!p.bio_ai && (p.bio_facts?.length ?? 0) > 0 && ` यसबाट ${p.bio_facts!.length} तथ्य सिकिएको छ र अर्को मस्यौदामा प्रयोग गरिनेछ।`}
+                {!p.bio_ai && " अर्को मस्यौदामा यो पूरै जीवनीका सबै तथ्य समावेश गरिनेछ।"}
               </p>
               {!other && p.bio_draft && (
                 <div className="bio-draft">
