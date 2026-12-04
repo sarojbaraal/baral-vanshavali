@@ -80,7 +80,7 @@ export function fanSvg(g: Graph, me: VPerson, o: FanOpts = {}): Fan {
       const a = ancestor(k, i);
       if (a) {
         known++;
-        segs += `<path d="${sector(r1, r2, p1, p2)}" fill="${(paternal ? FATHER : MOTHER)[k - 1]}" stroke="#fffdf8" stroke-width="2.2" stroke-linejoin="round"/>`;
+        segs += `<path data-tip="${esc(a.id)}" d="${sector(r1, r2, p1, p2)}" fill="${(paternal ? FATHER : MOTHER)[k - 1]}" stroke="#fffdf8" stroke-width="2.2" stroke-linejoin="round"/>`;
         const mid = (p1 + p2) / 2;
         const rm = (r1 + r2) / 2;
         let rot = (-mid * 180) / Math.PI;
@@ -94,7 +94,7 @@ export function fanSvg(g: Graph, me: VPerson, o: FanOpts = {}): Fan {
           return b && d ? `${np(b)}–${np(d)}` : b ? `${gone ? "" : "जन्म "}${np(b)}` : d ? `मृ. ${np(d)}` : "";
         })();
         texts +=
-          `<g transform="translate(${pt(rm, mid)}) rotate(${rot.toFixed(1)})" text-anchor="middle" fill="#2b2a20" ${FONT}>` +
+          `<g transform="translate(${pt(rm, mid)}) rotate(${rot.toFixed(1)})" text-anchor="middle" fill="#2b2a20" pointer-events="none" ${FONT}>` +
           `<text y="${k <= 3 && span ? -2 : 4}" font-size="${fs}" font-weight="700">${esc((gone && k <= 3 ? "स्व. " : "") + cut(nm(a), maxc))}</text>` +
           (k <= 3 && span ? `<text y="${fs + 1}" font-size="${(fs * 0.78).toFixed(1)}" fill="#5b4a2a">${esc(span)}</text>` : "") +
           `</g>`;

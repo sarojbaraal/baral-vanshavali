@@ -56,7 +56,7 @@ export function FamView() {
         onClick={() => pick(p.id)}
         onKeyDown={(e) => e.key === "Enter" && pick(p.id)}
       >
-        <div className="mav2"><Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /></div>
+        <div className="mav2" data-tip={p.id}><Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /></div>
         <div className="mn">{dispName(p, true)}</div>
         <div className="my">{R[p.id] || "साइनो स्पष्ट छैन"}</div>
         <KidCount kids={kidsOf(p)} />
@@ -66,7 +66,7 @@ export function FamView() {
   };
   const lrow = (p: VPerson) => (
     <div key={p.id} className={`mlc ${p.is_living ? "" : "dead"} ${flashId === p.id ? "flash" : ""}`} data-id={p.id} onClick={() => pick(p.id)}>
-      <div className={`mav2 sm g${p.gender || "O"}`}><Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /></div>
+      <div className={`mav2 sm g${p.gender || "O"}`} data-tip={p.id}><Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /></div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <b>{dispName(p)}</b>
         <br />
@@ -266,7 +266,7 @@ export function MemView() {
         {list.length ? (
           list.map((p) => (
             <div key={p.id} className={`mlc ${p.is_living ? "" : "dead"}`} data-id={p.id} onClick={() => pick(p.id)}>
-              <div className={`mav2 sm g${p.gender || "O"}`}><Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /></div>
+              <div className={`mav2 sm g${p.gender || "O"}`} data-tip={p.id}><Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /></div>
               <div>
                 <b>{dispName(p)}</b>
                 <br />
