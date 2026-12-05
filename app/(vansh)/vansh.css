@@ -1410,3 +1410,10 @@ dialog.pdfv::backdrop { background: rgba(20, 24, 14, .6); }
   .prof .bio p, .prof .card > p.mut:not(.bio-src), .prof .ct-panel > p.mut { text-align: justify; text-justify: inter-word; text-align-last: left; hyphens: manual; line-break: strict; word-break: normal; overflow-wrap: break-word; }
 }
 @media (max-width: 860px) { .prof-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* admin → सक्रियता */
+.tbl { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.tbl th, .tbl td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--line, rgba(128,128,128,.25)); white-space: nowrap; }
+.tbl tr.on td { background: rgba(128,128,128,.12); }
+ul.plain { list-style: none; padding: 0; margin: 0; }
+ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,128,128,.2)); }
