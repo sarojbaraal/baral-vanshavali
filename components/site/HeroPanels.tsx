@@ -4,7 +4,8 @@
 import React, { useMemo, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { generateSelfStory } from "@/lib/vansh/aiSummary";
-import { familyEvents, whenLabel, type FamilyEvent } from "@/lib/vansh/events";
+import { adToBsStr, familyEvents, whenLabel, type FamilyEvent } from "@/lib/vansh/events";
+import { neDate } from "@/lib/vansh/bs";
 import { createGraph } from "@/lib/vansh/graph";
 import { np } from "@/lib/vansh/text";
 import { useMember } from "./useMember";
@@ -55,8 +56,54 @@ export function HeroStory() {
   );
 }
 
+const RANGES = [["हप्ता", 7], ["महिना", 30], ["वर्ष", 365]] as const;
+const ymd = (n: number) => { const t = new Date(); const x = new Date(t.getFullYear(), t.getMonth(), t.getDate() + n); return `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`; };
+
+/** every occasion in the chosen range (a week, a month or the whole year), with its date */
+function AllOccasions({ onClose }: { onClose: () => void }) {
+  const { d } = useMember();
+  const [range, setRange] = useState<number>(30);
+  const list = useMemo(
+    () => (d ? familyEvents(d.people, { can: (id) => !d.people.find((x) => x.id === id)?.is_locked, meId: d.meId, ahead: range }).upcoming : []),
+    [d, range]
+  );
+  React.useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [onClose]);
+  return (
+    <div className="occ-ov" role="dialog" aria-modal="true" aria-label="सबै आगामी अवसर" onClick={onClose}>
+      <div className="occ-box" onClick={(e) => e.stopPropagation()}>
+        <div className="occ-h">
+          <h3>सबै आगामी अवसर</h3>
+          <button type="button" className="occ-x" onClick={onClose} aria-label="बन्द गर्नुहोस्">✕</button>
+        </div>
+        <div className="occ-tabs" role="group" aria-label="अवधि">
+          {RANGES.map(([l, n]) => (
+            <button key={n} type="button" className={range === n ? "on" : ""} aria-pressed={range === n} onClick={() => setRange(n)}>{l}</button>
+          ))}
+        </div>
+        <p className="mut occ-c">{list.length ? `${np(list.length)} अवसर` : "यो अवधिमा कुनै अवसर छैन।"}</p>
+        <div className="occ-list">
+          {list.map((e) => (
+            <p key={e.kind + e.person.id} className={`hp-row ${e.days === 0 ? "today" : ""}`}>
+              <i>{ICON[e.kind]}</i>
+              <span>
+                <b>{line(e)}</b>
+                <small>{whenLabel(e.days)} · {neDate(adToBsStr(ymd(e.days)))}{e.kind === "shraddha" ? " · अनुमानित" : ""}</small>
+              </span>
+            </p>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function HeroOccasions() {
   const { d } = useMember();
+  const [all, setAll] = useState(false);
   const events = useMemo(
     () => (d ? familyEvents(d.people, { can: (id) => !d.people.find((x) => x.id === id)?.is_locked, meId: d.meId }) : null),
     [d]
@@ -78,7 +125,9 @@ export function HeroOccasions() {
         </p>
       ))}
       {!up.length && !ownSoon && <p className="mut">आगामी ७ दिनमा कुनै अवसर छैन।</p>}
-      {extra > 0 && <small className="hp-more-n">+{np(extra)} थप अवसर</small>}
+      {extra > 0 && <small className="hp-more-n">+{np(extra)} थप अवसर · </small>}
+      <button type="button" className="hp-all" onClick={() => setAll(true)}>सबै हेर्ने</button>
+      {all && <AllOccasions onClose={() => setAll(false)} />}
     </section>
   );
 }
