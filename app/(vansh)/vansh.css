@@ -451,8 +451,8 @@ dialog.ed { width: min(960px, 96vw); padding: 0; overflow: hidden; }
 .reqgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .9rem; }
 .hscroll { max-height: 56vh; overflow: auto; padding-right: .2rem; }
 .req-card { display: flex; flex-direction: column; justify-content: space-between; margin-bottom: 0; }
-.adm { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 1.4rem; align-items: start; }
-.adm-side { position: sticky; top: 16px; order: 2; padding: .7rem; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.adm { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.adm-side { position: sticky; top: 16px; order: 0; padding: .7rem; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
 .adm-side h4 { padding: .2rem .6rem .3rem; font-size: .78rem; font-weight: 600; color: var(--ink-3, var(--ink-2)); }
 .adm-grp + .adm-grp { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
 .adm-side .cnt.att { color: var(--cy-ink); background: var(--cy); font-weight: 700; }
@@ -521,11 +521,11 @@ dialog.ed { width: min(960px, 96vw); padding: 0; overflow: hidden; }
 /* ---------- small screens ---------- */
 @media (max-width: 900px) {
   .adm { grid-template-columns: 1fr; }
-  .adm-side { position: static; order: 0; display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; padding: .4rem; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-  .adm-grp { display: contents; }
-  .adm-grp + .adm-grp { margin: 0; padding: 0; border: 0; }
-  .adm-side h4 { display: none; }
-  .adm-side button { width: auto; flex: none; margin: 0; white-space: nowrap; }
+  .adm-side { position: static; order: 0; padding: .5rem .6rem; }
+  .adm-grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .adm-grp + .adm-grp { margin-top: .4rem; padding-top: .4rem; }
+  .adm-side h4 { flex: 0 0 100%; padding: 0 .2rem; }
+  .adm-side button { width: auto; flex: none; margin: 0; min-height: 38px; }
 }
 @media (max-width: 640px) {
   .appbar { gap: .3rem .6rem; padding: .3rem .7rem; }
