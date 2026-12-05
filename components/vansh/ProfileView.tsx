@@ -29,6 +29,7 @@ import { AddMenu, AnchorDialog, PersonForm } from "./PersonDialogs";
 import { useTodayLabel } from "./HeroAi";
 import { DownloadPreview, useStampMaker, type Prepared } from "./DownloadPreview";
 import { ChartMenu, ZoomPill } from "./ChartMenu";
+import { FitBox } from "./FitBox";
 import { FieldRequestDialog } from "./FieldAccess";
 import { autoBio } from "@/lib/vansh/aiSummary";
 
@@ -223,7 +224,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           {!other && <button className="ghost" onClick={() => openDialog(<AnchorDialog />)}>🧭 आफ्नो स्थान</button>}
         </div>
       </section>
-      {!other && me && <Wildcard people={g.people} meId={ownId || null} uid={me.id} />}
+      {!other && me && <Wildcard people={g.people} meId={ownId || null} uid={me.id} staff={perms.isStaff} />}
 
       <div className="prof-grid">
         <section className="card">
@@ -347,9 +348,9 @@ export default function ProfileView({ pid }: { pid?: string }) {
             <>
               <p className="ct-sub">हजुरबुबादेखिको वंशवृक्ष</p>
               {royal && royal.ids.length > 1 ? (
-                <div className="lineage royal" dangerouslySetInnerHTML={{ __html: royal.svg }} />
+                <FitBox svg={royal.svg} label={`${p.name} — हजुरबुबादेखिको वंशवृक्ष`} />
               ) : (
-                <div className="lineage" dangerouslySetInnerHTML={{ __html: chart?.svg || "" }} />
+                <FitBox svg={chart?.svg || ""} label={`${p.name} — वंशवृक्ष`} />
               )}
               <p className="mut">बुबा-आमाको नाम रेकर्डमा भए मात्र माथिल्ला पुस्ता देखिन्छन्। नपुगेको विवरण थप्न माथिको ✏ विवरण सच्याउने थिच्नुहोस्।</p>
             </>

@@ -71,7 +71,7 @@ export default function MemberHero({ children }: { children: React.ReactNode }) 
           <li><b>{np(open)}</b> सदस्य तपाईंले हेर्न मिल्ने</li>
         </ul>
         <Onboarding me={me} uid={d.uid} />
-        <Wildcard people={d.people} meId={d.meId} uid={d.uid} />
+        <Wildcard people={d.people} meId={d.meId} uid={d.uid} staff={d.staff} />
         <div className="hp-grid">
           <HeroStory />
           <HeroOccasions />
