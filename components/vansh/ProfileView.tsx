@@ -23,7 +23,7 @@ import type { PersonDoc } from "@/lib/vansh/types";
 import { useVansh } from "./VanshContext";
 import { Avatar, FactValue, VerifiedBadge } from "./ui";
 import { MineView } from "./RequestViews";
-import { AnchorDialog, PersonForm } from "./PersonDialogs";
+import { AddMenu, AnchorDialog, PersonForm } from "./PersonDialogs";
 import { useTodayLabel } from "./HeroAi";
 import { DownloadPreview, useStampMaker, type Prepared } from "./DownloadPreview";
 import { ChartMenu, ZoomPill } from "./ChartMenu";
@@ -305,7 +305,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
       <section className="card">
         <div className="prof-bar">
           <h3>{other ? "परिवार" : "मेरो परिवार"}</h3>
-          {!other && <button className="ghost" onClick={() => openDialog(<PersonForm action="add" />, true)}>+ सदस्य थप्ने</button>}
+          {!other && <button className="ghost" onClick={() => openDialog(<AddMenu p={p} />)}>+ परिवारका सदस्य थप्ने</button>}
         </div>
         {family.length ? (
           <div className="kin-grid">
