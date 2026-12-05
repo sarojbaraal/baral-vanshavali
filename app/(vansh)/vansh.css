@@ -453,7 +453,10 @@ dialog.ed { width: min(960px, 96vw); padding: 0; overflow: hidden; }
 .req-card { display: flex; flex-direction: column; justify-content: space-between; margin-bottom: 0; }
 .adm { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 1.4rem; align-items: start; }
 .adm-side { position: sticky; top: 16px; order: 2; padding: .7rem; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
-.adm-side h4 { padding: .3rem .6rem .5rem; }
+.adm-side h4 { padding: .2rem .6rem .3rem; font-size: .78rem; font-weight: 600; color: var(--ink-3, var(--ink-2)); }
+.adm-grp + .adm-grp { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+.adm-side .cnt.att { color: var(--cy-ink); background: var(--cy); font-weight: 700; }
+.adm-side button.on .cnt.att { background: rgba(255, 255, 255, .3); }
 .adm-side button { width: 100%; justify-content: space-between; min-height: 42px; margin-bottom: 3px; color: var(--ink-2); background: transparent; border: 0; box-shadow: none; font-weight: 500; }
 .adm-side button:hover:not(:disabled) { background: var(--cy-glow); transform: none; box-shadow: none; }
 .adm-side button.on { color: var(--cy-ink); background: var(--cy); font-weight: 700; }
@@ -518,9 +521,11 @@ dialog.ed { width: min(960px, 96vw); padding: 0; overflow: hidden; }
 /* ---------- small screens ---------- */
 @media (max-width: 900px) {
   .adm { grid-template-columns: 1fr; }
-  .adm-side { position: static; order: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .adm-side { position: static; order: 0; display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; padding: .4rem; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .adm-grp { display: contents; }
+  .adm-grp + .adm-grp { margin: 0; padding: 0; border: 0; }
   .adm-side h4 { display: none; }
-  .adm-side button { width: auto; }
+  .adm-side button { width: auto; flex: none; margin: 0; white-space: nowrap; }
 }
 @media (max-width: 640px) {
   .appbar { gap: .3rem .6rem; padding: .3rem .7rem; }
@@ -1410,3 +1415,10 @@ dialog.pdfv::backdrop { background: rgba(20, 24, 14, .6); }
   .prof .bio p, .prof .card > p.mut:not(.bio-src), .prof .ct-panel > p.mut { text-align: justify; text-justify: inter-word; text-align-last: left; hyphens: manual; line-break: strict; word-break: normal; overflow-wrap: break-word; }
 }
 @media (max-width: 860px) { .prof-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* admin → सक्रियता */
+.tbl { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.tbl th, .tbl td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--line, rgba(128,128,128,.25)); white-space: nowrap; }
+.tbl tr.on td { background: rgba(128,128,128,.12); }
+ul.plain { list-style: none; padding: 0; margin: 0; }
+ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,128,128,.2)); }

@@ -137,6 +137,10 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   const syncing = useRef(false);
 
   useEffect(() => { peopleRef.current = people; }, [people]);
+  // one "app opened" record per page load for a signed-in, approved member (best-effort; the server also de-duplicates)
+  useEffect(() => {
+    if (phase === "app") db.rpc("log_activity", { p_kind: "visit" }).then(() => {}, () => {});
+  }, [phase, db]);
   useEffect(() => { meRef.current = me; }, [me]);
   const roles = useMemo(() => myRoles(me), [me]);
   const g = useMemo(() => createGraph(people), [people]);
@@ -365,12 +369,13 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       if (tab !== "pf") profFrom.current = tab;
+      db.rpc("log_activity", { p_kind: "profile", p_person: id }).then(() => {}, () => {}); // activity record is best-effort
       setProfId(id);
       setTabState("pf");
       setSel(null);
       try { window.scrollTo({ top: 0 }); } catch {}
     },
-    [perms, tab]
+    [perms, tab, db]
   );
   const closeProfile = useCallback(() => {
     const from = profFrom.current === "pf" ? "fam" : profFrom.current;
