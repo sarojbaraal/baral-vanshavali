@@ -76,6 +76,13 @@ export function MineView() {
 }
 
 // ---------------- admin ----------------
+/** sidebar groups: what needs a decision, who the members are, and the rest */
+const GROUPS: [string, Sec[]][] = [
+  ["काम बाँकी", ["req", "msg", "view", "new"]],
+  ["सदस्य र पहुँच", ["mem", "scope", "hid", "act"]],
+  ["डाटा र नियम", ["rev", "hist", "rules", "as"]],
+];
+const ATTN: Sec[] = ["req", "msg", "view", "new", "rev"]; // a count here means something is waiting
 type Sec = "req" | "new" | "mem" | "hist" | "rev" | "view" | "as" | "msg" | "hid" | "scope" | "rules" | "act";
 interface SiteMsg { id: string; kind: "contact" | "problem"; name: string | null; email: string | null; subject: string | null; body: string; page: string | null; sender: string | null; status: "new" | "read" | "done"; created_at: string; replies?: { id: string; body: string; status: string; at: string; by: string }[] }
 
@@ -554,7 +561,8 @@ export function AdminView() {
     <div className="adm">
       <div className="adm-main">
         <h2>
-          {ttl} ({np(cnt)})
+          {ttl}
+          {cnt > 0 && <span className="mut"> ({np(cnt)})</span>}
         </h2>
         {adm && (
           <div className="row" style={{ margin: "0 0 1rem" }}>
@@ -565,13 +573,21 @@ export function AdminView() {
         {empty || (cur === "hist" && !hist.length) ? <div className="card">यहाँ अहिले केही छैन।</div> : body}
       </div>
       <aside className="adm-side" aria-label="एडमिन सेक्सन">
-        <h4>सेक्सन</h4>
-        {keys.map((k) => (
-          <button key={k} className={k === cur ? "on" : ""} onClick={() => setSec(k)}>
-            <span>{sections[k][0]}</span>
-            <span className="cnt">{np(sections[k][1])}</span>
-          </button>
-        ))}
+        {GROUPS.map(([gl, gk]) => {
+          const ks = gk.filter((k) => keys.includes(k));
+          if (!ks.length) return null;
+          return (
+            <div className="adm-grp" key={gl} role="group" aria-label={gl}>
+              <h4>{gl}</h4>
+              {ks.map((k) => (
+                <button key={k} className={k === cur ? "on" : ""} aria-current={k === cur ? "page" : undefined} onClick={() => setSec(k)}>
+                  <span>{sections[k][0]}</span>
+                  {sections[k][1] > 0 && <span className={`cnt${ATTN.includes(k) ? " att" : ""}`}>{np(sections[k][1])}</span>}
+                </button>
+              ))}
+            </div>
+          );
+        })}
       </aside>
     </div>
   );
