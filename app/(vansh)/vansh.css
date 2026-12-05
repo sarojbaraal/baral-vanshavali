@@ -452,7 +452,7 @@ dialog.ed { width: min(960px, 96vw); padding: 0; overflow: hidden; }
 .hscroll { max-height: 56vh; overflow: auto; padding-right: .2rem; }
 .req-card { display: flex; flex-direction: column; justify-content: space-between; margin-bottom: 0; }
 .adm { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 1.4rem; align-items: start; }
-.adm-side { position: sticky; top: 16px; order: 0; padding: .7rem; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.adm-side { position: sticky; top: 16px; order: -1; padding: .7rem; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
 .adm-side h4 { padding: .2rem .6rem .3rem; font-size: .78rem; font-weight: 600; color: var(--ink-3, var(--ink-2)); }
 .adm-grp + .adm-grp { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
 .adm-side .cnt.att { color: var(--cy-ink); background: var(--cy); font-weight: 700; }
