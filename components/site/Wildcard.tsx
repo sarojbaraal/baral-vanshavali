@@ -17,7 +17,7 @@ const readSkipped = (uid: string): string[] => {
   try { return JSON.parse(localStorage.getItem(SKIP_KEY + uid) || "[]"); } catch { return []; }
 };
 
-export default function Wildcard({ people, meId, uid }: { people: VPerson[]; meId: string | null; uid: string }) {
+export default function Wildcard({ people, meId, uid, staff = false }: { people: VPerson[]; meId: string | null; uid: string; staff?: boolean }) {
   const g = useMemo(() => createGraph(people), [people]);
   const [skipped, setSkipped] = useState<string[]>(() => readSkipped(uid));
   const [done, setDone] = useState<string[]>([]);
@@ -52,7 +52,7 @@ export default function Wildcard({ people, meId, uid }: { people: VPerson[]; meI
     if (!v) return;
     setBusy(true);
     setMsg("");
-    const { error } = await createClient().rpc("submit_wildcard", { p_person: cur.personId, p_field: cur.field, p_value: v });
+    const { data, error } = await createClient().rpc("submit_wildcard", { p_person: cur.personId, p_field: cur.field, p_value: v });
     setBusy(false);
     if (error) {
       // already filled / already waiting for review / out of reach: nothing to do for this one, move on
@@ -60,7 +60,7 @@ export default function Wildcard({ people, meId, uid }: { people: VPerson[]; meI
       return setMsg("⚠ " + error.message);
     }
     setSent((n) => n + 1);
-    setMsg("धन्यवाद! समीक्षापछि वंशावलीमा जोडिनेछ।");
+    setMsg((data as { applied?: boolean } | null)?.applied ? "धन्यवाद! वंशावलीमा जोडियो।" : "धन्यवाद! समीक्षापछि वंशावलीमा जोडिनेछ।");
     next("done");
   };
 
@@ -90,7 +90,7 @@ export default function Wildcard({ people, meId, uid }: { people: VPerson[]; meI
             <button type="button" className="wc-go" disabled={busy || !na(val).trim()} onClick={send}>{busy ? "पठाउँदै…" : "पठाउने"}</button>
             <button type="button" className="wc-skip" onClick={() => next("skip")}>थाहा छैन — अर्को</button>
           </div>
-          <small className="wc-n">अझै {np(queue.length)} प्रश्न बाँकी · तपाईंले दिएको जानकारी एडमिनले हेरेपछि मात्र जोडिन्छ।</small>
+          <small className="wc-n">अझै {np(queue.length)} प्रश्न बाँकी · {staff ? "तपाईंले दिएको जानकारी तुरुन्तै जोडिन्छ।" : "सामान्यतया एडमिनले हेरेपछि जोडिन्छ।"}</small>
         </div>
       ) : (
         <p className="wc-end">अहिलेका लागि हेर्न मिल्ने सबै सदस्यको जानकारी भरिएको छ वा तपाईंले छोडेको छ। 🙏</p>
