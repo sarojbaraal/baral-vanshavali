@@ -1,0 +1,37 @@
+-- "वाइल्ड कार्ड": any approved member may suggest a missing fact for any person they can see.
+-- Never applied directly: it becomes an ordinary pending change request that an admin / moderator reviews.
+-- Only five harmless fields, only while the field is still empty, and a daily limit per member.
+create or replace function public.submit_wildcard(p_person uuid, p_field text, p_value text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare pr profiles; rs text[]; r text; own uuid; v text := btrim(coalesce(p_value, '')); pe people; rid uuid; vis boolean;
+begin
+  if auth.uid() is null then raise exception 'लगइन आवश्यक छ'; end if;
+  select * into pr from profiles where id = auth.uid();
+  if not found or pr.suspended_at is not null then raise exception 'अनुमति छैन'; end if;
+  rs := coalesce(pr.roles, '{}') || array[pr.role];
+  r := (select x from unnest(array['admin','moderator','premium','general']) x where x = any(rs) limit 1);
+  if r is null then raise exception 'अनुमति छैन'; end if;
+  if p_field not in ('birth_bs', 'death_bs', 'birth_place', 'education', 'occupation') then raise exception 'यो जानकारी यहाँबाट थप्न मिल्दैन'; end if;
+  if v = '' or length(v) > 120 then raise exception 'जानकारी खाली वा धेरै लामो छ'; end if;
+  if p_field in ('birth_bs', 'death_bs') and v !~ '^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$' then raise exception 'मिति २०४५ वा २०४५-०५-१२ ढाँचामा हुनुपर्छ'; end if;
+  select * into pe from people where id = p_person and hidden = false;
+  if not found then raise exception 'व्यक्ति फेला परेन'; end if;
+  if p_field = 'death_bs' and pe.is_living is not false then raise exception 'जीवित व्यक्तिको मृत्यु मिति थप्न मिल्दैन'; end if;
+  if (to_jsonb(pe) ->> p_field) is not null and btrim(to_jsonb(pe) ->> p_field) <> '' then raise exception 'यो जानकारी पहिले नै भरिएको छ'; end if;
+  if r not in ('admin', 'moderator') then
+    own := pr.position_person_id;
+    vis := p_person = any(vis_ids(pr, own, r)) or p_person = any(coalesce(scope_ids(auth.uid()), '{}'));
+    if not vis then raise exception 'यो व्यक्ति तपाईंको पहुँचभन्दा बाहिर छ'; end if;
+  end if;
+  if exists (select 1 from change_requests where person_id = p_person and status = 'pending' and action = 'update' and payload ? p_field) then
+    raise exception 'यो जानकारीको अनुरोध पहिले नै समीक्षाको पर्खाइमा छ';
+  end if;
+  if (select count(*) from change_requests where requested_by = auth.uid() and note like 'वाइल्ड कार्ड%' and created_at > now() - interval '24 hours') >= 20 then
+    raise exception 'आजका लागि सीमा पुग्यो, भोलि फेरि प्रयास गर्नुहोस्';
+  end if;
+  insert into change_requests(requested_by, action, person_id, payload, note, status)
+  values (auth.uid(), 'update', p_person, jsonb_build_object(p_field, v), 'वाइल्ड कार्ड', 'pending') returning id into rid;
+  return jsonb_build_object('id', rid);
+end $$;
+revoke all on function public.submit_wildcard(uuid, text, text) from public, anon;
+grant execute on function public.submit_wildcard(uuid, text, text) to authenticated;
