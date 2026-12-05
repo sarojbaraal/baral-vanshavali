@@ -79,16 +79,39 @@ export function circles(g: Graph, meId: string | null): { family: Set<string>; b
   return { family, branch };
 }
 
+/** One person and their immediate family: parents, spouses, children, brothers and sisters. */
+export function familyOf(g: Graph, id: string): Set<string> {
+  const out = new Set<string>();
+  const p = g.byId[id];
+  if (!p) return out;
+  out.add(id);
+  [p.father_id, p.mother_id].forEach((x) => x && g.byId[x] && out.add(x));
+  g.spousesOf(p).forEach((x) => out.add(x));
+  g.kidsOf(p).forEach((x) => out.add(x.id));
+  g.sibsOf(p).forEach((x) => out.add(x.id));
+  return out;
+}
+
 /** Questions in the order they should be asked: family → branch → others, then by how useful the fact is. */
-export function wildcardQueue(g: Graph, meId: string | null, skipped: Set<string> = new Set(), nowBs = bsYearNow()): Gap[] {
+export function wildcardQueue(
+  g: Graph,
+  meId: string | null,
+  skipped: Set<string> = new Set(),
+  nowBs = bsYearNow(),
+  /** profile mode: only this person (asked first) and their immediate family */
+  focus?: string
+): Gap[] {
+  const only = focus ? familyOf(g, focus) : null;
   const { family, branch } = circles(g, meId);
   const rank = (c: Circle) => (c === "family" ? 0 : c === "branch" ? 1 : 2);
   const out: Gap[] = [];
   for (const p of Object.values(g.byId)) {
+    if (only && !only.has(p.id)) continue;
     const circle: Circle = family.has(p.id) ? "family" : branch.has(p.id) ? "branch" : "other";
     for (const f of gapsOf(p, nowBs)) if (!skipped.has(`${p.id}:${f}`)) out.push({ personId: p.id, field: f, circle });
   }
   return out.sort((a, b) =>
+    (focus ? Number(b.personId === focus) - Number(a.personId === focus) : 0) ||
     rank(a.circle) - rank(b.circle) ||
     ORDER.indexOf(a.field) - ORDER.indexOf(b.field) ||
     g.byId[a.personId].name.localeCompare(g.byId[b.personId].name, "ne"));

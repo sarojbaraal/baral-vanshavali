@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createGraph } from "../graph";
-import { applicable, completeness, gapsOf, wildcardQueue } from "../completeness";
+import { applicable, completeness, familyOf, gapsOf, wildcardQueue } from "../completeness";
 import type { VPerson } from "../types";
 
 const P = (id: string, o: Partial<VPerson> = {}): VPerson => ({ id, name: id, gender: null, father_id: null, mother_id: null, spouse_id: null, is_living: true, ...o } as VPerson);
@@ -33,5 +33,15 @@ describe("completeness", () => {
     expect(order.indexOf("branch")).toBeGreaterThan(order.lastIndexOf("family"));
     expect(order.indexOf("other")).toBeGreaterThan(order.lastIndexOf("branch"));
     expect(q.find((x) => x.personId === "stranger")!.circle).toBe("other");
+  });
+  it("profile mode asks only about the person and their immediate family, the person first", () => {
+    const g = createGraph([
+      P("gf"), P("f", { father_id: "gf" }), P("me", { father_id: "f" }), P("bro", { father_id: "f" }),
+      P("kid", { father_id: "me" }), P("cousin", { father_id: "gf" }), P("stranger"),
+    ]);
+    expect([...familyOf(g, "me")].sort()).toEqual(["bro", "f", "kid", "me"]);
+    const q = wildcardQueue(g, "stranger", new Set(), 2083, "me");
+    expect(new Set(q.map((x) => x.personId))).toEqual(new Set(["me", "f", "bro", "kid"]));
+    expect(q[0].personId).toBe("me");
   });
 });

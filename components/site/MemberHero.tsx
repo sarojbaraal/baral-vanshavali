@@ -71,7 +71,6 @@ export default function MemberHero({ children }: { children: React.ReactNode }) 
           <li><b>{np(open)}</b> सदस्य तपाईंले हेर्न मिल्ने</li>
         </ul>
         <Onboarding me={me} uid={d.uid} />
-        <Wildcard people={d.people} meId={d.meId} uid={d.uid} staff={d.staff} />
         <div className="hp-grid">
           <HeroStory />
           <HeroOccasions />
@@ -81,13 +80,16 @@ export default function MemberHero({ children }: { children: React.ReactNode }) 
           <Link className="btn ghost" href="/app?tab=tree">वृक्षमा मेरो स्थान</Link>
         </div>
       </div>
-      <figure className="hero-tree" aria-label="तपाईंको परिवारको वृक्ष">
-        <div className="ht-sheet" dangerouslySetInnerHTML={{ __html: tree.svg }} />
-        <figcaption>
-          जरा: हजुरबुबा-हजुरआमा · काण्ड: बुबा-आमा · हाँगा: तपाईं र दाजुभाइ · पात: सन्तान{more.length ? ` · थप ${more.join(" र ")} पूरा वृक्षमा` : ""}
-          <Link href="/app?tab=me">पूरा हेर्ने</Link>
-        </figcaption>
-      </figure>
+      <div className="hero-side">
+        <figure className="hero-tree" aria-label="तपाईंको परिवारको वृक्ष">
+          <div className="ht-sheet" dangerouslySetInnerHTML={{ __html: tree.svg }} />
+          <figcaption>
+            जरा: हजुरबुबा-हजुरआमा · काण्ड: बुबा-आमा · हाँगा: तपाईं र दाजुभाइ · पात: सन्तान{more.length ? ` · थप ${more.join(" र ")} पूरा वृक्षमा` : ""}
+            <Link href="/app?tab=me">पूरा हेर्ने</Link>
+          </figcaption>
+        </figure>
+        <Wildcard people={d.people} meId={d.meId} uid={d.uid} staff={d.staff} />
+      </div>
     </div>
   );
 }

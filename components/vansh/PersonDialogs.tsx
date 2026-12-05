@@ -1142,3 +1142,103 @@ export function BranchPrintDialog({ p }: { p: VPerson }) {
     </div>
   );
 }
+
+// ---------------- "मेरो परिवार" → + सदस्य थप्ने: link someone who is already in the Vansavali ----------------
+type Rel = "father" | "mother" | "spouse" | "kid" | "sib";
+const REL_L: Record<Rel, string> = { father: "बुबा", mother: "आमा", spouse: "पति/पत्नी", kid: "छोरा/छोरी", sib: "दाजुभाइ/दिदीबहिनी" };
+
+/** every ancestor of id (through father / mother) */
+function ancestorsOf(byId: Record<string, VPerson>, id: string): Set<string> {
+  const seen = new Set<string>();
+  const up = (x?: string | null) => {
+    const q = x ? byId[x] : undefined;
+    if (!q || seen.has(q.id)) return;
+    seen.add(q.id);
+    up(q.father_id);
+    up(q.mother_id);
+  };
+  up(byId[id]?.father_id);
+  up(byId[id]?.mother_id);
+  return seen;
+}
+
+export function LinkFamilyDialog({ p }: { p: VPerson }) {
+  const { g, perms, send, openDialog, closeDialog } = useVansh();
+  const [rel, setRel] = useState<Rel | "">("");
+  const sx = useSx({});
+  const [note, setNote] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  // same name, same relation: the father's name and the birth year tell them apart
+  const opts = personOptions(g, perms, (x) => {
+    const f = x.father_id ? g.byId[x.father_id]?.name : "";
+    const by = yr(x.birth_bs);
+    return f || by ? ` — ${[f && `${f} का सन्तान`, by && `जन्म ${np(by)}`].filter(Boolean).join(", ")}` : "";
+  }).filter((o) => o.v !== p.id);
+
+  const link = async () => {
+    if (!rel) return setErr("पहिले नाता छान्नुहोस्।");
+    if (sx.pending) return setErr(SXMSG);
+    const c = sx.value ? g.byId[sx.value] : null;
+    if (!c) return setErr("सूचीबाट व्यक्ति छान्नुहोस् (नाम लेखेर खोज्नुहोस्)।");
+    if (c.id === p.id) return setErr("आफैंलाई छान्न मिल्दैन।");
+    let target = p.id;
+    const pl: Record<string, unknown> = {};
+    if (rel === "father" || rel === "mother") {
+      if (p[rel === "father" ? "father_id" : "mother_id"]) return setErr(`${REL_L[rel]} पहिले नै हुनुहुन्छ।`);
+      if (ancestorsOf(g.byId, c.id).has(p.id)) return setErr("यो व्यक्ति त आफ्नै सन्तान/वंशज हुनुहुन्छ।");
+      pl[rel === "father" ? "father_id" : "mother_id"] = c.id;
+    } else if (rel === "spouse") {
+      if (p.spouse_id === c.id || (p.more_spouse_ids || []).includes(c.id)) return setErr("यो व्यक्ति पहिले नै पति/पत्नी हुनुहुन्छ।");
+      pl.add_spouse_id = c.id;
+    } else if (rel === "kid") {
+      if (p.gender !== "M" && p.gender !== "F") return setErr("पहिले यो व्यक्तिको लिङ्ग थप्नुहोस्।");
+      const k = p.gender === "F" ? "mother_id" : "father_id";
+      if (c[k] === p.id) return setErr("यो व्यक्ति पहिले नै सन्तान हुनुहुन्छ।");
+      if (c[k]) return setErr(`${c.name} को ${p.gender === "F" ? "आमा" : "बुबा"} पहिले नै अर्कै छन्।`);
+      if (ancestorsOf(g.byId, p.id).has(c.id)) return setErr("यो व्यक्ति त पुर्खा हुनुहुन्छ, सन्तान बनाउन मिल्दैन।");
+      target = c.id;
+      pl[k] = p.id;
+    } else {
+      if (!p.father_id && !p.mother_id) return setErr("पहिले यो व्यक्तिको बुबा वा आमा थप्नुहोस्।");
+      for (const k of ["father_id", "mother_id"] as const) {
+        if (!p[k]) continue;
+        if (c[k] && c[k] !== p[k]) return setErr(`${c.name} को ${k === "father_id" ? "बुबा" : "आमा"} अर्कै छन्, दाजुभाइ-दिदीबहिनी बनाउन मिल्दैन।`);
+        if (!c[k]) pl[k] = p[k];
+      }
+      if (!Object.keys(pl).length) return setErr("यो व्यक्ति पहिले नै दाजुभाइ/दिदीबहिनी हुनुहुन्छ।");
+      target = c.id;
+    }
+    setBusy(true);
+    const e = await send("update", target, pl, note);
+    setBusy(false);
+    if (e) setErr(e);
+    else closeDialog();
+  };
+
+  return (
+    <>
+      <h3>&quot;{p.name}&quot; को परिवारमा सदस्य थप्ने</h3>
+      <p className="mut">वंशावलीमा पहिल्यै भएको व्यक्तिलाई परिवारसँग जोड्ने। कुन नाता हो छान्नुहोस्, अनि नाम लेखेर खोज्नुहोस्।</p>
+      <div className="relg" role="group" aria-label="नाता">
+        {(Object.keys(REL_L) as Rel[]).map((r) => (
+          <button key={r} type="button" className={rel === r ? "on" : ""} aria-pressed={rel === r} onClick={() => { setRel(r); setErr(""); }}>
+            {REL_L[r]}
+          </button>
+        ))}
+      </div>
+      <label>
+        {rel ? `${REL_L[rel]} — नामले खोज्नुहोस्` : "नामले खोज्नुहोस्"}
+        <Sx st={sx} options={opts} />
+      </label>
+      <p className="mut">एउटै नामका धेरै भए नामको छेउमा बुबाको नाम र जन्म वर्ष हेरेर छान्नुहोस्।</p>
+      <Note value={note} onChange={setNote} />
+      <div className="msg" id="fm">{err}</div>
+      <div className="row">
+        <button data-save disabled={busy} onClick={link}>{busy ? "पठाउँदै…" : GOT(perms.isAdm)}</button>
+        <button className="ghost" onClick={() => openDialog(<AddMenu p={p} />)}>सूचीमा छैन? नयाँ व्यक्ति थप्ने</button>
+        <button className="ghost" onClick={closeDialog}>रद्द</button>
+      </div>
+    </>
+  );
+}
