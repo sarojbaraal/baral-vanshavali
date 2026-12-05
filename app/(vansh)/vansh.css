@@ -1422,3 +1422,18 @@ dialog.pdfv::backdrop { background: rgba(20, 24, 14, .6); }
 .tbl tr.on td { background: rgba(128,128,128,.12); }
 ul.plain { list-style: none; padding: 0; margin: 0; }
 ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,128,128,.2)); }
+
+/* वाइल्ड कार्ड (खाली जानकारी भर्ने) — प्रोफाइलमा */
+.wc { max-width: 34rem; margin: 0 0 1rem; padding: .85rem 1rem 1rem; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.wc-top { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.wc h2 { margin: 0; font-size: 1.05rem; }
+.wc h2 small { display: block; font-weight: 500; font-size: .8rem; color: var(--ink-2); }
+.wc-pct { font-size: .86rem; color: var(--ink-2); }
+.wc-bar { height: 6px; margin: .5rem 0 .8rem; border-radius: 999px; background: rgba(128, 128, 128, .2); overflow: hidden; }
+.wc-bar i { display: block; height: 100%; border-radius: inherit; background: var(--cy); transition: width .4s; }
+.wc-who { margin: 0 0 .2rem; font-size: .8rem; color: var(--ink-2); }
+.wc-ask { margin: 0 0 .6rem; line-height: 1.6; }
+.wc-act { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .7rem; }
+.wc-skip { background: transparent; border: 1px solid var(--line); color: inherit; box-shadow: none; }
+.wc-n { display: block; margin-top: .6rem; color: var(--ink-2); }
+.wc-msg { margin: .6rem 0 0; font-size: .9rem; }

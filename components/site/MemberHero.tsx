@@ -12,6 +12,7 @@ import { fatherLine } from "@/lib/vansh/profileFacts";
 import { genNo } from "@/lib/vansh/relations";
 import { np } from "@/lib/vansh/text";
 import Onboarding from "./Onboarding";
+import Wildcard from "./Wildcard";
 
 export default function MemberHero({ children }: { children: React.ReactNode }) {
   const { d } = useMember();
@@ -70,6 +71,7 @@ export default function MemberHero({ children }: { children: React.ReactNode }) 
           <li><b>{np(open)}</b> सदस्य तपाईंले हेर्न मिल्ने</li>
         </ul>
         <Onboarding me={me} uid={d.uid} />
+        <Wildcard people={d.people} meId={d.meId} uid={d.uid} />
         <div className="hp-grid">
           <HeroStory />
           <HeroOccasions />

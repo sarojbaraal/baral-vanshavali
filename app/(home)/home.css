@@ -318,3 +318,23 @@ body { margin: 0; background: #f5f0e6; }
 
 .sx-inc { margin: .5rem 0 0; }
 .sx-inc button { min-height: 44px; padding: .3rem .9rem; border-radius: 999px; border: 1px solid var(--c-gold-2); background: rgba(217, 179, 106, .16); font: inherit; font-size: .9rem; color: inherit; cursor: pointer; }
+
+/* वाइल्ड कार्ड (खाली जानकारी भर्ने) */
+.wc { border: 1px solid var(--c-gold-2, var(--line)); background: #fbf8f1d9; border-radius: 16px; max-width: 34rem; margin: 0 0 1.1rem; padding: .85rem 1rem 1rem; }
+.wc-top { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.wc h2 { font: 700 1.05rem var(--c-serif, inherit); margin: 0; }
+.wc h2 small { display: block; font-weight: 500; font-size: .8rem; opacity: .75; }
+.wc-pct { font-size: .86rem; }
+.wc-bar { height: 6px; margin: .5rem 0 .8rem; border-radius: 999px; background: rgba(30, 36, 20, .1); overflow: hidden; }
+.wc-bar i { display: block; height: 100%; border-radius: inherit; background: var(--c-green, var(--cy)); transition: width .4s; }
+.wc-who { margin: 0 0 .2rem; font-size: .8rem; opacity: .75; }
+.wc-ask { margin: 0 0 .6rem; line-height: 1.6; }
+.wc-q input { width: 100%; min-height: 44px; padding: .5rem .7rem; font: inherit; border: 1px solid rgba(49, 61, 36, .3); border-radius: 10px; background: #fffdf8; color: inherit; }
+.wc-act { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .7rem; }
+.wc-go, .wc-skip { min-height: 44px; padding: .4rem 1.1rem; font: inherit; border-radius: 999px; cursor: pointer; }
+.wc-go { background: var(--c-green, var(--cy)); color: #fff; border: 1px solid var(--c-green, var(--cy)); }
+.wc-go:disabled { opacity: .5; cursor: default; }
+.wc-skip { background: transparent; color: inherit; border: 1px solid var(--c-gold, var(--line)); }
+.wc-n { display: block; margin-top: .6rem; opacity: .75; }
+.wc-msg { margin: .6rem 0 0; font-size: .9rem; }
+.wc-end { margin: .4rem 0 0; }

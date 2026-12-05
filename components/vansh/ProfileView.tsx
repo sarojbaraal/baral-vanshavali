@@ -17,6 +17,8 @@ import { isBaralByBirth } from "@/lib/vansh/gotra";
 import { fatherLine, profileFacts } from "@/lib/vansh/profileFacts";
 import { genNo, relsOf } from "@/lib/vansh/relations";
 import { np } from "@/lib/vansh/text";
+import { completeness } from "@/lib/vansh/completeness";
+import Wildcard from "../site/Wildcard";
 import { ageLabel, deceasedLine } from "@/lib/vansh/bs";
 import PdfViewer from "./PdfViewer";
 import type { PersonDoc } from "@/lib/vansh/types";
@@ -209,6 +211,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           <p className="prof-chips">
             {gen > 0 && <span>{np(gen)} औँ पुस्ता</span>}
             {age && p.is_living !== false && <span>उमेर {age}{p.birth_exact && <VerifiedBadge size={15} />}</span>}
+            {(() => { const c = completeness(p); return c ? <span title={`${np(c.done)} / ${np(c.total)} जानकारी भरिएको`}>प्रोफाइल {np(c.pct)}% पूरा</span> : null; })()}
             <span>{p.is_living === false ? "दिवङ्गत" + (deceasedLine(p) ? ": " + deceasedLine(p) : "") : "जीवित"}{p.is_living === false && p.birth_exact && p.death_exact && deceasedLine(p) && <VerifiedBadge size={15} />}</span>
           </p>
         </div>
@@ -220,6 +223,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           {!other && <button className="ghost" onClick={() => openDialog(<AnchorDialog />)}>🧭 आफ्नो स्थान</button>}
         </div>
       </section>
+      {!other && me && <Wildcard people={g.people} meId={ownId || null} uid={me.id} />}
 
       <div className="prof-grid">
         <section className="card">
