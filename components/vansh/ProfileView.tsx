@@ -120,6 +120,8 @@ export default function ProfileView({ pid }: { pid?: string }) {
   const kin = fatherLine(g, p, perms.nm);
   const baral = isBaralByBirth(g, p);
 
+  // the owner writes their own biography; an admin may write / correct anyone's (the server checks the same rule)
+  const canBio = !other || perms.isAdm;
   const write = async () => {
     setBusy(true);
     try {
@@ -244,7 +246,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
                 {p.bio_ai ? "रेकर्डमा भएका तथ्यबाट लेखिएको हो, गलत भए आफैँ सच्याउनुहोस्।" : "✍ आफैँले लेखेको / सच्याएको। लेखेको जानकारी आफै मेटिदैन।"}
                 {!p.bio_ai && " अर्को मस्यौदामा यो पूरै जीवनीका सबै तथ्य समावेश गरिनेछ।"}
               </p>
-              {!other && p.bio_draft && (
+              {canBio && p.bio_draft && (
                 <div className="bio-draft">
                   <b>नयाँ मस्यौदा</b>
                   <div className="bio">{p.bio_draft.split(/\n{2,}/).map((x, i) => <p key={i}>{x}</p>)}</div>
@@ -258,10 +260,10 @@ export default function ProfileView({ pid }: { pid?: string }) {
             </>
           ) : (
             <p className="mut">
-              {other ? "जीवनी अहिलेसम्म लेखिएको छैन।" : "जीवनी अहिलेसम्म लेखिएको छैन। रेकर्डमा भएको विवरण (जन्म, परिवार, शिक्षा, पेशा) बाट जीवनी लेखिन्छ।"}
+              {other && !perms.isAdm ? "जीवनी अहिलेसम्म लेखिएको छैन।" : "जीवनी अहिलेसम्म लेखिएको छैन। रेकर्डमा भएको विवरण (जन्म, परिवार, शिक्षा, पेशा) बाट जीवनी लेखिन्छ।"}
             </p>
           )}
-          {!editing && !other && (
+          {!editing && canBio && (
             <div className="row">
               <button disabled={busy} onClick={write}>{busy ? "लेख्दै…" : p.bio ? (p.bio_ai ? "फेरि लेख्ने" : "मस्यौदा बनाउने") : "बाट जीवनी लेख्ने"}</button>
               <button className="ghost" onClick={() => { setDraft(p.bio || ""); setEditing(true); }}>{p.bio ? "आफैँ सच्याउने" : "आफैँ लेख्ने"}</button>
