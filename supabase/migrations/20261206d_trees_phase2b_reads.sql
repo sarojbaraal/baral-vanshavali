@@ -14,10 +14,10 @@ begin
   n := replace(d, E'use_grants boolean;\nbegin', E'use_grants boolean; trees uuid[];\nbegin');
   assert n <> d, 'get_people: declare anchor not found'; d := n;
   n := replace(d, E'  adm := r = ''admin'';\n',
-    E'  adm := r = ''admin'';\n'
-    E'  -- rows outside the caller''s trees are not sent at all (null = every tree, only for a super admin who is not previewing)\n'
-    E'  trees := case when real_admin and p_as_person is null then null\n'
-    E'                 when real_admin then array[(select tree_id from people where id = p_as_person)]\n'
+    E'  adm := r = ''admin'';\n' ||
+    E'  -- rows outside the caller''s trees are not sent at all (null = every tree, only for a super admin who is not previewing)\n' ||
+    E'  trees := case when real_admin and p_as_person is null then null\n' ||
+    E'                 when real_admin then array[(select tree_id from people where id = p_as_person)]\n' ||
     E'                 else public.tree_ids(pr.id) end;\n');
   assert n <> d, 'get_people: adm anchor not found'; d := n;
   n := replace(d, E'where adm or not p.hidden), ''[]''::jsonb);', E'where (adm or not p.hidden) and (trees is null or p.tree_id = any(trees))), ''[]''::jsonb);');
@@ -27,8 +27,8 @@ begin
   -- ---------- submit_wildcard: tree check, and a branch admin applies directly inside their own tree ----------
   d := pg_get_functiondef('public.submit_wildcard(uuid,text,text,boolean)'::regprocedure);
   n := replace(d, E'  if not found then raise exception ''व्यक्ति फेला परेन''; end if;\n  if p_field = ''death_bs''',
-    E'  if not found then raise exception ''व्यक्ति फेला परेन''; end if;\n'
-    E'  if not public.is_admin() and not (pe.tree_id = any(public.my_tree_ids())) then raise exception ''यो व्यक्ति तपाईंको पहुँचभन्दा बाहिर छ''; end if;\n'
+    E'  if not found then raise exception ''व्यक्ति फेला परेन''; end if;\n' ||
+    E'  if not public.is_admin() and not (pe.tree_id = any(public.my_tree_ids())) then raise exception ''यो व्यक्ति तपाईंको पहुँचभन्दा बाहिर छ''; end if;\n' ||
     E'  if p_field = ''death_bs''');
   assert n <> d, 'submit_wildcard: person anchor not found'; d := n;
   n := replace(d, E'  if r not in (''admin'', ''moderator'') then\n    own :=', E'  if r not in (''admin'', ''moderator'') and not public.is_tree_admin(pe.tree_id) then\n    own :=');
@@ -40,7 +40,7 @@ begin
   -- ---------- mail_directory: only people of the caller's trees, plus the super admins ----------
   d := pg_get_functiondef('public.mail_directory()'::regprocedure);
   n := replace(d, E'from profiles p where p.id <> auth.uid() and public.mail_active(p.id) and (staff or public.mail_staff(p.id))',
-    E'from profiles p where p.id <> auth.uid() and public.mail_active(p.id) and (staff or public.mail_staff(p.id))\n'
+    E'from profiles p where p.id <> auth.uid() and public.mail_active(p.id) and (staff or public.mail_staff(p.id))\n' ||
     E'      and (public.tree_ids(p.id) && public.my_tree_ids() or p.role = ''admin'' or ''admin'' = any(coalesce(p.roles, ''{}'')))');
   assert n <> d, 'mail_directory: anchor not found'; d := n;
   execute d;
