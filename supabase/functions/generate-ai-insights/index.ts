@@ -307,6 +307,23 @@ async function composeBio(db: any, key: string, p: any, facts: string[], prev = 
   }, baral);
 }
 
+// the trees a user belongs to (mirrors public.tree_ids: memberships, admin rights, the tree of their position; the home tree if none)
+async function myTrees(db: ReturnType<typeof createClient>, uid: string, positionId: string | null | undefined): Promise<string[]> {
+  const set = new Set<string>();
+  const [m, a, pp] = await Promise.all([
+    db.from("tree_members").select("tree_id").eq("user_id", uid),
+    db.from("tree_admins").select("tree_id").eq("user_id", uid),
+    positionId ? db.from("people").select("tree_id").eq("id", positionId).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  for (const r of [...(m.data || []), ...(a.data || [])]) set.add((r as { tree_id: string }).tree_id);
+  if (pp.data) set.add((pp.data as { tree_id: string }).tree_id);
+  if (!set.size) {
+    const { data: h } = await db.from("trees").select("id").eq("is_home", true).maybeSingle();
+    if (h) set.add((h as { id: string }).id);
+  }
+  return [...set];
+}
+
 Deno.serve(async (req: Request) => {
   REQ_T0.t = Date.now();
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -375,6 +392,7 @@ Deno.serve(async (req: Request) => {
       const skip = (reason: string) => json({ success: true, generated: false, reason });
       const { data: p } = await db.from("people").select("*").eq("id", pid).maybeSingle();
       if (!p || p.hidden) return json({ error: "व्यक्ति फेला परेन।" }, 404);
+      if (!isAdmin && !(await myTrees(db, au.user.id, prof?.position_person_id)).includes(p.tree_id)) return json({ error: "व्यक्ति फेला परेन।" }, 404);
       if (String(p.bio || "").trim() || String(p.bio_draft || "").trim()) return skip("exists");
       if (p.is_living !== false && isMinor(p)) return skip("minor");
       const known = [p.birth_place, p.death_bs, p.education, p.occupation, p.organization, p.marriage_bs, p.address, p.spouse_id,
