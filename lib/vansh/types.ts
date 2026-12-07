@@ -15,8 +15,13 @@ export interface PersonDoc {
   size: number;
 }
 
+/** a tree the signed-in member can open (my_trees_info) */
+export interface TreeInfo { id: string; name: string; is_home: boolean; is_admin: boolean; count: number }
+
 export interface VPerson {
   id: string;
+  /** the tree that owns this record (people with a different tree_id are another family's room) */
+  tree_id?: string | null;
   name: string;
   gender: string | null;
   father_id: string | null;

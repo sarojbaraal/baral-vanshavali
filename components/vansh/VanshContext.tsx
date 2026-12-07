@@ -4,7 +4,7 @@ import { ViewRequestDialog } from "./ViewAccess";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/client";
-import type { ChangeRequest, NewRequest, RequestAction, TabKey, VPerson, VProfile, Role } from "@/lib/vansh/types";
+import type { ChangeRequest, NewRequest, RequestAction, TabKey, TreeInfo, VPerson, VProfile, Role } from "@/lib/vansh/types";
 import { printable } from "@/lib/vansh/hidden";
 import {
   computeAccess, createGraph, hasClaim, hasPos, makePerms, myPos, myRoles,
@@ -39,7 +39,12 @@ export interface Vansh {
   act: Role | null;
   setAct: (r: Role) => void;
   roles: Role[];
+  /** the people of the selected tree (all of them when the member has one tree) */
   people: VPerson[];
+  /** trees the member can open; the switcher shows only when there are two or more */
+  trees: TreeInfo[];
+  activeTree: TreeInfo | null;
+  setTreeId: (id: string) => void;
   g: Graph;
   /** the graph for anything that is printed or exported: hidden people removed (lib/vansh/hidden.ts) */
   gPrint: Graph;
@@ -112,6 +117,12 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<VProfile | null>(null);
   const [act, setActState] = useState<Role | null>(null);
   const [people, setPeople] = useState<VPerson[]>([]);
+  const [trees, setTrees] = useState<TreeInfo[]>([]);
+  const [treeId, setTreeIdState] = useState<string | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    try { setTreeIdState(localStorage.getItem("vv_tree")); } catch {}
+  }, []);
   // the server render has no URL, so start on the default and read ?tab= after hydration (otherwise the nav's active state stays stale)
   const [tab, setTabState] = useState<TabKey>("fam");
   useEffect(() => {
@@ -141,10 +152,27 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (phase === "app") db.rpc("log_activity", { p_kind: "visit" }).then(() => {}, () => {});
   }, [phase, db]);
+  // the trees this member can open (best-effort: without the list everything shown stays as before)
+  const meId = me?.id;
+  useEffect(() => {
+    if (phase !== "app" || !meId) return;
+    let off = false;
+    db.rpc("my_trees_info").then(({ data }) => { if (!off) setTrees(Array.isArray(data) ? (data as TreeInfo[]) : []); }, () => {});
+    return () => { off = true; };
+  }, [phase, meId, db]);
   useEffect(() => { meRef.current = me; }, [me]);
   const roles = useMemo(() => myRoles(me), [me]);
-  const g = useMemo(() => createGraph(people), [people]);
-  const gPrint = useMemo(() => (people.some((p) => p.hidden) ? createGraph(printable(people)) : g), [people, g]);
+  // a member of two or more trees looks at one tree at a time; with one tree nothing is filtered
+  const activeTree = useMemo(() => (trees.length > 1 ? trees.find((t) => t.id === treeId) ?? trees[0] : null), [trees, treeId]);
+  const setTreeId = useCallback((id: string) => {
+    setTreeIdState(id);
+    try { localStorage.setItem("vv_tree", id); } catch {}
+    setSel(null);
+  }, []);
+  const allPeople = people;
+  const treePeople = useMemo(() => (activeTree ? allPeople.filter((p) => !p.tree_id || p.tree_id === activeTree.id) : allPeople), [allPeople, activeTree]);
+  const g = useMemo(() => createGraph(treePeople), [treePeople]);
+  const gPrint = useMemo(() => (treePeople.some((p) => p.hidden) ? createGraph(printable(treePeople)) : g), [treePeople, g]);
   const access = useMemo(() => computeAccess(g, me, act), [g, me, act]);
   const perms = useMemo(() => makePerms(act, access), [act, access]);
 
@@ -541,7 +569,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value: Vansh = {
-    db, phase, me, act, setAct, roles, people, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
+    db, phase, me, act, setAct, roles, people: treePeople, trees, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
     reload, boot, openDialog, closeDialog, dialog, submit, send, treeApi, online, outbox, syncNow, discardOutbox,
     setRecovering: (v) => {
       recovering.current = v;
