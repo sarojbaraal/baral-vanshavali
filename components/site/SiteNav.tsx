@@ -21,6 +21,10 @@ export interface AccountInfo {
   roles: { key: string; label: string }[];
   act: string | null;
   onRole?: (key: string) => void;
+  /** shown only when the member can open two or more family trees */
+  trees?: { id: string; name: string }[];
+  tree?: string | null;
+  onTree?: (id: string) => void;
   /** acting role is admin or moderator: shows the एडमिन item */
   staff: boolean;
   oauthOnly?: boolean;
@@ -193,6 +197,16 @@ function AccountMenu({ acc }: { acc: AccountInfo }) {
               </label>
             ) : (
               <small>{(acc.act && ROLE_L[acc.act as keyof typeof ROLE_L]) || "पर्खाइमा"}</small>
+            )}
+            {acc.trees && acc.trees.length > 1 && (
+              <label className="sn-rolesel">
+                <span>रुख</span>
+                <select aria-label="रुख छान्नुहोस्" value={acc.tree || ""} onChange={(e) => acc.onTree?.(e.target.value)}>
+                  {acc.trees.map((t) => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
+                </select>
+              </label>
             )}
           </div>
           {MENU.map((m) => (

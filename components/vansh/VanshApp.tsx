@@ -52,7 +52,7 @@ function InstallButton() {
 }
 
 function Shell() {
-  const { db, phase, me, act, roles, setAct, tab, setTab, profId, sel, perms, treeApi, people, openDialog, online, outbox, syncNow, discardOutbox, previewAs, setPreviewAs, g, toast, dialog, openProfile } = useVansh();
+  const { db, phase, me, act, roles, setAct, tab, setTab, profId, sel, perms, treeApi, people, openDialog, online, outbox, syncNow, discardOutbox, previewAs, setPreviewAs, g, toast, dialog, openProfile, trees, activeTree, setTreeId } = useVansh();
   const [wide, setWide] = useState(true);
   const [hdrH, setHdrH] = useState(72);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -179,6 +179,9 @@ function Shell() {
         roles: roles.map((r) => ({ key: r, label: ROLE_L[r] })),
         act,
         onRole: (k) => setAct(k as Role),
+        trees,
+        tree: activeTree?.id ?? null,
+        onTree: setTreeId,
         staff: perms.isStaff,
         canSearch: phase === "app",
         badge: reqN,
