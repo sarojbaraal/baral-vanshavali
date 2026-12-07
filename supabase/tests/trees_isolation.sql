@@ -11,7 +11,7 @@
 do $t$
 declare
   adm uuid; mem uuid; xt uuid; xp uuid; xp2 uuid; hp uuid; ht uuid;
-  fails text[] := '{}'; n int; e text; h1 text; h2 text; res jsonb; ct uuid;
+  fails text[] := '{}'; n int; e text;
 begin
   select id into adm from profiles where role = 'admin' limit 1;
   select pr.id into mem from profiles pr
@@ -54,23 +54,14 @@ begin
   begin perform public.assert_same_tree(array[xp, hp]); fails := fails || 'assert_same_tree accepted ids of two trees';
   exception when others then null; end;
 
-  -- as the super admin: sees every tree; copy_family leaves the originals untouched and creates no cross-tree link
+  -- as the super admin: sees every tree
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   select count(*) into n from jsonb_array_elements(public.my_trees_info()) x;
   if n < 2 then fails := fails || 'super admin does not see every tree'; end if;
-  select md5(string_agg(p::text, '|' order by p.id)) into h1 from people p where p.copied_from is null and p.tree_id <> xt;
-  select id into ct from people where tree_id = ht and father_id is not null and exists (select 1 from people c where c.father_id = people.id)
-    and not exists (select 1 from people k where k.copied_from = people.id) limit 1;
-  res := public.copy_family(ct, 'copy-check');
-  select md5(string_agg(p::text, '|' order by p.id)) into h2 from people p where p.copied_from is null and p.tree_id <> xt;
-  if h1 is distinct from h2 then fails := fails || 'copy_family changed an original record'; end if;
-  select count(*) into n from people a join people b on b.id in (a.father_id, a.mother_id, a.spouse_id)
-    where a.tree_id = (res->>'tree_id')::uuid and b.tree_id <> a.tree_id;
-  if n <> 0 then fails := fails || format('copy has %s links to another tree', n); end if;
-  select count(*) into n from public.tree_rings((res->>'tree_id')::uuid) where ring = 9;
-  if n <> 0 then fails := fails || format('copied tree has %s people outside the limit', n); end if;
-  begin perform public.copy_family(ct, 'again'); fails := fails || 'copy_family allowed a second copy of the same person';
-  exception when others then null; end;
+  -- the copy approach is gone (single person graph, 2026-12-08): no copies, no copy_family
+  select count(*) into n from people where copied_from is not null;
+  if n <> 0 then fails := fails || format('%s copied people exist', n); end if;
+  if to_regprocedure('public.copy_family(uuid,text)') is not null then fails := fails || 'copy_family still exists'; end if;
 
   -- column classification (same as privacy_coverage.sql #1)
   select count(*) into n from information_schema.columns c
