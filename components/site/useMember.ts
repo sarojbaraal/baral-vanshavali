@@ -7,6 +7,7 @@ import { myRoles } from "@/lib/vansh/graph";
 import { clearAuthHint } from "@/lib/vansh/authHint";
 import { loadSnapshot } from "@/lib/vansh/offline";
 import type { VPerson, VProfile } from "@/lib/vansh/types";
+import { peopleFn } from "@/lib/vansh/scoped";
 
 export interface MemberData {
   name: string;
@@ -29,13 +30,13 @@ async function load(): Promise<MemberData | null> {
     saved = localStorage.getItem("vv_role");
   } catch {}
   // start get_people with the saved role at the same time as the profile (builders are lazy: Promise.resolve sends it now)
-  const early = Promise.resolve(db.rpc("get_people", { p_role: saved, p_as_person: null }));
+  const early = Promise.resolve(db.rpc(peopleFn(), { p_role: saved, p_as_person: null }));
   const { data: pr } = await db.from("profiles").select("*").eq("id", data.session.user.id).maybeSingle();
   const p = pr as VProfile | null;
   if (!p || p.suspended_at) return null;
   const rs = myRoles(p) as string[];
   const role = saved && rs.includes(saved) ? saved : rs[0] || null;
-  const { data: ppl, error } = role === saved ? await early : await db.rpc("get_people", { p_role: role, p_as_person: null });
+  const { data: ppl, error } = role === saved ? await early : await db.rpc(peopleFn(), { p_role: role, p_as_person: null });
   if (error) return null;
   return { name: p.full_name || "", people: (ppl as VPerson[]) || [], meId: p.position_person_id || null, uid: p.id, staff: role === "admin" || role === "moderator" };
 }
