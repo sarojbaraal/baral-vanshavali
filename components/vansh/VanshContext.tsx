@@ -13,6 +13,7 @@ import {
 import { guardRequest, makeRequest } from "@/lib/vansh/requests";
 import { loadSiteAvatars, primeSiteAvatars } from "@/lib/vansh/avatars";
 import { applyLocal, clearSnapshot, isNetErr, loadOutbox, loadSnapshot, remapIds, saveOutbox, saveSnapshot, type OutboxItem, type Snapshot } from "@/lib/vansh/offline";
+import { peopleFn } from "@/lib/vansh/scoped";
 
 const dataUrl = (b: Blob) => new Promise<string>((res) => { const f = new FileReader(); f.onload = () => res(String(f.result)); f.onerror = () => res(""); f.readAsDataURL(b); });
 
@@ -192,7 +193,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
 
   const loadPeople = useCallback(
     async (role: Role | null, pre?: PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
-      const { data, error } = await (pre ?? db.rpc("get_people", { p_role: role, p_as_person: asRef.current }));
+      const { data, error } = await (pre ?? db.rpc(peopleFn(), { p_role: role, p_as_person: asRef.current }));
       if (error) {
         if (isNetErr(error.message)) {
           // no connection: show the last copy we received for this role
@@ -288,7 +289,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     try {
       savedRole = localStorage.getItem("vv_role");
     } catch {}
-    const peopleP = Promise.resolve(db.rpc("get_people", { p_role: savedRole, p_as_person: asRef.current })); // the builder only sends when awaited, so start it now
+    const peopleP = Promise.resolve(db.rpc(peopleFn(), { p_role: savedRole, p_as_person: asRef.current })); // the builder only sends when awaited, so start it now
     let claimed = false;
     const profRes = await db.from("profiles").select("*").eq("id", session.user.id).single();
     let data = profRes.data;
@@ -516,7 +517,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
         sent++;
         if (item.admin && item.tmp?.length) {
           // learn the real ids of people created locally so later queued changes can refer to them
-          const { data: fresh } = await db.rpc("get_people", { p_role: actRef.current });
+          const { data: fresh } = await db.rpc(peopleFn(), { p_role: actRef.current });
           const used = new Set<string>();
           for (const t of item.tmp) {
             const local = peopleRef.current.find((p) => p.id === t);
