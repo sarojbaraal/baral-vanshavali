@@ -39,7 +39,19 @@ export interface SearchSection { title: string; rows: SearchRow[] }
  *  that to the viewer; otherwise people by name, then by other details. `q` must already be trimmed and lower-cased. */
 export function buildSections(people: VPerson[], rel: Record<string, string>, q: string): SearchSection[] {
   const out: SearchSection[] = [];
-  const sub = (p: VPerson) => [rel[p.id], np(yr(p.birth_bs))].filter(Boolean).join(" · ");
+  const byId = new Map(people.map((x) => [x.id, x] as const));
+  /** "(नाम थाहा छैन) बराल" rows look alike in a list, so say whose child / spouse they are */
+  const who = (p: VPerson): string => {
+    if (!p.name.startsWith("(नाम थाहा छैन")) return "";
+    const f = p.father_id ? byId.get(p.father_id) : undefined;
+    const m = p.mother_id ? byId.get(p.mother_id) : undefined;
+    if (f || m) return `${(f || m)!.name} ${p.gender === "F" ? "की छोरी" : "को छोरा"}`;
+    const sp = p.spouse_id ? byId.get(p.spouse_id) : undefined;
+    if (sp) return `${sp.name} ${p.gender === "F" ? "की श्रीमती" : "का श्रीमान"}`;
+    const kid = people.find((x) => x.father_id === p.id || x.mother_id === p.id);
+    return kid ? `${kid.name} ${p.gender === "F" ? "की आमा" : "का बुबा"}` : "";
+  };
+  const sub = (p: VPerson) => [who(p), rel[p.id], np(yr(p.birth_bs))].filter(Boolean).join(" · ");
   if (!q) {
     const by = new Map<string, SearchRow[]>();
     people.forEach((p) => {
