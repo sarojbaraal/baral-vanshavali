@@ -21,7 +21,7 @@ import { completeness } from "@/lib/vansh/completeness";
 import Wildcard from "../site/Wildcard";
 import { ageLabel, deceasedLine } from "@/lib/vansh/bs";
 import PdfViewer from "./PdfViewer";
-import type { PersonDoc } from "@/lib/vansh/types";
+import type { PersonDoc, VPerson } from "@/lib/vansh/types";
 import { useVansh } from "./VanshContext";
 import { Avatar, FactValue, VerifiedBadge } from "./ui";
 import { MineView } from "./RequestViews";
@@ -32,6 +32,8 @@ import { ChartMenu, ZoomPill } from "./ChartMenu";
 import { FitBox } from "./FitBox";
 import { FieldRequestDialog } from "./FieldAccess";
 import { autoBio } from "@/lib/vansh/aiSummary";
+
+const KIN_REL: Record<string, string> = { father: "बुबा", mother: "आमा", brother: "दाजुभाइ", sister: "दिदीबहिनी", sibling: "दाजुभाइ/दिदीबहिनी" };
 
 // profiles already tried in this browser session (the server also limits to one try per person per hour)
 const triedBio = new Set<string>();
@@ -116,6 +118,18 @@ export default function ProfileView({ pid }: { pid?: string }) {
   const facts = profileFacts(g, p, { showEmail: !other, nm: perms.nm });
   const gen = genNo(g, p.id);
   const family = relsOf(g, p).filter((x) => perms.can(x.q.id));
+  // names-only families the viewer cannot open: a woman's own home (माइत); for a man, his wife's home (ससुराली)
+  const kinBlocks = (() => {
+    const out: { key: string; title: string; items: NonNullable<VPerson["kin_names"]> }[] = [];
+    if (p.kin_names?.length) out.push({ key: "own", title: p.gender === "F" ? "माइत (नाम मात्र)" : "परिवारका अन्य सदस्य (नाम मात्र)", items: p.kin_names });
+    if (p.gender !== "F") {
+      for (const sid of g.spousesOf(p)) {
+        const s = g.byId[sid];
+        if (s?.kin_names?.length) out.push({ key: "sp" + sid, title: "ससुराली (नाम मात्र)", items: s.kin_names });
+      }
+    }
+    return out;
+  })();
   const age = ageLabel(p);
   const kin = fatherLine(g, p, perms.nm);
   const baral = isBaralByBirth(g, p);
@@ -328,6 +342,20 @@ export default function ProfileView({ pid }: { pid?: string }) {
           <p className="mut">बुबा-आमा, जीवनसाथी, दाजुभाइ-दिदीबहिनी वा सन्तान अहिलेसम्म जोडिएका छैनन्।</p>
         )}
       </section>
+
+      {kinBlocks.map((kb) => (
+        <section className="card" key={kb.key}>
+          <div className="prof-bar"><h3>{kb.title}</h3></div>
+          <ul className="kin-names">
+            {kb.items.map((k, i) => (
+              <li key={i} className={`g${k.g || "O"}`} title="नाम मात्र देखिन्छ; पूरा प्रोफाइल हेर्न अनुमति चाहिन्छ">
+                <b>{k.n}</b> <small>{KIN_REL[k.r] || "आफन्त"}</small>
+              </li>
+            ))}
+          </ul>
+          <p className="mut"><small>यी व्यक्तिको नाम मात्र देखिन्छ। पूरा प्रोफाइल हेर्न अनुमति चाहिन्छ।</small></p>
+        </section>
+      ))}
 
       <section className="card chart-card">
         <div className="prof-bar">

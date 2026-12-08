@@ -1006,6 +1006,9 @@ label.chk input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin-top: 
 .seg { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 1rem; border-radius: 999px; background: rgba(181, 138, 66, .16); border: 1px solid rgba(181, 138, 66, .4); max-width: 100%; flex-wrap: wrap; }
 .seg button { border: 0; border-radius: 999px; padding: .45rem 1.1rem; background: transparent; color: inherit; font: inherit; font-size: .95rem; cursor: pointer; box-shadow: none; }
 .seg button.on { background: #313d24; color: #fff; }
+.kin-names { list-style: none; margin: .6rem 0 .2rem; padding: 0; display: grid; gap: .35rem; }
+.kin-names li { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+.kin-names small { color: var(--muted, #6b6b6b); }
 .kin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: .7rem; margin-top: .8rem; }
 .kin { display: grid; justify-items: center; gap: .2rem; padding: .8rem .5rem; border-radius: 16px; border: 1px solid rgba(181, 138, 66, .45); background: linear-gradient(170deg, rgba(217, 179, 106, .16), rgba(217, 179, 106, .03)); color: inherit; cursor: pointer; text-align: center; font: inherit; box-shadow: none; }
 .kin:hover { border-color: #b58a42; background: rgba(217, 179, 106, .24); }
