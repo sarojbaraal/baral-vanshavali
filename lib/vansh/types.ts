@@ -28,6 +28,8 @@ export interface VPerson {
   mother_id: string | null;
   spouse_id: string | null;
   more_spouse_ids?: string[] | null;
+  /** names only (no ids, no links) of parents/siblings outside the viewer's scope — shown as "माइत / ससुराली" */
+  kin_names?: { n: string; r: "father" | "mother" | "brother" | "sister" | "sibling"; g: string | null }[] | null;
   is_living: boolean;
   birth_bs?: string | null;
   death_bs?: string | null;
