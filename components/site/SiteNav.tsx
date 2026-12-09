@@ -306,9 +306,12 @@ export default function SiteNav({
             </Link>
           ))}
           {acc === null && (
-            <Link className="sn-cta" href="/app" onClick={() => setOpen(false)}>
-              लगइन / दर्ता
-            </Link>
+            <>
+              <Link href="/app" onClick={() => setOpen(false)}>लगइन</Link>
+              <Link className="sn-cta" href="/app?mode=signup" onClick={() => setOpen(false)}>
+                नयाँ खाता
+              </Link>
+            </>
           )}
         </nav>
         {!wait && (

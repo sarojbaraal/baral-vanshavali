@@ -3,6 +3,7 @@ import Link from "next/link";
 import PageShell from "@/components/site/PageShell";
 import MemberHero from "@/components/site/MemberHero";
 import MemberDash from "@/components/site/MemberDash";
+import Faq from "@/components/site/Faq";
 import { tornPath } from "./torn";
 
 // Four promises under the hero. Wording sticks to what the site really does.
@@ -170,13 +171,20 @@ export default function HomePage() {
               </li>
             ))}
           </ul>
+          <ol className="steps3" aria-label="दर्ता कसरी हुन्छ">
+            <li><b>खाता बनाउनुहोस्</b><span>नाम, इमेल, र बुबा-हजुरबुबाको नाम भर्नुहोस्।</span></li>
+            <li><b>इमेल पुष्टि गर्नुहोस्</b><span>इन्बक्स र स्पाम दुवै हेर्नुहोस्।</span></li>
+            <li><b>एडमिनको स्वीकृति</b><span>वंशवृक्षमा मिलेपछि स्वीकृत हुन्छ; त्यसपछि साइट खुल्छ।</span></li>
+          </ol>
           <div className="row">
-            <Link className="btn" href="/app">लगइन / दर्ता गर्नुहोस्</Link>
-            <Link className="btn ghost" href="/contact">प्रश्न छ? सम्पर्क गर्नुहोस्</Link>
+            <Link className="btn" href="/app?mode=signup">नयाँ खाता बनाउनुहोस्</Link>
+            <Link className="btn ghost" href="/app">पहिले नै खाता छ? लगइन</Link>
+            <Link className="btn ghost" href="#faq">प्रश्न छ?</Link>
           </div>
         </div>
       </section>
 
+      <Faq />
     </PageShell>
   );
 }

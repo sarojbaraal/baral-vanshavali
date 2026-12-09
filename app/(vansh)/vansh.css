@@ -1452,3 +1452,19 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
 
 /* the admin's preview-as banner: always visible, in every tab, so nobody forgets they are looking through someone else's eyes */
 .preview-bar { position: sticky; top: 0; z-index: 90; margin: 0 0 .5rem; border: 2px solid var(--mg); background: #fff4d6; color: #5a3b00; display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; justify-content: center; text-align: center; }
+
+/* login / sign-up separation and the post-sign-up confirmation */
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 0 0 1.2rem; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.auth-tabs button { background: transparent; color: var(--mut); border: 0; border-radius: 0; padding: .65rem; font-weight: 600; box-shadow: none; }
+.auth-tabs button.on { background: var(--accent, #313d24); color: #fff; }
+.auth-steps { list-style: none; margin: .8rem 0 1rem; padding: 0; counter-reset: st; display: grid; gap: .5rem; }
+.auth-steps li { counter-increment: st; position: relative; padding: .55rem .7rem .55rem 2.4rem; border: 1px solid var(--line); border-radius: 10px; font-size: .86rem; line-height: 1.45; }
+.auth-steps li::before { content: counter(st); position: absolute; left: .7rem; top: .6rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: .75rem; font-weight: 700; }
+.auth-steps li.now { border-color: var(--success); }
+.auth-steps li.now::before { background: var(--success); color: #fff; }
+.auth-steps b { display: block; }
+.auth-steps span { color: var(--mut); }
+.auth-done { text-align: center; }
+.auth-done:focus { outline: 0; }
+.auth-done .auth-steps { text-align: left; }
+.auth-done-ic { width: 3.4rem; height: 3.4rem; margin: 0 auto .6rem; border-radius: 50%; background: var(--success); color: #fff; display: grid; place-items: center; font-size: 1.8rem; }
