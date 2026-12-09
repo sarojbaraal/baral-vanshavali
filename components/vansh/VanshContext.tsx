@@ -170,7 +170,13 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   // a member of two or more trees looks at one tree at a time; with one tree nothing is filtered
   // only the super admin chooses a tree ("all" shows everyone); a member's own lineage is already worked out by the server
   const isSuper = me?.role === "admin" && !previewAs;
-  const shownTrees = useMemo(() => (isSuper ? trees : []), [isSuper, trees]);
+  // everyone else is offered only their own tree (one entry, nothing to switch, nothing filtered)
+  const ownTreeId = people.find((p) => p.id === me?.position_person_id)?.tree_id;
+  const shownTrees = useMemo(() => {
+    if (isSuper) return trees;
+    const own = trees.find((t) => t.id === ownTreeId) ?? trees.find((t) => t.is_home) ?? trees[0];
+    return own ? [own] : [];
+  }, [isSuper, trees, ownTreeId]);
   const activeTree = useMemo(() => (shownTrees.length > 1 && treeId !== "all" ? shownTrees.find((t) => t.id === treeId) ?? shownTrees[0] : null), [shownTrees, treeId]);
   const setTreeId = useCallback((id: string) => {
     setTreeIdState(id);

@@ -1,11 +1,12 @@
 "use client";
 // Small overview of the whole tree in the corner of the chart: every card as a dot, the part on screen as a frame.
 // Tap or drag on it to move the chart there. It hides itself while the whole tree already fits on screen.
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { Layout } from "@/lib/vansh/layout";
 
 interface View { x: number; y: number; k: number }
-const MAXW = 132, MAXH = 92;
+const MAXW = 168, MAXH = 116;
+const LW = 168, LH = 112, LZ = 3.2; // the magnifier shown beside the map while a finger is on it
 
 export default function MiniMap({ layout, cardH, view, size, centerAt, register }: {
   layout: Layout;
@@ -20,6 +21,7 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
   const wrap = useRef<HTMLDivElement>(null);
   const frame = useRef<SVGRectElement>(null);
   const down = useRef(false);
+  const [lens, setLens] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const update = () => {
@@ -42,8 +44,13 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
   if (cards.length < 12 || !isFinite(s)) return null;
   const go = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    centerAt((e.clientX - r.left) / s, (e.clientY - r.top) / s);
+    const x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
+    setLens({ x, y });
+    centerAt(x, y);
   };
+  // the magnifier: a close-up of the spot being pointed at, drawn beside the map where the finger is not
+  const lw = LW / (s * LZ), lh = LH / (s * LZ);
+  const near = lens ? cards.filter((c) => c.x + dims.cw >= lens.x - lw / 2 && c.x <= lens.x + lw / 2 && c.y + cardH >= lens.y - lh / 2 && c.y <= lens.y + lh / 2) : [];
   return (
     <div
       ref={wrap}
@@ -59,8 +66,8 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
         go(e);
       }}
       onPointerMove={(e) => { if (down.current) go(e); }}
-      onPointerUp={() => { down.current = false; }}
-      onPointerCancel={() => { down.current = false; }}
+      onPointerUp={() => { down.current = false; setLens(null); }}
+      onPointerCancel={() => { down.current = false; setLens(null); }}
       onClick={(e) => e.stopPropagation()}
     >
       <svg width={W * s} height={H * s} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
@@ -69,6 +76,17 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
         ))}
         <rect ref={frame} className="mm-view" />
       </svg>
+      {lens && (
+        <svg className="mm-lens" width={LW} height={LH} viewBox={`${lens.x - lw / 2} ${lens.y - lh / 2} ${lw} ${lh}`} aria-hidden="true">
+          {near.map((c) => (
+            <g key={c.p.id}>
+              <rect x={c.x} y={c.y} width={dims.cw} height={cardH} rx={cardH * 0.12} className={c.p.gender === "F" ? "f" : c.p.gender === "M" ? "m" : "o"} />
+              <text x={c.x + dims.cw / 2} y={c.y + cardH / 2 + cardH * 0.12} textAnchor="middle" fontSize={cardH * 0.34} fill="#fff">{Array.from(c.p.name || "").slice(0, 9).join("")}</text>
+            </g>
+          ))}
+          <path d={`M${lens.x - lw * 0.06} ${lens.y} h${lw * 0.12} M${lens.x} ${lens.y - lh * 0.1} v${lh * 0.2}`} stroke="#d62d20" strokeWidth={lw * 0.012} />
+        </svg>
+      )}
     </div>
   );
 }
