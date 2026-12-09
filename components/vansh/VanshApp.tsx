@@ -133,9 +133,9 @@ function Shell() {
   const showWho = phase === "app" || phase === "pos" || phase === "pending";
 
   const banner = previewAs ? (
-    <div className="card" role="status" style={{ margin: ".5rem 0", borderColor: "var(--mg)" }}>
-      🔎 पूर्वावलोकन: <b>{g.byId[previewAs]?.name}</b> ले देख्ने दृश्य (भूमिका: {act}) — केवल हेर्न मात्र।{" "}
-      <button className="ghost" onClick={() => setPreviewAs(null)}>बन्द गर्ने</button>
+    <div className="card preview-bar" role="status">
+      🔎 पूर्वावलोकन: <b>{g.byId[previewAs]?.name}</b> ले देख्ने दृश्य ({act ? ROLE_L[act] : ""}) — केवल हेर्न मात्र, कुनै डेटा बदलिँदैन।{" "}
+      <button onClick={() => setPreviewAs(null)}>बन्द गर्ने</button>
     </div>
   ) : null;
   // new access requests: shown inside the site (a dot on the account menu and a message), never by email

@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/client";
 import type { ChangeRequest, NewRequest, RequestAction, TabKey, TreeInfo, VPerson, VProfile, Role } from "@/lib/vansh/types";
 import { printable } from "@/lib/vansh/hidden";
+import { guardDb } from "@/lib/vansh/previewGuard";
 import type { GenAnchor } from "@/lib/vansh/generation";
 import {
   computeAccess, createGraph, hasClaim, hasPos, makePerms, myPos, myRoles,
@@ -58,7 +59,7 @@ export interface Vansh {
   perms: Perms;
   /** admin preview: see the site as this person (read only) */
   previewAs: string | null;
-  setPreviewAs: (id: string | null) => void;
+  setPreviewAs: (id: string | null, role?: Role) => void;
   tab: TabKey;
   setTab: (t: TabKey) => void;
   /** the person whose full profile page is open (tab "pf") */
@@ -118,9 +119,12 @@ function tabFromUrl(): TabKey {
 }
 
 export function VanshProvider({ children }: { children: React.ReactNode }) {
-  const db = useMemo(() => createClient(), []);
+  const asRef = useRef<string | null>(null);
+  const rawDb = useMemo(() => createClient(), []);
+  // while an admin previews the site as someone else, nothing may be written: only reading calls go through
+  const db = useMemo(() => guardDb(rawDb, () => asRef.current !== null), [rawDb]);
   const [phase, setPhase] = useState<Phase>("loading");
-  const [me, setMe] = useState<VProfile | null>(null);
+  const [meReal, setMe] = useState<VProfile | null>(null);
   const [act, setActState] = useState<Role | null>(null);
   const [people, setPeople] = useState<VPerson[]>([]);
   const [trees, setTrees] = useState<TreeInfo[]>([]);
@@ -130,6 +134,17 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     try { setTreeIdState(localStorage.getItem("vv_tree")); } catch {}
+  }, []);
+  // a running preview survives reloads and other tabs until it is closed (read before boot() asks for the people)
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("vv_preview") || "null");
+      if (v?.id) {
+        asRef.current = v.id;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setPreviewAsState(v.id);
+      }
+    } catch {}
   }, []);
   // the server render has no URL, so start on the default and read ?tab= after hydration (otherwise the nav's active state stays stale)
   const [tab, setTabState] = useState<TabKey>("fam");
@@ -145,7 +160,6 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   const bootSeq = useRef(0);
   const userId = useRef<string | null>(null);
   const actRef = useRef<Role | null>(null);
-  const asRef = useRef<string | null>(null);
   const [previewAs, setPreviewAsState] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [online, setOnline] = useState(true);
@@ -161,7 +175,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     if (phase === "app") db.rpc("log_activity", { p_kind: "visit" }).then(() => {}, () => {});
   }, [phase, db]);
   // the trees this member can open (best-effort: without the list everything shown stays as before)
-  const meId = me?.id;
+  const meId = meReal?.id;
   const loadAnchors = useCallback(async () => {
     const { data } = await db.rpc("get_generation_anchors");
     setGenAnchors(Array.isArray(data) ? (data as GenAnchor[]) : []);
@@ -195,8 +209,14 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     db.rpc("my_trees_info").then(({ data }) => { if (!off) setTrees(Array.isArray(data) ? (data as TreeInfo[]) : []); }, () => {});
     return () => { off = true; };
   }, [phase, meId, db, treesTick]);
-  useEffect(() => { meRef.current = me; }, [me]);
-  const roles = useMemo(() => myRoles(me), [me]);
+  useEffect(() => { meRef.current = meReal; }, [meReal]);
+  const roles = useMemo(() => myRoles(meReal), [meReal]);
+  // the person being previewed: the site then behaves exactly as for them (own position, own name); the admin's real id is kept for the server
+  const me = useMemo<VProfile | null>(() => {
+    if (!meReal || !previewAs) return meReal;
+    const pp = people.find((x) => x.id === previewAs);
+    return { ...meReal, role: "member", roles: [], position_person_id: previewAs, full_name: pp?.name || meReal.full_name, custom_anchor: null } as VProfile;
+  }, [meReal, previewAs, people]);
   // a member of two or more trees looks at one tree at a time; with one tree nothing is filtered
   // only the super admin chooses a tree ("all" shows everyone); a member's own lineage is already worked out by the server
   const isSuper = me?.role === "admin" && (act === "admin" || act === null) && !previewAs; // an admin acting as a plain member sees what a member sees
@@ -235,7 +255,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
 
   const remember = useCallback((role: Role | null, list: VPerson[]) => {
     const uid = userId.current;
-    if (!uid) return;
+    if (!uid || asRef.current) return; // a preview must never become the offline copy
     const prev = snap.current && snap.current.userId === uid ? snap.current : null;
     snap.current = { userId: uid, me: meRef.current, act: role, peopleByRole: { ...(prev?.peopleByRole || {}), [role ?? "none"]: list }, savedAt: Date.now() };
     saveSnapshot(snap.current);
@@ -266,13 +286,32 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     await loadPeople(actRef.current);
   }, [loadPeople]);
 
+  // preview: persisted (all tabs, reloads) until "बन्द गर्ने"; the role being previewed is kept, and the admin's own role is put back on close
   const setPreviewAs = useCallback(
-    (id: string | null) => {
+    (id: string | null, role?: Role) => {
+      let prev: string | null = null;
+      try { prev = JSON.parse(localStorage.getItem("vv_preview") || "null")?.prev ?? null; } catch {}
+      const had = asRef.current !== null;
       asRef.current = id;
       setPreviewAsState(id);
-      loadPeople(actRef.current);
+      let next = actRef.current;
+      if (id) {
+        if (!had) prev = actRef.current;
+        if (role) next = role;
+        try { localStorage.setItem("vv_preview", JSON.stringify({ id, prev })); } catch {}
+      } else {
+        try { localStorage.removeItem("vv_preview"); } catch {}
+        if (prev) next = prev as Role;
+      }
+      if (next !== actRef.current) {
+        actRef.current = next;
+        setActState(next);
+        try { if (next) localStorage.setItem("vv_role", next); } catch {}
+      }
+      setSel(null);
+      loadPeople(next);
     },
-    [loadPeople]
+    [loadPeople, setPreviewAsState, setActState, setSel]
   );
 
   const boot = useCallback(async () => {

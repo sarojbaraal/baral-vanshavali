@@ -1449,3 +1449,6 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
 /* mini-map magnifier: beside the map (left), so the finger on the map never covers it */
 .mm-lens { position: absolute; right: calc(100% + 10px); top: 0; background: var(--solid); border: 2px solid var(--cy); border-radius: 12px; box-shadow: var(--shadow-lg); pointer-events: none; }
 .mm-lens rect.m { fill: #4f7fb3; } .mm-lens rect.f { fill: #b3577e; } .mm-lens rect.o { fill: #8a8f80; }
+
+/* the admin's preview-as banner: always visible, in every tab, so nobody forgets they are looking through someone else's eyes */
+.preview-bar { position: sticky; top: 0; z-index: 90; margin: 0 0 .5rem; border: 2px solid var(--mg); background: #fff4d6; color: #5a3b00; display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; justify-content: center; text-align: center; }
