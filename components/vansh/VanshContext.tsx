@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/client";
 import type { ChangeRequest, NewRequest, RequestAction, TabKey, TreeInfo, VPerson, VProfile, Role } from "@/lib/vansh/types";
 import { printable } from "@/lib/vansh/hidden";
+import type { GenAnchor } from "@/lib/vansh/generation";
 import {
   computeAccess, createGraph, hasClaim, hasPos, makePerms, myPos, myRoles,
   type Access, type Graph, type Perms,
@@ -46,6 +47,8 @@ export interface Vansh {
   trees: TreeInfo[];
   /** re-read the tree list (after the super admin creates / renames / deletes one) */
   reloadTrees: () => void;
+  /** super admin: set / clear the generation anchor of a person */
+  askGeneration: (id: string) => Promise<void>;
   activeTree: TreeInfo | null;
   setTreeId: (id: string) => void;
   g: Graph;
@@ -121,6 +124,8 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   const [act, setActState] = useState<Role | null>(null);
   const [people, setPeople] = useState<VPerson[]>([]);
   const [trees, setTrees] = useState<TreeInfo[]>([]);
+  // generation anchors set by the super admin (see lib/vansh/generation.ts)
+  const [genAnchors, setGenAnchors] = useState<GenAnchor[]>([]);
   const [treeId, setTreeIdState] = useState<string | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -157,6 +162,31 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   }, [phase, db]);
   // the trees this member can open (best-effort: without the list everything shown stays as before)
   const meId = me?.id;
+  const loadAnchors = useCallback(async () => {
+    const { data } = await db.rpc("get_generation_anchors");
+    setGenAnchors(Array.isArray(data) ? (data as GenAnchor[]) : []);
+  }, [db]);
+  useEffect(() => {
+    if (phase !== "app" || !meId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadAnchors();
+  }, [phase, meId, loadAnchors]);
+  /** super admin: say which generation a person is (empty = remove the mark); every other number follows from the links */
+  const askGeneration = useCallback(
+    async (id: string) => {
+      const p = people.find((x) => x.id === id);
+      if (!p) return;
+      const cur = genAnchors.find((a) => a.id === id)?.gen;
+      const v = prompt(`"${p.name}" कुन पुस्ता हो? (संख्या; ० वा ऋणात्मक = पूर्वज)\nयो मान बाँकी सबैको गणनाको आधार बन्छ।${cur !== undefined ? " अहिलेको आधार: " + cur : ""}\nखाली राखे यो आधार हटाइन्छ।`, cur !== undefined ? String(cur) : "");
+      if (v === null) return;
+      const n = v.trim() === "" ? null : Number(v.trim());
+      if (n !== null && !Number.isInteger(n)) return alert("पूर्ण संख्या लेख्नुहोस्।");
+      const { error } = await db.rpc("admin_set_generation", { p_person: id, p_gen: n });
+      if (error) return alert(error.message);
+      await loadAnchors();
+    },
+    [db, people, genAnchors, loadAnchors]
+  );
   const [treesTick, setTreesTick] = useState(0);
   const reloadTrees = useCallback(() => setTreesTick((n) => n + 1), []);
   useEffect(() => {
@@ -192,8 +222,8 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     const keep = createGraph(allPeople).downSet(root);
     return allPeople.filter((p) => keep.has(p.id));
   }, [allPeople, activeTree]);
-  const g = useMemo(() => createGraph(treePeople), [treePeople]);
-  const gPrint = useMemo(() => (treePeople.some((p) => p.hidden) ? createGraph(printable(treePeople)) : g), [treePeople, g]);
+  const g = useMemo(() => createGraph(treePeople, genAnchors), [treePeople, genAnchors]);
+  const gPrint = useMemo(() => (treePeople.some((p) => p.hidden) ? createGraph(printable(treePeople), genAnchors) : g), [treePeople, g, genAnchors]);
   const access = useMemo(() => computeAccess(g, me, act), [g, me, act]);
   const perms = useMemo(() => makePerms(act, access), [act, access]);
 
@@ -590,7 +620,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value: Vansh = {
-    db, phase, me, act, setAct, roles, people: treePeople, trees: shownTrees, reloadTrees, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
+    db, phase, me, act, setAct, roles, people: treePeople, trees: shownTrees, reloadTrees, askGeneration, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
     reload, boot, openDialog, closeDialog, dialog, submit, send, treeApi, online, outbox, syncNow, discardOutbox,
     setRecovering: (v) => {
       recovering.current = v;

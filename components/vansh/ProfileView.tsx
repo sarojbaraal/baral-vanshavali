@@ -17,6 +17,7 @@ import { isBaralByBirth } from "@/lib/vansh/gotra";
 import { fatherLine, profileFacts } from "@/lib/vansh/profileFacts";
 import { genNo, relsOf } from "@/lib/vansh/relations";
 import { np } from "@/lib/vansh/text";
+import { gnum } from "@/lib/vansh/generation";
 import { completeness } from "@/lib/vansh/completeness";
 import Wildcard from "../site/Wildcard";
 import { ageLabel, deceasedLine } from "@/lib/vansh/bs";
@@ -226,7 +227,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           <h2>{p.is_living === false ? "स्व. " : ""}{p.name}</h2>
           <p className="prof-kin">{kin.length > 1 ? kin.join(" → ") : "वंश-क्रम पूरा भइसकेको छैन"}</p>
           <p className="prof-chips">
-            {gen > 0 && <span>{np(gen)} औँ पुस्ता</span>}
+            <span>{gen > 0 ? `${np(gen)} औँ पुस्ता` : `${gnum(gen)} पुस्ता`}</span>
             {age && p.is_living !== false && <span>उमेर {age}{p.birth_exact && <VerifiedBadge size={15} />}</span>}
             {(() => { const c = completeness(p); return c ? <span title={`${np(c.done)} / ${np(c.total)} जानकारी भरिएको`}>प्रोफाइल {np(c.pct)}% पूरा</span> : null; })()}
             <span>{p.is_living === false ? "दिवङ्गत" + (deceasedLine(p) ? ": " + deceasedLine(p) : "") : "जीवित"}{p.is_living === false && p.birth_exact && p.death_exact && deceasedLine(p) && <VerifiedBadge size={15} />}</span>

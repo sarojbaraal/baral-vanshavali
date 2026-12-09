@@ -1,5 +1,6 @@
 // Family graph queries over the people list (ported from the original app.js).
 import type { VPerson, VProfile, Role } from "./types";
+import { generationMap, type GenAnchor } from "./generation";
 
 export type Graph = ReturnType<typeof createGraph>;
 
@@ -11,7 +12,8 @@ export const ROLE_L: Record<Role, string> = {
 };
 export const ORDER: Role[] = ["admin", "moderator", "premium", "general"];
 
-export function createGraph(people: VPerson[]) {
+export function createGraph(people: VPerson[], genAnchors: GenAnchor[] = []) {
+  const genMap = generationMap(people, genAnchors);
   const byId: Record<string, VPerson> = Object.fromEntries(people.map((p) => [p.id, p]));
 
   const hasParents = (p: VPerson) => !!(p.father_id || p.mother_id);
@@ -127,6 +129,8 @@ export function createGraph(people: VPerson[]) {
     isMarriedIn,
     sibsOf,
     branchOf,
+    /** generation number set by the admin's anchors (undefined when no anchor reaches this person) */
+    genOf: (id: string): number | undefined => genMap[id],
     downSet,
     ancUp,
   };

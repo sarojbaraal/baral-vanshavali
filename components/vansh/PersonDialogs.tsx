@@ -11,6 +11,7 @@ import {
 import { HighlightsEditor } from "./HighlightsEditor";
 import { hlKey, type Highlight } from "@/lib/vansh/highlights";
 import { MARITAL_OPTIONS, ageN, autoMarital, fbOk, np, oppositeGender, surnameOf, wifeNames, withFatherSurname, yr } from "@/lib/vansh/text";
+import { gnum } from "@/lib/vansh/generation";
 import { checkNewDocs, openDoc, uploadDocs } from "@/lib/vansh/docs";
 import { genNo, relMap } from "@/lib/vansh/relations";
 import { VIRTUAL_ME, withAnchor } from "@/lib/vansh/kinship";
@@ -385,7 +386,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
               return (
                 <>
                   {rl && <span>💠 {rl === "तपाईं" ? "तपाईं" : "तपाईंको " + rl}</span>}
-                  <span>🧬 पुस्ता# {np(genNo(g, p.id))}{age != null ? " · उमेर " + np(age) + " वर्ष" : ""}</span>
+                  <span>🧬 पुस्ता# {gnum(genNo(g, p.id))}{age != null ? " · उमेर " + np(age) + " वर्ष" : ""}</span>
                   {address && <span>📍 {address}</span>}
                 </>
               );
