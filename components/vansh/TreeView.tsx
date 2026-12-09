@@ -421,6 +421,17 @@ export default function TreeView() {
       afterDraw.current = home;
     }
   };
+  // the "my branch" / "whole tree" switch (desktop: two buttons in the toolbar; phone: one entry in the ⋯ menu)
+  const toggleMode = () => {
+    if (mode === "mine") {
+      setMode("all");
+      setCollapsed(new Set());
+      afterDraw.current = fit;
+    } else {
+      setMode("mine");
+      compact();
+    }
+  };
   const printBranch = (id: string) => {
     const p = byId[id];
     if (p) openDialog(<BranchPrintDialog p={p} />);
@@ -478,27 +489,13 @@ export default function TreeView() {
         <button aria-label="ठूलो" onClick={() => mid(1.1)}><i>+</i><small>ठूलो</small></button>
         <button aria-label="पूरै देखाउने" onClick={() => fit()}><i>⤢</i><small>पूरै</small></button>
         <button aria-label="मेरो स्थान" disabled={!myPosId} onClick={() => goMe()}><i>📍</i><small>म</small></button>
-        <button
-          aria-label={mode === "mine" ? "पूरा रुख" : "मेरो शाखा"}
-          disabled={mode === "all" && !road}
-          onClick={() => {
-            if (mode === "mine") {
-              setMode("all");
-              setCollapsed(new Set());
-              afterDraw.current = fit;
-            } else {
-              setMode("mine");
-              compact();
-            }
-          }}
-        >
-          <i>{mode === "mine" ? "🌳" : "🌿"}</i>
-          <small>{mode === "mine" ? "पूरा रुख" : "मेरो शाखा"}</small>
-        </button>
         <button aria-label="पूरा स्क्रिन" aria-pressed={fs} onClick={toggleFs}><i>{fs ? "🗗" : "⛶"}</i><small>{fs ? "बाहिर" : "फुल"}</small></button>
         <button aria-label="थप" aria-expanded={more} onClick={() => setMore((v) => !v)}><i>⋯</i><small>थप</small></button>
         {more && (
           <div className="dockmore" onClick={() => setMore(false)}>
+            <button className="ghost" disabled={mode === "all" && !road} onClick={toggleMode}>
+              {mode === "mine" ? "🌳 पूरा रुख खोल्ने" : "🌿 आफ्नो शाखा मात्र देखाउने"}
+            </button>
             <button className="ghost" onClick={() => openDialog(<AnchorDialog />)}>🧭 नाता सन्दर्भ</button>
             <div onClick={(e) => e.stopPropagation()}><DownloadMenu /></div>
           </div>
