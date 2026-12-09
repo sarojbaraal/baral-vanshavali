@@ -44,6 +44,8 @@ export interface Vansh {
   people: VPerson[];
   /** trees the member can open; the switcher shows only when there are two or more */
   trees: TreeInfo[];
+  /** re-read the tree list (after the super admin creates / renames / deletes one) */
+  reloadTrees: () => void;
   activeTree: TreeInfo | null;
   setTreeId: (id: string) => void;
   g: Graph;
@@ -155,23 +157,35 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   }, [phase, db]);
   // the trees this member can open (best-effort: without the list everything shown stays as before)
   const meId = me?.id;
+  const [treesTick, setTreesTick] = useState(0);
+  const reloadTrees = useCallback(() => setTreesTick((n) => n + 1), []);
   useEffect(() => {
     if (phase !== "app" || !meId) return;
     let off = false;
     db.rpc("my_trees_info").then(({ data }) => { if (!off) setTrees(Array.isArray(data) ? (data as TreeInfo[]) : []); }, () => {});
     return () => { off = true; };
-  }, [phase, meId, db]);
+  }, [phase, meId, db, treesTick]);
   useEffect(() => { meRef.current = me; }, [me]);
   const roles = useMemo(() => myRoles(me), [me]);
   // a member of two or more trees looks at one tree at a time; with one tree nothing is filtered
-  const activeTree = useMemo(() => (trees.length > 1 ? trees.find((t) => t.id === treeId) ?? trees[0] : null), [trees, treeId]);
+  // only the super admin chooses a tree ("all" shows everyone); a member's own lineage is already worked out by the server
+  const isSuper = me?.role === "admin" && !previewAs;
+  const shownTrees = useMemo(() => (isSuper ? trees : []), [isSuper, trees]);
+  const activeTree = useMemo(() => (shownTrees.length > 1 && treeId !== "all" ? shownTrees.find((t) => t.id === treeId) ?? shownTrees[0] : null), [shownTrees, treeId]);
   const setTreeId = useCallback((id: string) => {
     setTreeIdState(id);
     try { localStorage.setItem("vv_tree", id); } catch {}
     setSel(null);
   }, []);
   const allPeople = people;
-  const treePeople = useMemo(() => (activeTree ? allPeople.filter((p) => !p.tree_id || p.tree_id === activeTree.id) : allPeople), [allPeople, activeTree]);
+  // a tree is the view opened from its root person (descendants + spouses); nobody is moved or copied into it
+  const treePeople = useMemo(() => {
+    if (!activeTree) return allPeople;
+    const root = activeTree.root_person_id;
+    if (!root || !allPeople.some((p) => p.id === root)) return allPeople.filter((p) => !p.tree_id || p.tree_id === activeTree.id);
+    const keep = createGraph(allPeople).downSet(root);
+    return allPeople.filter((p) => keep.has(p.id));
+  }, [allPeople, activeTree]);
   const g = useMemo(() => createGraph(treePeople), [treePeople]);
   const gPrint = useMemo(() => (treePeople.some((p) => p.hidden) ? createGraph(printable(treePeople)) : g), [treePeople, g]);
   const access = useMemo(() => computeAccess(g, me, act), [g, me, act]);
@@ -570,7 +584,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value: Vansh = {
-    db, phase, me, act, setAct, roles, people: treePeople, trees, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
+    db, phase, me, act, setAct, roles, people: treePeople, trees: shownTrees, reloadTrees, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
     reload, boot, openDialog, closeDialog, dialog, submit, send, treeApi, online, outbox, syncNow, discardOutbox,
     setRecovering: (v) => {
       recovering.current = v;

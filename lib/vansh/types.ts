@@ -16,7 +16,7 @@ export interface PersonDoc {
 }
 
 /** a tree the signed-in member can open (my_trees_info) */
-export interface TreeInfo { id: string; name: string; is_home: boolean; is_admin: boolean; count: number }
+export interface TreeInfo { id: string; name: string; is_home: boolean; is_admin: boolean; count: number; root_person_id?: string | null }
 
 export interface VPerson {
   id: string;
