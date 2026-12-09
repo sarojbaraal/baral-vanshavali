@@ -1445,3 +1445,7 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
 .fs-x { min-width: 44px; min-height: 44px; }
 .fs-body { flex: 1; overflow: auto; display: grid; touch-action: pan-x pan-y pinch-zoom; }
 .fs-svg { margin: auto; flex: none; }
+
+/* mini-map magnifier: beside the map (left), so the finger on the map never covers it */
+.mm-lens { position: absolute; right: calc(100% + 10px); top: 0; background: var(--solid); border: 2px solid var(--cy); border-radius: 12px; box-shadow: var(--shadow-lg); pointer-events: none; }
+.mm-lens rect.m { fill: #4f7fb3; } .mm-lens rect.f { fill: #b3577e; } .mm-lens rect.o { fill: #8a8f80; }
