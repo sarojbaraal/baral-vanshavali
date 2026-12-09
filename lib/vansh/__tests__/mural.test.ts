@@ -36,6 +36,13 @@ describe("muralSvg", () => {
     expect(big.plates).toBe(12);
     for (const id of ["me", "w", "k1", "sis", "f", "b", "gf"]) expect(tier(big.svg, id)).toBe("frame");
   });
+  it("compact (on screen) is landscape and shorter, with the same people; the default stays A4 portrait", () => {
+    const c = muralSvg(g, g.byId["me"], { compact: true });
+    expect(c.width).toBeGreaterThan(c.height);
+    expect(c.ids).toEqual(m.ids);
+    expect(c.svg).not.toContain("हाम्रो वंशवृक्ष");
+    expect(m.height).toBeGreaterThan(m.width);
+  });
   it("escapes names", () => {
     expect(muralSvg(g, g.byId["me"], { nm: () => "<b>&" }).svg).not.toContain("<b>");
   });

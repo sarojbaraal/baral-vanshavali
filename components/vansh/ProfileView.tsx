@@ -56,7 +56,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
   const site = useSyncExternalStore(subscribeSiteAvatars, getSiteAvatars, () => ({}) as SiteAvatars);
   const chart = useMemo(() => (p ? lineageSvg(g, p, { selfLabel: other ? "यही व्यक्ति" : "म", nm: perms.nm }) : null), [g, p, perms.nm, other]);
 
-  const royal = useMemo(() => (p ? muralSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
+  const royal = useMemo(() => (p ? muralSvg(g, p, { nm: perms.nm, avatars: site, compact: true }) : null), [g, p, perms.nm, site]);
   const desc = useMemo(() => (p ? descendantsSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
   const fan = useMemo(() => (p ? fanSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
   const tabs = useMemo(() => {
@@ -240,7 +240,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           {!other && <button className="ghost" onClick={() => openDialog(<AnchorDialog />)}>🧭 आफ्नो स्थान</button>}
         </div>
       </section>
-      {me && <Wildcard people={g.people} meId={ownId || null} uid={me.id} staff={perms.isStaff} focusId={p.id} />}
+      {me && completeness(p)?.pct !== 100 && <Wildcard people={g.people} meId={ownId || null} uid={me.id} staff={perms.isStaff} focusId={p.id} />}
 
       <div className="prof-grid">
         <section className="card">
