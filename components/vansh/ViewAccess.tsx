@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useVansh } from "./VanshContext";
 import { Sx, personOptions, useSx } from "./ui";
+import { ORDER, ROLE_L } from "@/lib/vansh/graph";
+import type { Role } from "@/lib/vansh/types";
 
 export function ViewRequestDialog({ personId }: { personId: string }) {
   const { db, closeDialog, toast } = useVansh();
@@ -157,20 +159,39 @@ export function ViewRequestsPanel({ onCount }: { onCount?: (n: number) => void }
   );
 }
 
-/** Admin section: see the site as a given person (read-only preview of what the rules send them). */
+/** Admin section: see the site as a given person — exactly what they get (their position, role, tree), read only. It stays on (all tabs, reloads) until closed. */
 export function PreviewAsPanel() {
-  const { g, perms, previewAs, setPreviewAs, act, toast } = useVansh();
+  const { db, g, perms, previewAs, setPreviewAs, act, toast } = useVansh();
   const sx = useSx({ value: previewAs, label: previewAs ? g.byId[previewAs]?.name || "" : "" });
   const opts = useMemo(() => personOptions(g, perms), [g, perms]);
+  const [accts, setAccts] = useState<{ position_person_id: string | null; role: string; roles: string[] | null; email: string | null }[]>([]);
+  const [role, setRole] = useState<Role>("general");
+  useEffect(() => {
+    db.from("profiles").select("position_person_id,role,roles,email").then(({ data }) => setAccts((data as typeof accts) || []));
+  }, [db]);
+  const acct = accts.find((a) => a.position_person_id && a.position_person_id === sx.value);
+  // the person's own account decides the role to simulate; no account → a plain member
+  const detected: Role = (ORDER.find((r) => acct && (acct.roles || []).concat(acct.role).includes(r) && r !== "admin") ?? "general") as Role;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRole(detected);
+  }, [detected, sx.value]);
   return (
     <div className="card">
-      <p>कुनै सदस्यको स्थान छानेर, माथिको भूमिका बदल्ने बटनबाट भूमिका (सामान्य / बंशज / मोडरेटर) छान्नुहोस्। सर्भरले त्यो व्यक्तिलाई के पठाउँछ, त्यही देखिन्छ। केवल हेर्न मात्र हुन्छ — कुनै डेटा बदलिँदैन।</p>
-      <p className="mut">अहिलेको भूमिका: <b>{act}</b>{previewAs ? <> · पूर्वावलोकन: <b>{g.byId[previewAs]?.name}</b></> : null}</p>
+      <p>व्यक्ति र भूमिका छानेर “यो व्यक्तिको रूपमा हेर्ने” थिच्नुहोस्। त्यसपछि साइटले ठ्याक्कै त्यो व्यक्तिलाई जस्तो देखाउँछ — उसको स्थान, नाम, भूमिका, देख्न पाउने मानिस र बटन। नयाँ ट्याब खोले पनि “बन्द गर्ने” नथिचेसम्म चलिरहन्छ। केवल हेर्न मात्र हुन्छ: कुनै डेटा बदलिँदैन।</p>
       <Sx st={sx} options={opts} />
+      {sx.value && (
+        <p className="mut"><small>{acct ? `यो व्यक्तिको खाता: ${acct.email || ""} (${[...(acct.roles || []), acct.role].join(", ")})` : "यो व्यक्तिको खाता छैन — सामान्य सदस्यको रूपमा हेरिन्छ।"}</small></p>
+      )}
+      <label>भूमिका</label>
+      <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
+        {(["general", "premium", "moderator"] as Role[]).map((r) => <option key={r} value={r}>{ROLE_L[r]}</option>)}
+      </select>
       <div className="row">
-        <button onClick={() => (sx.value ? (setPreviewAs(sx.value), toast("पूर्वावलोकन सुरु भयो")) : alert("पहिले व्यक्ति छान्नुहोस्।"))}>यो व्यक्तिको रूपमा हेर्ने</button>
+        <button onClick={() => (sx.value ? (setPreviewAs(sx.value, role), toast("पूर्वावलोकन सुरु भयो")) : alert("पहिले व्यक्ति छान्नुहोस्।"))}>यो व्यक्तिको रूपमा हेर्ने</button>
         {previewAs && <button className="ghost" onClick={() => setPreviewAs(null)}>पूर्वावलोकन बन्द</button>}
       </div>
+      {previewAs && <p className="mut"><small>अहिले: <b>{g.byId[previewAs]?.name}</b> · भूमिका: {act}</small></p>}
     </div>
   );
 }
