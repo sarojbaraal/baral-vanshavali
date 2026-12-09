@@ -47,6 +47,7 @@ type Item = { k: NavKey; l: string; href: string; tab?: AppTab };
 const OUT: Item[] = [
   { k: "home", l: "गृहपृष्ठ", href: "/" },
   { k: "lineage", l: "वंशवृक्ष", href: "/app?tab=tree", tab: "tree" },
+  { k: "members", l: "सदस्य", href: "/app?tab=fam", tab: "fam" },
   { k: "history", l: "इतिहास", href: "/history" },
   { k: "contact", l: "सम्पर्क", href: "/contact" },
 ];
