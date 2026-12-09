@@ -105,7 +105,7 @@ export interface SxState {
 export function useSx(initial: { value?: string | null; name?: string; label?: string }): SxState {
   const [value, setValue] = useState(initial.value || "");
   const [newName, setNewName] = useState(initial.name || "");
-  const [text, setTextRaw] = useState(initial.value ? initial.label || "" : initial.name ? initial.name + " (नयाँ)" : "");
+  const [text, setTextRaw] = useState(initial.value ? initial.label || "" : initial.name ? initial.name : "");
   return {
     value,
     newName,
@@ -124,7 +124,7 @@ export function useSx(initial: { value?: string | null; name?: string; label?: s
       const n = text.trim();
       setValue("");
       setNewName(n);
-      setTextRaw(n + " (नयाँ)");
+      setTextRaw(n);
     },
     pending: !!text.trim() && !value && !newName,
   };
@@ -155,6 +155,7 @@ export function Sx({
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 200)}
       />
+      {st.newName && st.text.trim() === st.newName && <small className="mut">➕ नयाँ व्यक्तिका रूपमा थपिनेछ</small>}
       <div className="sxl" hidden={!open}>
         {allowNew && raw && (
           <div
