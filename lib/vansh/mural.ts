@@ -30,6 +30,8 @@ export interface MuralOpts extends FaceOpts {
   limit?: number;
   /** a download: adds the usage notice and signature along the bottom edge */
   stamp?: Stamp;
+  /** on-screen version: no title block, tighter rows, as wide as it needs to be (not squeezed into an A4 portrait page) */
+  compact?: boolean;
 }
 
 const FW = 132; // slot of a framed person
@@ -67,6 +69,10 @@ interface N {
 
 export function muralSvg(g: Graph, me: VPerson, o: MuralOpts = {}): Mural {
   const nm = (x: VPerson) => (o.nm ? o.nm(x) : x.name);
+  const C = !!o.compact;
+  const top0 = C ? 52 : TOP0;
+  const rowh0 = C ? 206 : ROWH;
+  const foot0 = C ? 40 : 110;
   const root = descendantsRoot(g, me);
   const seen = new Set<string>();
   const mine = new Set<string>([me.id]); // the viewer, spouse(s) and children
@@ -156,8 +162,8 @@ export function muralSvg(g: Graph, me: VPerson, o: MuralOpts = {}): Mural {
     measure(tree);
     place(tree, 0);
   };
-  const capacity = () => TOP0 + maxDepth * (ROWH + 150) + FH + 110 + extraAt().reduce((s, v) => s + v, 0);
-  const fits = () => (tree.w + PAD * 2) * RATIO <= capacity() + 60;
+  const capacity = () => top0 + maxDepth * (rowh0 + (C ? 0 : 150)) + FH + foot0 + extraAt().reduce((s, v) => s + v, 0);
+  const fits = () => (C ? tree.w + PAD * 2 <= capacity() * 1.7 : (tree.w + PAD * 2) * RATIO <= capacity() + 60);
   const target = o.limit ?? Infinity;
   let done = false;
   for (const stage of [0, 1, 2]) {
@@ -175,17 +181,17 @@ export function muralSvg(g: Graph, me: VPerson, o: MuralOpts = {}): Mural {
   const ex = extraAt();
   const footLines0 = o.stamp ? wrapChars(NOTICE, Math.floor(Math.max(tree.w + PAD * 2, 760) / 7)).length + 1 : 0;
   const footH = footLines0 ? footLines0 * 15 + 22 : 0;
-  const natural = TOP0 + maxDepth * ROWH + FH + 110 + footH + ex.reduce((s, v) => s + v, 0);
-  const width = Math.max(tree.w + PAD * 2, 760, natural / RATIO);
-  const height = Math.round(width * RATIO);
+  const natural = top0 + maxDepth * rowh0 + FH + foot0 + footH + ex.reduce((s, v) => s + v, 0);
+  const width = C ? Math.max(tree.w + PAD * 2, 560) : Math.max(tree.w + PAD * 2, 760, natural / RATIO);
+  const height = C ? Math.round(natural) : Math.round(width * RATIO);
   const sx = (width - tree.w) / 2;
   const X = (n: N) => n.x + sx;
   const CX = width / 2;
   // spare height spreads the generations apart (up to a point); what is left over centres the family on the sheet
-  const spread = Math.min(150, Math.max(0, (height - natural) / Math.max(1, maxDepth)));
-  const rowH = ROWH + spread;
+  const spread = C ? 0 : Math.min(150, Math.max(0, (height - natural) / Math.max(1, maxDepth)));
+  const rowH = rowh0 + spread;
   const oy = Math.max(0, (height - natural - spread * maxDepth) / 2);
-  const rowTop = (d: number) => TOP0 + oy + d * rowH + ex.slice(0, d).reduce((s, v) => s + v, 0);
+  const rowTop = (d: number) => top0 + oy + d * rowH + ex.slice(0, d).reduce((s, v) => s + v, 0);
   const yOf = (n: N) => rowTop(n.depth) + n.row * pitch(n);
   // where a person's frame stands inside the family block, and where a branch should meet them (the blood relative, not the couple's middle)
   const rowLeft = (n: N) => X(n) - (n.order.length * slot(n)) / 2 + slot(n) / 2;
@@ -424,7 +430,7 @@ export function muralSvg(g: Graph, me: VPerson, o: MuralOpts = {}): Mural {
     (o.stamp ? `<metadata>${esc(BRAND + " | " + o.stamp.line)}</metadata>` : "") +
     dsDefs +
     `<rect width="${width}" height="${height}" fill="url(#mwall)"/><rect width="${width}" height="${height}" fill="url(#mdam)"/><rect width="${width}" height="${height}" fill="url(#mvig)"/>` +
-    border + title + lines + hang + seals + foot +
+    border + (C ? "" : title) + lines + hang + seals + foot +
     `</svg>`;
   return { svg, width, height, ids, frames: nFrames, plates: nPlates, root };
 }
