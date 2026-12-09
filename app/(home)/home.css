@@ -350,3 +350,14 @@ body { margin: 0; background: #f5f0e6; }
 .faq details { border: 1px solid rgba(49, 61, 36, .25); border-radius: 10px; padding: .2rem 1rem; }
 .faq summary { cursor: pointer; font-weight: 600; padding: .8rem 0; }
 .faq details p { margin: 0 0 .9rem; line-height: 1.7; color: var(--c-mut); }
+
+.route-mini { list-style: none; margin: 1rem 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem .2rem; font-size: .9rem; }
+.route-mini li { display: inline-flex; align-items: center; padding: .2rem .65rem; border: 1px solid var(--c-gold); border-radius: 999px; background: var(--c-paper); }
+.route-mini li + li::before { content: "→"; margin-right: .5rem; margin-left: -.35rem; color: var(--c-gold-2); }
+.mini .basis { display: inline-block; margin-left: .3rem; padding: .05rem .5rem; border-radius: 999px; font-size: .74rem; font-weight: 600; border: 1px solid var(--c-gold); color: var(--c-mut); white-space: nowrap; }
+.mini .basis.b-paper { background: #313d24; color: #fff; border-color: #313d24; }
+.gloss { margin: 0 0 1.4rem; border: 1px solid rgba(49, 61, 36, .25); border-radius: 10px; padding: .1rem 1rem; }
+.gloss summary { cursor: pointer; font-weight: 600; padding: .7rem 0; }
+.gloss dl { margin: 0 0 .8rem; display: grid; gap: .6rem; }
+.gloss dt { font-weight: 700; color: var(--c-green); }
+.gloss dd { margin: 0; color: var(--c-mut); line-height: 1.6; }

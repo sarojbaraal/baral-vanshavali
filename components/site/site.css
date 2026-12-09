@@ -157,3 +157,17 @@ dialog.sdr::backdrop { background: rgba(20, 24, 14, .4); }
   .sdr-box { top: auto; left: 0; width: 100vw; max-height: 82dvh; border-left: 0; border-top: 1px solid var(--line-2, rgba(0, 0, 0, .15)); border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px rgba(0, 0, 0, .2); animation-name: sdr-up; }
 }
 @media (prefers-reduced-motion: reduce) { .sdr-box { animation: none; } }
+
+.sf-links button { background: none; border: 0; padding: 0; font: inherit; color: #efe9d9; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.sf-links button:hover { color: var(--c-gold-2); }
+.tour { position: fixed; z-index: 60; right: 1rem; bottom: 1rem; width: min(22rem, calc(100vw - 2rem)); padding: 1rem 1.1rem; background: #fffdf6; color: #2b2b22; border: 1px solid var(--c-gold); border-radius: 14px; box-shadow: 0 10px 32px rgba(30, 40, 20, .28); }
+.tour h2 { margin: .2rem 0 .3rem; font-size: 1.1rem; }
+.tour p { margin: 0 0 .8rem; line-height: 1.6; font-size: .93rem; }
+.tour-top { display: flex; justify-content: space-between; align-items: center; font-size: .8rem; color: var(--c-mut); }
+.tour-x { background: none; border: 0; font-size: 1.4rem; line-height: 1; cursor: pointer; color: inherit; }
+.tour-row { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.tour-sp { flex: 1; }
+.tour-skip { background: none; border: 0; padding: .3rem; cursor: pointer; color: var(--c-mut); font: inherit; font-size: .88rem; }
+.tour-next { background: var(--c-green); color: #fff; border: 0; border-radius: 8px; padding: .5rem 1rem; font: inherit; font-weight: 600; cursor: pointer; }
+.tour-go { font-size: .88rem; color: var(--c-green); }
+@media (max-width: 720px) { .tour { right: .5rem; left: .5rem; bottom: .5rem; width: auto; } }
