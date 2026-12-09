@@ -11,6 +11,7 @@ import { AcctDialog, AvatarsDialog } from "./AdminDialogs";
 import { AnchorDialog, HideDialog } from "./PersonDialogs";
 import ReviewPanel, { reviewCount } from "./ReviewPanel";
 import { RulesPanel, ScopesPanel, TreesPanel } from "./AccessScopes";
+import { BranchStaffAdmin } from "./BranchStaff";
 import { ActivityPanel } from "./ActivityPanel";
 import { AnchorRequestsPanel, PreviewAsPanel, ViewRequestsPanel } from "./ViewAccess";
 import { reviewIssues } from "@/lib/vansh/review";
@@ -491,6 +492,7 @@ export function AdminView() {
       <>
         <ScopesPanel users={users.filter((u) => !u.suspended_at)} />
         <TreesPanel />
+        <BranchStaffAdmin users={users.filter((u) => !u.suspended_at)} />
       </>
     );
   } else if (cur === "rules") {

@@ -21,6 +21,7 @@ import ProfileView from "./ProfileView";
 import { PrivacyDialog, ReportDialog } from "./AccountDialogs";
 import { AccessDialog } from "./FieldAccess";
 import { MailDialog } from "./Mail";
+import { BranchStaffDialog } from "./BranchStaff";
 import OverviewView from "./OverviewView";
 import { AnchorDialog, PasswordDialog, PersonForm } from "./PersonDialogs";
 import { useDailyEvents, useTodayLabel } from "./HeroAi";
@@ -171,6 +172,14 @@ function Shell() {
       document.removeEventListener("visibilitychange", poll);
     };
   }, [db, inApp, meId, previewAs, toast, noDialog]);
+  // a शाखा-एडमिन (admin of a tree branch) gets the "मेरो शाखा" menu item
+  const [branchAdmin, setBranchAdmin] = useState(false);
+  useEffect(() => {
+    if (!inApp || !meId || previewAs) return;
+    let off = false;
+    db.rpc("my_branch_staff").then(({ data }) => { if (!off) setBranchAdmin(Array.isArray(data) && data.length > 0); }, () => {});
+    return () => { off = true; };
+  }, [db, inApp, meId, previewAs]);
   const meP = me?.position_person_id ? g.byId[me.position_person_id] : undefined;
   const account: AccountInfo | null = showWho
     ? {
@@ -183,6 +192,7 @@ function Shell() {
         tree: activeTree?.id ?? null,
         onTree: setTreeId,
         staff: perms.isStaff,
+        branch: branchAdmin && !previewAs,
         canSearch: phase === "app",
         badge: reqN,
         mailBadge: mailN,
@@ -198,6 +208,7 @@ function Shell() {
           else if (a === "privacy") openDialog(<PrivacyDialog />);
           else if (a === "access") openDialog(<AccessDialog />);
           else if (a === "mail") openDialog(<MailDialog />);
+          else if (a === "branch") openDialog(<BranchStaffDialog />);
           else if (a === "report") openDialog(<ReportDialog />);
           else if (a === "password") openDialog(<PasswordDialog />);
           else if (a === "logout") db.auth.signOut();
