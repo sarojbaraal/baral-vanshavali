@@ -12,7 +12,7 @@ import type { VProfile } from "@/lib/vansh/types";
 
 export type NavKey = "home" | "history" | "profile" | "lineage" | "members" | "contact" | "admin" | "none";
 export type AppTab = "me" | "fam" | "tree" | "mem" | "admin";
-export type AccountAction = "profile" | "add" | "search" | "kin" | "editme" | "download" | "privacy" | "access" | "mail" | "report" | "password" | "logout";
+export type AccountAction = "profile" | "add" | "search" | "kin" | "editme" | "download" | "privacy" | "access" | "branch" | "mail" | "report" | "password" | "logout";
 
 export interface AccountInfo {
   name: string;
@@ -33,6 +33,8 @@ export interface AccountInfo {
   badge?: number;
   /** unread site messages */
   mailBadge?: number;
+  /** is the एडमिन of a tree branch: shows "मेरो शाखा" */
+  branch?: boolean;
   /** may use the member search (approved members only) */
   canSearch?: boolean;
   onAction: (a: AccountAction) => void;
@@ -62,6 +64,7 @@ const MENU: { a: AccountAction; l: string; icon: string; sep?: boolean }[] = [
   { a: "privacy", l: "गोपनीयता सेटिङ", icon: "M6 11V8a6 6 0 1 1 12 0v3M5 11h14v10H5z", sep: true },
   { a: "mail", l: "सन्देश", icon: "M4 5h16v14H4zM4 7l8 6 8-6" },
   { a: "access", l: "पहुँच अनुरोध", icon: "M15 7a4 4 0 1 1-3.5 5.9L4 20v-3h3v-2h2v-2l2.6-2.1A4 4 0 0 1 15 7z" },
+  { a: "branch", l: "मेरो शाखा", icon: "M12 21V11M12 11c-4 0-6-2-6-5M12 11c4 0 6-2 6-5M8 21h8" },
   { a: "report", l: "समस्या रिपोर्ट", icon: "M12 3l10 18H2zM12 10v5M12 18v.5" },
 ];
 
@@ -210,7 +213,7 @@ function AccountMenu({ acc }: { acc: AccountInfo }) {
               </label>
             )}
           </div>
-          {MENU.map((m) => (
+          {MENU.filter((m) => m.a !== "branch" || acc.branch).map((m) => (
             <React.Fragment key={m.a}>
               {m.sep && <hr />}
               <button role="menuitem" onClick={() => go(m.a)}>
