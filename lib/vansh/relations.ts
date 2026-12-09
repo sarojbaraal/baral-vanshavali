@@ -31,6 +31,8 @@ export function relsOf(g: Graph, p: VPerson): { q: VPerson; l: string }[] {
 
 /** Generation number (1 = root). `depthOf` supplies tree depth when the chart has been laid out. */
 export function genNo(g: Graph, id: string, depthOf?: (id: string) => number | undefined, n = 0): number {
+  const a = g.genOf(id); // the admin's generation anchors win over any chart-relative count
+  if (a !== undefined) return a;
   const d = depthOf?.(id);
   if (d !== undefined) return d + 1;
   const p = g.byId[id];

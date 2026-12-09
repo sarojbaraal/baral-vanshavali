@@ -8,6 +8,7 @@ import {
   CH, CW, GEN, SCREEN_DIMS, compactCollapsed, computeLayout, initialCollapsed, myBranchCollapsed, openUp,
 } from "@/lib/vansh/layout";
 import { dispName, match, np, yr } from "@/lib/vansh/text";
+import { gnum } from "@/lib/vansh/generation";
 import MiniMap from "./MiniMap";
 import { lodOf } from "@/lib/vansh/lod";
 import { relMap } from "@/lib/vansh/relations";
@@ -29,7 +30,7 @@ interface View {
 }
 
 export default function TreeView() {
-  const { g, me, people, perms, act, sel, pick, unpick, toast, treeApi, openDialog, myPosId } = useVansh();
+  const { g, me, people, perms, act, sel, pick, unpick, toast, treeApi, openDialog, myPosId, askGeneration } = useVansh();
   const { byId } = g;
   const { can, nm, isAdm } = perms;
 
@@ -65,6 +66,12 @@ export default function TreeView() {
     return s;
   }, [g, myPosId, byId]);
   const rows = useMemo(() => [...new Set(layout.cards.map((c) => c.d))].sort((a, b) => a - b), [layout]);
+  // the generation number of each chart row (from the admin's anchors; the plain row count when nobody in the row is reached)
+  const rowGen = useMemo(() => {
+    const m: Record<number, number> = {};
+    layout.cards.forEach((c) => { const x = g.genOf(c.p.id); if (m[c.d] === undefined && x !== undefined) m[c.d] = x; });
+    return m;
+  }, [layout, g]);
   const [q, setQ] = useState(qText.tree);
 
   const chartRef = useRef<HTMLDivElement>(null);
@@ -501,7 +508,14 @@ export default function TreeView() {
           </div>
         )}
       </nav>
-      <div id="chart" ref={chartRef} onPointerDown={onChartDown} onClick={onChartClick} onKeyDown={(e) => {
+      <div id="chart" ref={chartRef} onPointerDown={onChartDown} onClick={onChartClick} onContextMenu={(e) => {
+        // super admin: right-click a name to say which generation it is
+        if (!perms.isAdm) return;
+        const id = (e.target as HTMLElement).closest<HTMLElement>(".cd")?.dataset.id;
+        if (!id) return;
+        e.preventDefault();
+        askGeneration(id);
+      }} onKeyDown={(e) => {
         const id = (e.target as HTMLElement).dataset?.id;
         if (e.key === "Enter" && id) select(id);
       }}>
@@ -513,7 +527,7 @@ export default function TreeView() {
               return (
                 <g key={d} className={d % 2 ? "band odd" : "band"}>
                   <rect x={-4000} y={y - layout.dims.vg / 2 + 6} width={layout.W + 8000} height={CH + layout.dims.vg} />
-                  <text x={6} y={y - 8}>{np(d + 1)} औँ पुस्ता</text>
+                  <text x={6} y={y - 8}>{rowGen[d] !== undefined && rowGen[d] < 1 ? `पूर्व-पुस्ता ${np(1 - rowGen[d])}` : `${np(rowGen[d] ?? d + 1)} औँ पुस्ता`}</text>
                 </g>
               );
             })}
@@ -534,7 +548,7 @@ export default function TreeView() {
               >
                 <div className="av">{ok ? <Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /> : "🔒"}</div>
                 <div className="tx">
-                  <small className="gn">पुस्ता# {np(d + 1)}</small>
+                  <small className="gn">पुस्ता# {gnum(g.genOf(p.id) ?? d + 1)}</small>
                   <b>{ok ? dispName(p, true) : nm(p)}</b>
                   <i className="fn">{(ok ? dispName(p, true) : nm(p)).split(/\s+/)[0]}</i>
                   <span>{ok ? (np(yr(p.birth_bs)) || "?") + (p.is_living ? "" : " – " + (np(yr(p.death_bs)) || "?")) : "लक"}</span>

@@ -8,6 +8,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import { genNo, relMap } from "@/lib/vansh/relations";
 import { dispName, np, yr } from "@/lib/vansh/text";
+import { gnum } from "@/lib/vansh/generation";
 import { useVansh } from "./VanshContext";
 
 const HOVER_MS = 350;
@@ -141,7 +142,7 @@ export default function PersonTip() {
       style={pos ? { left: pos.x, top: pos.y } : { left: 0, top: 0, visibility: "hidden" }}
     >
       <b>{name}</b>
-      <span>{[kin, `पुस्ता# ${np(genNo(g, p.id))}`].filter(Boolean).join(" · ")}</span>
+      <span>{[kin, `पुस्ता# ${gnum(genNo(g, p.id))}`].filter(Boolean).join(" · ")}</span>
       {years && <span>{years}{p.is_living === false ? "" : " · जीवित"}</span>}
       {!open && <span>🔒 सीमित विवरण</span>}
     </div>,
