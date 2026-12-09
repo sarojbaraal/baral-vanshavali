@@ -99,9 +99,6 @@ html[data-auth="1"] .mh-load { position: absolute; inset: 0; display: flex; alig
 @media (prefers-reduced-motion: reduce) { .mh-load i { animation: none; } }
 
 /* the four pillars: under the hero for visitors, at the end of the page for signed-in members */
-.band-end { display: none; }
-html[data-auth="1"] .band-end { display: block; margin-top: clamp(3.4rem, 7vw, 5.4rem); }
-html[data-auth="1"] .band-top { display: none; }
 
 .sn-avbtn { position: relative; }
 .sn-dot { position: absolute; top: 2px; right: 2px; width: 11px; height: 11px; border-radius: 50%; background: #b3261e; border: 2px solid #fffdf8; }
