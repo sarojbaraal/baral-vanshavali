@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TourLink } from "./SiteTour";
 import "./site.css";
 import { Logo } from "./SiteNav";
 
@@ -20,6 +21,7 @@ export default function SiteFooter() {
           <Link href="/app?tab=tree">वंशवृक्ष</Link>
           <Link href="/app?tab=fam">सदस्य</Link>
           <Link href="/#faq">प्रश्नोत्तर</Link>
+          <TourLink />
           <Link href="/contact">सम्पर्क</Link>
         </nav>
         <p className="sf-mail">
