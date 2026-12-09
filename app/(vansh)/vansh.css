@@ -314,6 +314,11 @@ body.pfs .appbar, body.pfs #tabs { display: none; }
   .chartwrap:fullscreen #chart, .chartwrap.isfs #chart { height: 100dvh; border-radius: 0; border: 0; }
   body:has(.dock) #det { bottom: calc(76px + env(safe-area-inset-bottom)); max-height: 66dvh; }
   .gmfab { display: none; }
+  /* the top bar is just the search on a phone: zoom is the dock's − / + (or pinch), so the % box and the framed card go */
+  .tools { padding: 0; margin-bottom: .4rem; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .tools .qw { flex: 1 1 auto; min-width: 0; }
+  .tools .zpill { display: none; }
+  #chart { height: calc(100dvh - 150px); }
 }
 /* the tree controls sit just above the site's bottom bar, centred; in full screen they take its place */
 @media (max-width: 900px) {
@@ -1307,7 +1312,6 @@ label.chk input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin-top: 
 .mm svg { display: block; }
 .mm rect.m { fill: #4f7fb3; } .mm rect.f { fill: #b3577e; } .mm rect.o { fill: #8a8f80; }
 .mm .mm-view { fill: rgba(214, 178, 94, .18); stroke: #b8892f; stroke-width: 6; vector-effect: non-scaling-stroke; stroke-width: 1.6px; }
-@media (max-width: 900px) { .mm { left: 8px; bottom: 8px; transform: scale(.9); transform-origin: left bottom; } }
 
 /* ---- member search palette ---- */
 dialog.sp { border: 0; padding: 0; background: transparent; width: min(640px, calc(100vw - 24px)); max-height: none; margin: 10vh auto 0; color: var(--ink); overflow: visible; }
@@ -1340,7 +1344,8 @@ dialog.sp::backdrop { background: rgba(20, 24, 14, .45); }
 .sp-av img, .sp-av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sp-av .fdot { position: absolute; right: 0; bottom: 0; }
 .sp-t { text-align: left; }
-@media (max-width: 900px) { .mm { right: 8px; bottom: 8px; transform: scale(.9); transform-origin: right bottom; } }
+/* phone: the mini-map sits top-right so it never covers the bottom controls or the person sheet that slides up over the chart */
+@media (max-width: 900px) { .mm { right: 8px; top: 8px; bottom: auto; transform: scale(.9); transform-origin: right top; } }
 
 /* zoom group: − 62 % + 100 % ⛶ as one connected pill */
 .zpill { display: inline-flex; align-items: stretch; border: 1px solid var(--line-2); border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--solid) 80%, transparent); }
