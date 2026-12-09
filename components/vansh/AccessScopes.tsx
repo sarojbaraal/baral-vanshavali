@@ -215,6 +215,61 @@ export function ScopesPanel({ users }: { users: VProfile[] }) {
   );
 }
 
+/** Super admin: the trees (views opened from a root person). Making a tree moves or copies nobody. */
+export function TreesPanel() {
+  const { db, g, perms, trees, reloadTrees, toast } = useVansh();
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const sx = useSx({});
+  const opts = useMemo(() => personOptions(g, perms), [g, perms]);
+  // the list is the super admin's; the server enforces it again
+  const create = async () => {
+    if (!name.trim() || !sx.value) return toast("⚠ रुखको नाम र मूल व्यक्ति दुवै छान्नुहोस्");
+    setBusy(true);
+    const { error } = await db.rpc("admin_create_tree", { p_name: name.trim(), p_root: sx.value });
+    setBusy(false);
+    if (error) return toast("⚠ " + error.message);
+    toast("✅ रुख बनाइयो");
+    setName("");
+    sx.setText("");
+    reloadTrees();
+  };
+  const rename = async (t: { id: string; name: string; root_person_id?: string | null }) => {
+    const n = prompt("रुखको नयाँ नाम", t.name);
+    if (!n || !n.trim() || n.trim() === t.name) return;
+    const { error } = await db.rpc("admin_update_tree", { p_id: t.id, p_name: n.trim(), p_root: t.root_person_id ?? null });
+    if (error) return toast("⚠ " + error.message);
+    reloadTrees();
+  };
+  const del = async (t: { id: string; name: string }) => {
+    if (!confirm(`"${t.name}" रुख हटाउने? कुनै व्यक्ति मेटिँदैन, रुखको नाम मात्र जान्छ।`)) return;
+    const { error } = await db.rpc("admin_delete_tree", { p_id: t.id });
+    if (error) return toast("⚠ " + error.message);
+    reloadTrees();
+  };
+  if (!perms.isAdm) return null;
+  return (
+    <>
+      <h4>रुखहरू ({np(trees.length)})</h4>
+      <div className="card">
+        <p className="mut"><small>रुख भनेको एक मूल व्यक्ति र तलका सन्तान/जीवनसाथीको दृश्य हो। रुख बनाउँदा कोही सारिँदैन वा नक्कल हुँदैन। सामान्य सदस्यले रुख छान्नु पर्दैन।</small></p>
+        {trees.map((t) => (
+          <div className="row scope-row" key={t.id}>
+            <span style={{ flex: 1 }}>🌳 <b>{t.name}</b>{t.is_home && <small className="mut"> · मुख्य</small>}<small className="mut"> · {t.root_person_id ? g.byId[t.root_person_id]?.name ?? "मूल व्यक्ति" : "मूल व्यक्ति तोकिएको छैन"}</small></span>
+            <button className="ghost" onClick={() => rename(t)}>नाम बदल्ने</button>
+            {!t.is_home && <button className="bad" onClick={() => del(t)}>हटाउने</button>}
+          </div>
+        ))}
+        <label>नयाँ रुखको नाम</label>
+        <input value={name} maxLength={80} placeholder="जस्तै: पौडेल" onChange={(e) => setName(e.target.value)} />
+        <label>मूल व्यक्ति</label>
+        <Sx st={sx} options={opts} />
+        <div className="row"><button disabled={busy || !name.trim() || !sx.value} onClick={create}>रुख बनाउने</button></div>
+      </div>
+    </>
+  );
+}
+
 interface Explain { family: { id: string; name: string }[]; near_count: number; near: { id: string; name: string }[]; branch_root: string | null; branch_count: number; branch: { id: string; name: string }[] }
 
 export function RulesPanel() {

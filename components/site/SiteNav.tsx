@@ -201,10 +201,11 @@ function AccountMenu({ acc }: { acc: AccountInfo }) {
             {acc.trees && acc.trees.length > 1 && (
               <label className="sn-rolesel">
                 <span>रुख</span>
-                <select aria-label="रुख छान्नुहोस्" value={acc.tree || ""} onChange={(e) => acc.onTree?.(e.target.value)}>
+                <select aria-label="रुख छान्नुहोस्" value={acc.tree || "all"} onChange={(e) => acc.onTree?.(e.target.value)}>
                   {acc.trees.map((t) => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
+                  <option value="all">सबै रुख</option>
                 </select>
               </label>
             )}

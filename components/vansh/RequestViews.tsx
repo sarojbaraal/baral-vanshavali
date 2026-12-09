@@ -10,7 +10,7 @@ import { Sx, personOptions, useSx } from "./ui";
 import { AcctDialog, AvatarsDialog } from "./AdminDialogs";
 import { AnchorDialog, HideDialog } from "./PersonDialogs";
 import ReviewPanel, { reviewCount } from "./ReviewPanel";
-import { RulesPanel, ScopesPanel } from "./AccessScopes";
+import { RulesPanel, ScopesPanel, TreesPanel } from "./AccessScopes";
 import { ActivityPanel } from "./ActivityPanel";
 import { AnchorRequestsPanel, PreviewAsPanel, ViewRequestsPanel } from "./ViewAccess";
 import { reviewIssues } from "@/lib/vansh/review";
@@ -487,7 +487,12 @@ export function AdminView() {
       </>
     );
   } else if (cur === "scope") {
-    body = <ScopesPanel users={users.filter((u) => !u.suspended_at)} />;
+    body = (
+      <>
+        <ScopesPanel users={users.filter((u) => !u.suspended_at)} />
+        <TreesPanel />
+      </>
+    );
   } else if (cur === "rules") {
     body = <RulesPanel />;
   } else if (cur === "hid") {
