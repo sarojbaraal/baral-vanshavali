@@ -198,14 +198,14 @@ function AccountMenu({ acc }: { acc: AccountInfo }) {
             ) : (
               <small>{(acc.act && ROLE_L[acc.act as keyof typeof ROLE_L]) || "पर्खाइमा"}</small>
             )}
-            {acc.trees && acc.trees.length > 0 && (
+            {acc.trees && acc.trees.length > 1 && (
               <label className="sn-rolesel">
                 <span>रुख</span>
-                <select aria-label="रुख छान्नुहोस्" disabled={acc.trees.length === 1} value={acc.tree || (acc.trees.length === 1 ? acc.trees[0].id : "all")} onChange={(e) => acc.onTree?.(e.target.value)}>
+                <select aria-label="रुख छान्नुहोस्" value={acc.tree || "all"} onChange={(e) => acc.onTree?.(e.target.value)}>
                   {acc.trees.map((t) => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
-                  {acc.trees.length > 1 && <option value="all">सबै रुख</option>}
+                  <option value="all">सबै रुख</option>
                 </select>
               </label>
             )}
