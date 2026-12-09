@@ -11,6 +11,9 @@ export const BASIS: Record<Basis, { l: string; t: string }> = {
   open: { l: "पुष्टि बाँकी", t: "जानकारीको पुष्टि बाँकी, फरक स्रोत अनुसार फरक-फरक जानकारी भेटिएको" },
 };
 
+/** Surnames the outside source lists under the same gotra (same list as the गोत्र note below). */
+export const GOTRA_SURNAMES = ["बराल", "नेपाल", "खनाल", "सुतार कार्की", "आपागाईं", "पण्डित", "बरालईली", "खत्री", "बर्देवा", "राटाटीगुली"];
+
 export const IDENTITY: { k: string; v: string; b: Basis; note?: string }[] = [
   { k: "गोत्र", v: "घृतकौशिक (कौशिक/विश्वामित्र परम्परा)", b: "web", note: "बराल, नेपाल, खनाल, सुतार कार्की आपागाईं, पण्डित, बरालईली, खत्री, बर्देवा र राटाटीगुली सबैको एउटै गोत्र भनिएको छ।" },
   { k: "वेद", v: "शुक्ल यजुर्वेद (वाजसनेयि) माध्यान्दिन", b: "tradition" },

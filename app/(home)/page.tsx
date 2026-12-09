@@ -6,7 +6,7 @@ import MemberDash from "@/components/site/MemberDash";
 import Faq from "@/components/site/Faq";
 import SiteTour from "@/components/site/SiteTour";
 import { tornPath } from "./torn";
-import { BASIS, IDENTITY } from "@/lib/vansh/intro";
+import { BASIS, GOTRA_SURNAMES, IDENTITY } from "@/lib/vansh/intro";
 
 const ROUTE = ["कन्नौज", "कुमाउँ", "जुम्ला (सिञ्जा)", "अछाम (बारला)", "कास्की · लमजुङ", "सिन्धुली · धनकुटा", "ताप्लेजुङ · तराई · प्रवास"];
 
@@ -160,6 +160,7 @@ export default function HomePage() {
                   <b>{x.k}:</b> {x.v} <span className={"basis b-" + x.b} title={BASIS[x.b].t}>{BASIS[x.b].l}</span>
                 </li>
               ))}
+              <li><b>साझा गोत्र भएका थर:</b> {GOTRA_SURNAMES.join(", ")} <span className="basis b-web" title={BASIS.web.t}>{BASIS.web.l}</span></li>
               <li><b>कुलदेवता:</b> मष्टदेवता, विन्ध्यवासिनी तथा परम्परागत कुलदेवता</li>
               <li><b>पुस्ता:</b> चौधौँ शताब्दीका अनुक्रम दुवेदेखि सुरु</li>
             </ul>
