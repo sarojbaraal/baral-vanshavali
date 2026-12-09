@@ -1,6 +1,7 @@
 "use client";
 // Login / signup / forgot password, new-password, identity (position) request and "waiting for approval" screens.
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useVansh } from "./VanshContext";
 import { pwnedCount, PWNED_MSG } from "@/lib/vansh/pwned";
 import { DateField, PasswordField } from "./ui";
@@ -36,6 +37,40 @@ function ContactFields({ v, set, hint }: { v: { bd: string; ph: string; loc: str
 }
 const NUDGE = "कम्तिमा जन्म मिति र फोन नम्बर राखिदिनुहोस् — एडमिनलाई तपाईंलाई वंशावलीमा सही व्यक्तिसँग जोड्न सजिलो हुन्छ। नराख्ने हो भने फेरि थिच्नुहोस्, यसबिना पनि पठाइनेछ।";
 
+/** The three things that happen after sign-up — shown before the form and again, with the user's email, once it is sent. */
+const STEPS: { h: string; t: string }[] = [
+  { h: "इमेल पुष्टि", t: "इमेलमा आएको लिंक थिच्नुहोस् (इन्बक्स र स्पाम दुवै हेर्नुहोस्)।" },
+  { h: "एडमिनको स्वीकृति", t: "बुबा-हजुरबुबाको नामले एडमिनले तपाईंलाई वंशवृक्षमा मिलाउँछन्। समय निश्चित छैन।" },
+  { h: "साइटमा पहुँच", t: "स्वीकृत भएपछि लगइन गर्नुहोस् — तपाईंको परिवार देखिन्छ।" },
+];
+function SignupSteps({ active = -1 }: { active?: number }) {
+  return (
+    <ol className="auth-steps" aria-label="दर्ता पछि के हुन्छ">
+      {STEPS.map((x, i) => (
+        <li key={x.h} className={i === active ? "now" : ""}>
+          <b>{x.h}</b>
+          <span>{x.t}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+function SignupDone({ kind, email, onLogin }: { kind: "invite" | "claim"; email: string; onLogin: () => void }) {
+  return (
+    <div className="auth-done" role="status" aria-live="polite" tabIndex={-1} ref={(el) => el?.focus()}>
+      <div className="auth-done-ic" aria-hidden="true">✓</div>
+      <h2>खाता बन्यो</h2>
+      <p className="auth-subtitle">
+        <b>{email}</b> मा पुष्टि-लिंक पठाइयो।
+      </p>
+      <SignupSteps active={0} />
+      {kind === "claim" && <p className="mut">इमेल पुष्टि गरेपछि एडमिनको स्वीकृति कुर्नुपर्छ — तबसम्म साइट खुल्दैन।</p>}
+      <p className="mut">इमेल आएन भने स्पाम हेर्नुहोस्, अनि सम्पर्क पृष्ठबाट हामीलाई लेख्नुहोस्।</p>
+      <button type="button" style={{ width: "100%", padding: "0.8rem" }} onClick={onLogin}>पुष्टि गरिसकेँ — लगइन गर्नुहोस्</button>
+    </div>
+  );
+}
+
 const siteUrl = () => `${location.origin}${location.pathname}`;
 
 function Say({ m }: { m: { t: string; ok?: boolean } | null }) {
@@ -52,7 +87,9 @@ export function AuthView() {
   const [viaOauth, setViaOauth] = useState(false);
   useEffect(() => {
     try { setViaOauth(localStorage.getItem("vv_oauth") === "1"); } catch {}
+    try { if (new URLSearchParams(location.search).get("mode") === "signup") setMode("signup"); } catch {}
   }, []);
+  const [done, setDone] = useState<null | "invite" | "claim">(null);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [fn, setFn] = useState("");
@@ -104,14 +141,11 @@ export function AuthView() {
             data: { full_name: name, claim_father: cf.trim() || null, claim_grand: cg.trim() || null, invite: token || null, birth_bs: ct.bd.trim() || null, phone: ct.ph.trim() || null, location: ct.loc.trim() || null },
           },
         });
-        say(
-          error
-            ? error.message
-            : token
-            ? "खाता बन्यो। इमेल खोलेर ईन्बक्स र स्पाम दुबै चेक गर्नुहोस्, अनि लगइन गर्नुहोस्।"
-            : "तपाईंको एकाउन्ट बनेको छ। इमेल पुष्टि गर्न ईन्बक्स र स्पाम चेक गर्नुहोस्। एडमिनले स्वीकृत गरेपछि तपाईंले साइटमा पहुँच पाउनुहुनेछ।",
-          !error
-        );
+        if (error) say(error.message);
+        else {
+          setMsg(null);
+          setDone(token ? "invite" : "claim");
+        }
       } else {
         const { error } = await db.auth.resetPasswordForEmail(e, { redirectTo: siteUrl() });
         say(error ? error.message : "यो इमेलको खातामा रिसेट लिंक पठाएको छ। इनबक्स र स्प्याम जाँच्नुहोस्।", !error);
@@ -202,8 +236,19 @@ export function AuthView() {
             </svg>{" "}
             हाम्रो वंशावली
           </div>
+          {done ? (
+            <SignupDone kind={done} email={email.trim()} onLogin={() => { setDone(null); switchMode("login"); }} />
+          ) : (
+          <>
+          {mode !== "forgot" && (
+            <div className="auth-tabs" role="tablist" aria-label="लगइन वा नयाँ खाता">
+              <button type="button" role="tab" aria-selected={mode === "login"} className={mode === "login" ? "on" : ""} onClick={() => switchMode("login")}>लगइन</button>
+              <button type="button" role="tab" aria-selected={mode === "signup"} className={mode === "signup" ? "on" : ""} onClick={() => switchMode("signup")}>नयाँ खाता</button>
+            </div>
+          )}
           <h2>{TITLE[mode]}</h2>
           <p className="auth-subtitle">{SUBTITLE[mode]}</p>
+          {mode === "signup" && <SignupSteps />}
           {token && inv.checked && (
             <p className="msg" style={{ color: inv.name ? "var(--success)" : undefined, textAlign: "center" }}>
               {inv.name ? (
@@ -302,25 +347,10 @@ export function AuthView() {
               </p>
             )}
           </div>
-          <details className="auth-faq">
-            <summary>साईट सम्बन्धि बारम्वार सोधिने प्रश्नहरु (FAQ):</summary>
-            <dl>
-              <dt>यो साइट के हो?</dt>
-              <dd>यो बराल र बराल सँग जोडिएका परिवारहरुको वंशावली हो। को कसको छोरा/छोरी, को कुन पुस्ता र कसको कुन नाता हो भन्ने जानकारी सहितको निजी परिवारिक रेकर्ड हो । यो सार्वजनिक वेबसाइट होइन।</dd>
-              <dt>यो क-कसले हेर्न सक्छ?</dt>
-              <dd>कुनै ब्यक्तिले खाता बनाएपछि एडमिनले स्वीकृत गरेमा मात्र उसले वेबसाईटमा पहुँच पाउँछ। सदस्यले आफ्नो रोल अनुसार ‍अन्य सदस्यहरुलाई हेर्न मिल्छ। ब्यक्तिको परिचय अनुसार एडमिनले रोल निर्धारण गर्छ।</dd>
-              <dt>इमेल र फोन कसले देख्छ?</dt>
-              <dd>इमेल र फोन नम्बर कसले देख्ने र नदेख्ने भनेर गोपनीयता सेटिङ बाट आफैले निर्धारण गर्न सकिन्छ।</dd>
-              <dt>पासवर्ड र लगइन?</dt>
-              <dd>पासवर्ड सिस्टमले ह्यास गरेर राख्ने हुदा यो कसैले पढ्न सक्दैन।</dd>
-              <dt>यहाँको जानकारी जो कसैले पनि बदल्न सक्छ?</dt>
-              <dd>सदस्यले गरेको सुझाव/परिवर्तन एडमिनले स्वीकृत गरेपछि मात्र वंशावलीमा लागू हुन्छ। डाटाबेसमै पहुँचमा RLS सुरक्षा लागू गरिएको छ, त्यसैले ब्राउजरबाट बाइपास गरेर पनि कसैको डेटा हेर्न मिल्दैन।</dd>
-            </dl>
-          </details>
-          {mode === "signup" && (
-            <p className="mut" style={{ textAlign: "center", marginTop: "1rem", fontSize: "0.82rem" }}>
-              खाता बनेपछि एडमिनले स्वीकृत गर्नेछन्।
-            </p>
+          <p className="mut" style={{ textAlign: "center", marginTop: "1rem", fontSize: "0.85rem" }}>
+            <Link className="lnk" href="/#faq">साइटबारे प्रश्नोत्तर (FAQ) हेर्नुहोस्</Link>
+          </p>
+          </>
           )}
         </div>
       </div>

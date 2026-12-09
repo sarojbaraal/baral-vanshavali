@@ -19,6 +19,7 @@ export default function SiteFooter() {
           <Link href="/history">इतिहास</Link>
           <Link href="/app?tab=tree">वंशवृक्ष</Link>
           <Link href="/app?tab=fam">सदस्य</Link>
+          <Link href="/#faq">प्रश्नोत्तर</Link>
           <Link href="/contact">सम्पर्क</Link>
         </nav>
         <p className="sf-mail">
