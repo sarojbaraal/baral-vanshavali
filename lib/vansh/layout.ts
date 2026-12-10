@@ -199,10 +199,13 @@ function place(n: TreeNode, x: number, y: number, cards: Card[], lines: Line[], 
  */
 export function marriedAway(g: Graph): Set<string> {
   const out = new Set<string>();
+  // only parents who are part of THIS chart count: in the Paudel tree a daughter's Baral husband has parents, but they are
+  // not on the chart, so she must hang under her own parents there (not float beside him on the top row)
+  const parentsHere = (p: VPerson) => !!((p.father_id && g.byId[p.father_id]) || (p.mother_id && g.byId[p.mother_id]));
   g.people.forEach((p) => {
-    if (p.gender !== "F" || !g.hasParents(p) || !p.spouse_id || p.more_spouse_ids?.length) return;
+    if (p.gender !== "F" || !parentsHere(p) || !p.spouse_id || p.more_spouse_ids?.length) return;
     const h = g.byId[p.spouse_id];
-    if (!h || h.gender === "F" || !g.hasParents(h) || surnameOf(h.name) !== "बराल") return;
+    if (!h || h.gender === "F" || !parentsHere(h) || surnameOf(h.name) !== "बराल") return;
     const fa = p.father_id ? g.byId[p.father_id] : undefined;
     if (fa && surnameOf(fa.name) === "बराल") return; // a Baral daughter stays in the Baral tree
     out.add(p.id);
