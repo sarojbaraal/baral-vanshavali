@@ -69,7 +69,7 @@ export default function ContactForm() {
       </label>
       <label>
         सन्देश
-        <textarea rows={6} value={f.body} onChange={set("body")} maxLength={4000} required />
+        <textarea rows={6} placeholder="के सोध्न वा सच्याउन चाहनुहुन्छ? आफ्नो नाम, बुबाको नाम र ठेगाना पनि लेख्नुहोस् — छिटो जोड्न सजिलो हुन्छ।" value={f.body} onChange={set("body")} maxLength={4000} required />
       </label>
       {/* honeypot: people never see or fill this */}
       <div className="cf-hp" aria-hidden="true">

@@ -8,9 +8,9 @@ import { DateField, PasswordField } from "./ui";
 import InvitePreview from "./InvitePreview";
 
 type Mode = "login" | "signup" | "forgot";
-const TITLE: Record<Mode, string> = { login: "स्वागतम् !", signup: "खाता बनाउनुहोस्", forgot: "पासवर्ड रिसेट" };
+const TITLE: Record<Mode, string> = { login: "स्वागतम्!", signup: "खाता बनाउनुहोस्", forgot: "पासवर्ड रिसेट" };
 const SUBTITLE: Record<Mode, string> = {
-  login: "आफ्नो वंशावली हेर्न लगईन गर्नुहोस्।",
+  login: "आफ्नो वंशावली हेर्न लगइन गर्नुहोस्।",
   signup: "आफ्नो परिवारको इतिहास सुरक्षित राख्नुहोस्",
   forgot: "पासवर्ड रिसेट गर्न आफ्नो ईमेल ठेगाना राख्नुहोस्, ईमेलमा रिसेट लिंक पठाईन्छ। ",
 };
