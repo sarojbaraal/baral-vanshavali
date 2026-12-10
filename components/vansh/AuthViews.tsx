@@ -425,24 +425,24 @@ export function PosView() {
   };
   return (
     <div className="card">
-      <h2>तपाईं को हुनुहुन्छ? आफुलाई चिनाउनुहोस्</h2>
-      <p className="mut">एडमिनले तपाईंलाई वंशावलीमा चिनेर तपाईंको स्थान र भूमिका तोक्नेछन्।</p>
+      <h2>तपाईं को हुनुहुन्छ? आफूलाई चिनाउनुहोस्</h2>
+      <p className="mut">यो अन्तिम फारम हो। पठाएपछि एडमिनले तपाईंलाई वंशावलीमा चिनेर तपाईंको स्थान र भूमिका तोक्नेछन्; तबसम्म साइट खुल्दैन।</p>
       <label>
         तपाईंको पूरा नाम
         <input value={n} onChange={(e) => setN(e.target.value)} />
       </label>
       <label>
         तपाईंको बुबाको नाम
-        <input value={f} onChange={(e) => setF(e.target.value)} />
+        <input value={f} onChange={(e) => setF(e.target.value)} placeholder="थाहा नभए ‘थाहा छैन’ लेख्नुहोस्" />
       </label>
       <label>
         तपाईंको हजुरबुबाको नाम
-        <input value={gr} onChange={(e) => setGr(e.target.value)} />
+        <input value={gr} onChange={(e) => setGr(e.target.value)} placeholder="थाहा नभए ‘थाहा छैन’ लेख्नुहोस्" />
       </label>
       <ContactFields v={ct} set={(k, x) => setCt((o) => ({ ...o, [k]: x }))} hint={nudged} />
       <Say m={msg} />
       <div className="row">
-        <button id="go" onClick={go}>पठाउनुहोस्</button>
+        <button id="go" onClick={go}>परिचय पठाउनुहोस्</button>
       </div>
     </div>
   );
@@ -459,10 +459,14 @@ export function PendingView() {
     );
   return (
     <div className="card">
-      <h2>स्वीकृतिको पर्खाइमा</h2>
-      <p>तपाईंको एकाउन्ट बनिसकेको छ। एडमिनले स्वीकृत गरेपछि तपाईंले साइटमा पहुँच पाउनुहुनेछ।</p>
+      <h2>एडमिनको स्वीकृति कुर्दै</h2>
+      <p>तपाईंको खाता बनिसकेको छ र परिचय पुगेको छ। एडमिनले वंशवृक्षमा मिलाएपछि साइट खुल्छ — समय निश्चित छैन।</p>
+      <SignupSteps active={1} />
       <p className="mut">
         तपाईंले दिएको: बुबा — {me?.claim_father || "—"} · हजुरबुबा — {me?.claim_grand || "—"}
+      </p>
+      <p className="mut">
+        तबसम्म <Link className="lnk" href="/history">इतिहास</Link> पढ्न सक्नुहुन्छ। धेरै ढिला भए वा दिएको नाम गलत भए <Link className="lnk" href="/contact">सम्पर्क पृष्ठबाट</Link> लेख्नुहोस्।
       </p>
     </div>
   );
