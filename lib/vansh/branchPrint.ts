@@ -429,7 +429,8 @@ export async function branchPrint(g: Graph, rootId: string, w: Who, paper: Paper
     rows, can: w.can, nm: w.nm, paper,
     title: `${w.can(rootId) ? w.nm(root) : "शाखा"} को शाखा`,
     sub: `${sub.levels} पुस्ता · ${sub.shown} जना · ${paper.toUpperCase()}`,
-    firstLvl: sub.from, stamp, chart: { people: sub.people, photos },
+    // the branch head's real generation number (admin anchors) when known, else his depth in this chart
+    firstLvl: (() => { const n = g.genOf(rootId); return n !== undefined && n >= 1 ? n - 1 : sub.from; })(), stamp, chart: { people: sub.people, photos },
   });
 }
 

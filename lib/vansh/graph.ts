@@ -12,8 +12,12 @@ export const ROLE_L: Record<Role, string> = {
 };
 export const ORDER: Role[] = ["admin", "moderator", "premium", "general"];
 
-export function createGraph(people: VPerson[], genAnchors: GenAnchor[] = []) {
-  const genMap = generationMap(people, genAnchors);
+/**
+ * `gen` is either the admin's anchors (the numbers are worked out inside `people`) or a ready generation map computed over
+ * EVERYONE — pass the map when `people` is only a view (one tree, one branch), so a person keeps the same number everywhere.
+ */
+export function createGraph(people: VPerson[], gen: GenAnchor[] | Record<string, number> = []) {
+  const genMap = Array.isArray(gen) ? generationMap(people, gen) : gen;
   const byId: Record<string, VPerson> = Object.fromEntries(people.map((p) => [p.id, p]));
 
   const hasParents = (p: VPerson) => !!(p.father_id || p.mother_id);
@@ -131,6 +135,7 @@ export function createGraph(people: VPerson[], genAnchors: GenAnchor[] = []) {
     branchOf,
     /** generation number set by the admin's anchors (undefined when no anchor reaches this person) */
     genOf: (id: string): number | undefined => genMap[id],
+    genMap,
     downSet,
     ancUp,
   };

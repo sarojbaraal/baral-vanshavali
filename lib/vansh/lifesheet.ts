@@ -92,8 +92,9 @@ ${s.mural ? `<div class="sheet"><div class="frame frame2"><i class="corner c1"><
 }
 
 /** Opens the sheet in a new window (call from a click handler so it is not blocked). */
-export function openLifeSheet(html: string): boolean {
-  const w = window.open("", "_blank");
+/** `pre` is a window opened at the click (before any waiting) so the pop-up blocker lets it through. */
+export function openLifeSheet(html: string, pre?: Window | null): boolean {
+  const w = pre ?? window.open("", "_blank");
   if (!w) return false;
   w.document.open();
   w.document.write(html);

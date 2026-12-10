@@ -10,6 +10,7 @@ import { lineageSvg } from "@/lib/vansh/lineage";
 import { descendantsSvg } from "@/lib/vansh/descendants";
 import { fanSvg } from "@/lib/vansh/fan";
 import { loadPhotos, pdfBlob, stamp as today10, svgBlob } from "@/lib/vansh/exporters";
+import { faceSrc } from "@/lib/vansh/face";
 import { getSiteAvatars, subscribeSiteAvatars, type SiteAvatars } from "@/lib/vansh/avatars";
 import { lifeSheetHtml, openLifeSheet } from "@/lib/vansh/lifesheet";
 import { muralSvg } from "@/lib/vansh/mural";
@@ -165,14 +166,22 @@ export default function ProfileView({ pid }: { pid?: string }) {
     await reload();
     toast("✅ जीवनी सुरक्षित भयो");
   };
-  const print = () => {
+  const print = async () => {
     // printed from the graph without hidden people: a hidden relative is not named anywhere on the sheet
     const pp = gPrint.byId[p.id];
     if (p.hidden || !pp) return toast("⚠ लुकाइएको सदस्यको पाना छापिँदैन");
-    const mural = muralSvg(gPrint, pp, { nm: perms.nm, avatars: site });
+    // opened now, filled once the photos are ready — otherwise the pop-up blocker stops it
+    const win = window.open("", "_blank");
+    if (win) win.document.write("<p style='font:16px sans-serif;padding:2rem'>पाना तयार हुँदैछ…</p>");
+    // every photo is fetched first and embedded in the page: a photo that fails to load (deleted file, slow network) falls back to
+    // the default avatar instead of printing the browser's broken-image icon
+    const first = muralSvg(gPrint, pp, { nm: perms.nm, avatars: site });
+    const shown = [pp, ...(first?.ids || []).map((i) => gPrint.byId[i]).filter(Boolean)];
+    const photos = await loadPhotos(shown, perms.can).catch(() => ({} as Record<string, string>));
+    const mural = muralSvg(gPrint, pp, { nm: perms.nm, avatars: site, photos });
     const html = lifeSheetHtml({
       name: perms.nm(pp),
-      photoUrl: pp.photo_url || (pp.gender === "F" ? site.F : site.M),
+      photoUrl: faceSrc(pp, { photos, avatars: site }) || "",
       initial: Array.from(pp.name.trim())[0] || "•",
       line: fatherLine(gPrint, pp, perms.nm),
       facts: profileFacts(gPrint, pp, { showEmail: true, nm: perms.nm }),
@@ -183,7 +192,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
       today,
       baral,
     });
-    if (!openLifeSheet(html)) toast("⚠ नयाँ विन्डो खुल्न दिइएन; ब्राउजरमा पप-अप अनुमति दिनुहोस्");
+    if (!openLifeSheet(html, win)) toast("⚠ नयाँ विन्डो खुल्न दिइएन; ब्राउजरमा पप-अप अनुमति दिनुहोस्");
   };
   // every chart download: the site's default avatar (or the person's photo) is embedded, so the file stands alone;
   // PDF / SVG only, previewed before saving, with the usage notice and signature on the poster-type charts

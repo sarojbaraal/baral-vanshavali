@@ -7,7 +7,7 @@ import { createClient } from "@/utils/supabase/client";
 import type { ChangeRequest, NewRequest, RequestAction, TabKey, TreeInfo, VPerson, VProfile, Role } from "@/lib/vansh/types";
 import { printable } from "@/lib/vansh/hidden";
 import { guardDb } from "@/lib/vansh/previewGuard";
-import type { GenAnchor } from "@/lib/vansh/generation";
+import { generationMap, type GenAnchor } from "@/lib/vansh/generation";
 import {
   computeAccess, createGraph, hasClaim, hasPos, makePerms, myPos, myRoles,
   type Access, type Graph, type Perms,
@@ -242,8 +242,10 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     const keep = createGraph(allPeople).downSet(root);
     return allPeople.filter((p) => keep.has(p.id));
   }, [allPeople, activeTree]);
-  const g = useMemo(() => createGraph(treePeople, genAnchors), [treePeople, genAnchors]);
-  const gPrint = useMemo(() => (treePeople.some((p) => p.hidden) ? createGraph(printable(treePeople), genAnchors) : g), [treePeople, g, genAnchors]);
+  // one generation number per person, worked out over everyone — a tree, a branch or a download is only a view of it
+  const genAll = useMemo(() => generationMap(allPeople, genAnchors), [allPeople, genAnchors]);
+  const g = useMemo(() => createGraph(treePeople, genAll), [treePeople, genAll]);
+  const gPrint = useMemo(() => (treePeople.some((p) => p.hidden) ? createGraph(printable(treePeople), genAll) : g), [treePeople, g, genAll]);
   const access = useMemo(() => computeAccess(g, me, act), [g, me, act]);
   const perms = useMemo(() => makePerms(act, access), [act, access]);
 

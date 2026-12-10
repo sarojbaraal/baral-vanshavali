@@ -35,14 +35,14 @@ export function DownloadDialog() {
     if (perms.act !== "premium") return gAll;
     const gr = me ? premiumGrand(gAll, me) : null;
     const set = gr ? gAll.downSet(gr.id) : new Set<string>();
-    return createGraph(gAll.people.filter((p) => set.has(p.id)));
+    return createGraph(gAll.people.filter((p) => set.has(p.id)), gAll.genMap);
   }, [gAll, me, perms.act]);
   // the wall chart: everyone below the member's own grandfather, with photos (children included)
   const wall = useMemo(() => {
     const gr = me ? premiumGrand(gAll, me) : null;
     if (!gr) return null;
     const set = gAll.downSet(gr.id);
-    const wg = createGraph(gAll.people.filter((p) => set.has(p.id) && !p.is_locked));
+    const wg = createGraph(gAll.people.filter((p) => set.has(p.id) && !p.is_locked), gAll.genMap);
     return { root: gr, g: wg };
   }, [gAll, me]);
   const [busy, setBusy] = useState("");
