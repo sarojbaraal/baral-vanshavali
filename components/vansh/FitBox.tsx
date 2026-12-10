@@ -37,14 +37,19 @@ export function FitBox({ svg, label, className = "" }: { svg: string; label: str
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     // real fullscreen where the browser allows it (not iOS Safari); the fixed overlay is the fallback
-    full.current?.requestFullscreen?.().catch(() => {});
+    // a wide chart is read landscape: where the browser lets a full-screen page lock the orientation (Android Chrome) turn the phone for them
+    const so = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    const wide = w / h > 1.25 && window.innerWidth < 900;
+    const goFull = full.current?.requestFullscreen?.();
+    if (goFull) goFull.then(() => (wide ? so.lock?.("landscape") : undefined)).catch(() => {});
     return () => {
+      try { so.unlock?.(); } catch {}
       window.removeEventListener("resize", measure);
       document.removeEventListener("keydown", key);
       document.removeEventListener("fullscreenchange", fs);
       document.body.style.overflow = prev;
     };
-  }, [open, close]);
+  }, [open, close, w, h]);
 
   // the picture that exactly fits the screen below the 52px top bar
   const fit = vp.w ? Math.min(vp.w / w, (vp.h - 52) / h) : 1;
@@ -53,6 +58,7 @@ export function FitBox({ svg, label, className = "" }: { svg: string; label: str
     <>
       <div
         className={`fitbox ${className}`}
+        style={{ aspectRatio: `${w} / ${h}` }}
         role="button"
         tabIndex={0}
         aria-label={`${label} — पूरा स्क्रिनमा हेर्न थिच्नुहोस्`}
@@ -60,12 +66,13 @@ export function FitBox({ svg, label, className = "" }: { svg: string; label: str
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), show())}
       >
         <div className="fitbox-svg" dangerouslySetInnerHTML={{ __html: svg }} />
-        <span className="fitbox-hint" aria-hidden="true">⛶ पूरा स्क्रिनमा हेर्न थिच्नुहोस्</span>
+        <span className="fitbox-hint" aria-hidden="true">⛶ ठूलो पारेर हेर्नुहोस्</span>
       </div>
       {open && (
         <div className="fs-view" ref={full} role="dialog" aria-modal="true" aria-label={label}>
           <div className="fs-bar">
             <b>{label}</b>
+            {vp.h > vp.w && w / h > 1.25 && <span className="fs-turn">↻ फोन तेर्सो पारेर हेर्नुहोस्</span>}
             <ZoomPill zoom={zoom} set={setZoom} min={1} max={4} />
             <button type="button" className="fs-x" onClick={close} aria-label="बन्द गर्नुहोस्">✕</button>
           </div>
