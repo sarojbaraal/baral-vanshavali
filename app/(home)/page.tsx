@@ -120,9 +120,6 @@ export default function HomePage() {
               <Link className="btn" href="/app?tab=tree">वंशावली हेर्नुहोस्</Link>
               <Link className="btn ghost" href="/history">हाम्रा पुस्ताहरु बुझ्नुहोस्</Link>
             </div>
-            <p className="ai-note">
-              तलको चित्रमा देखिएका व्यक्ति काल्पनिक हुन्, वास्तविक पुर्खा वा सदस्य होइनन्।
-            </p>
           </div>
           <figure className="hero-art">
             <Image

@@ -170,4 +170,4 @@ dialog.sdr::backdrop { background: rgba(20, 24, 14, .4); }
 .tour-skip { background: none; border: 0; padding: .3rem; cursor: pointer; color: var(--c-mut); font: inherit; font-size: .88rem; }
 .tour-next { background: var(--c-green); color: #fff; border: 0; border-radius: 8px; padding: .5rem 1rem; font: inherit; font-weight: 600; cursor: pointer; }
 .tour-go { font-size: .88rem; color: var(--c-green); }
-@media (max-width: 720px) { .tour { right: .5rem; left: .5rem; bottom: .5rem; width: auto; } }
+@media (max-width: 720px) { .tour { right: .5rem; left: .5rem; bottom: calc(5.6rem + env(safe-area-inset-bottom)); width: auto; } }

@@ -1,5 +1,5 @@
 "use client";
-// "प्रोफाईल": the signed-in person's own page — facts, biography (AI-written from recorded facts, editable),
+// "प्रोफाइल": the signed-in person's own page — facts, biography (AI-written from recorded facts, editable),
 // the lineage from the grandfather, the common family facts, and a printable life-sheet.
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -108,10 +108,10 @@ export default function ProfileView({ pid }: { pid?: string }) {
       <div className="prof">
         <section className="card prof-empty">
           <h2>आफ्नो स्थान छान्नुहोस्</h2>
-          <p>वंशवृक्षमा आफू को हुनुहुन्छ भनेर छानेपछि यहाँ तपाईंको प्रोफाईल, जीवनी र हजुरबुबादेखिको वंशवृक्ष बन्छ।</p>
+          <p>वंशवृक्षमा आफू को हुनुहुन्छ भनेर छानेपछि यहाँ तपाईंको प्रोफाइल, जीवनी र हजुरबुबादेखिको वंशवृक्ष बन्छ।</p>
           <button onClick={() => openDialog(<AnchorDialog />)}>आफ्नो स्थान छान्ने</button>
         </section>
-        <h3 className="prof-h">मेरा अनुरोध</h3>
+        <h3 className="prof-h">मैले पठाएका सुझाव</h3>
         <MineView />
       </div>
     );
@@ -434,7 +434,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
 
       {!other && (
         <>
-          <h3 className="prof-h">मेरा अनुरोध</h3>
+          <h3 className="prof-h">मैले पठाएका सुझाव</h3>
           <MineView />
         </>
       )}

@@ -56,15 +56,15 @@ const IN: Item[] = [
   { k: "lineage", l: "वंशवृक्ष", href: "/app?tab=tree", tab: "tree" },
   { k: "members", l: "सदस्य", href: "/app?tab=fam", tab: "fam" },
   { k: "history", l: "इतिहास", href: "/history" },
-  { k: "profile", l: "प्रोफाईल", href: "/app?tab=me", tab: "me" },
+  { k: "profile", l: "प्रोफाइल", href: "/app?tab=me", tab: "me" },
 ];
 const ADMIN: Item = { k: "admin", l: "एडमिन", href: "/app?tab=admin", tab: "admin" };
 
 const MENU: { a: AccountAction; l: string; icon: string; sep?: boolean }[] = [
-  { a: "profile", l: "प्रोफाईल", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" },
+  { a: "profile", l: "प्रोफाइल", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" },
   { a: "privacy", l: "गोपनीयता सेटिङ", icon: "M6 11V8a6 6 0 1 1 12 0v3M5 11h14v10H5z", sep: true },
   { a: "mail", l: "सन्देश", icon: "M4 5h16v14H4zM4 7l8 6 8-6" },
-  { a: "access", l: "पहुँच अनुरोध", icon: "M15 7a4 4 0 1 1-3.5 5.9L4 20v-3h3v-2h2v-2l2.6-2.1A4 4 0 0 1 15 7z" },
+  { a: "access", l: "विवरण हेर्ने अनुमति", icon: "M15 7a4 4 0 1 1-3.5 5.9L4 20v-3h3v-2h2v-2l2.6-2.1A4 4 0 0 1 15 7z" },
   { a: "branch", l: "मेरो शाखा", icon: "M12 21V11M12 11c-4 0-6-2-6-5M12 11c4 0 6-2 6-5M8 21h8" },
   { a: "report", l: "समस्या रिपोर्ट", icon: "M12 3l10 18H2zM12 10v5M12 18v.5" },
 ];
@@ -183,7 +183,7 @@ function AccountMenu({ acc }: { acc: AccountInfo }) {
         <svg className="sn-caret" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <span className="sn-sr">खाता मेनु{acc.badge ? ` — ${acc.badge} नयाँ पहुँच अनुरोध` : ""}{acc.mailBadge ? ` — ${acc.mailBadge} नयाँ सन्देश` : ""}</span>
+        <span className="sn-sr">खाता मेनु{acc.badge ? ` — ${acc.badge} नयाँ अनुमति अनुरोध` : ""}{acc.mailBadge ? ` — ${acc.mailBadge} नयाँ सन्देश` : ""}</span>
         {!!(acc.badge || acc.mailBadge) && <span className="sn-dot" aria-hidden="true" />}
       </button>
       {open && (
