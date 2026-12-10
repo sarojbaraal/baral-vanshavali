@@ -571,13 +571,13 @@ export function AdminView() {
           {ttl}
           {cnt > 0 && <span className="mut"> ({np(cnt)})</span>}
         </h2>
-        {adm && (
+        {adm && cur === "mem" && (
           <div className="row" style={{ margin: "0 0 1rem" }}>
             <button onClick={() => openDialog(<AcctDialog onDone={fetchAll} />)}>➕ खाता बनाउने</button>
             <button className="ghost" onClick={() => openDialog(<AvatarsDialog />)}>🏞️ डिफल्ट अवतार</button>
           </div>
         )}
-        {empty || (cur === "hist" && !hist.length) ? <div className="card">यहाँ अहिले केही छैन।</div> : body}
+        {empty || (cur === "hist" && !hist.length) ? <div className="card">यहाँ अहिले केही छैन — नयाँ आएपछि देखिन्छ, र बायाँको सूचीमा सङ्ख्या देखिन्छ।</div> : body}
       </div>
       <aside className="adm-side" aria-label="एडमिन सेक्सन">
         {GROUPS.map(([gl, gk]) => {

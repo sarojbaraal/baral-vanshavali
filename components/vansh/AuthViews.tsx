@@ -43,9 +43,9 @@ const STEPS: { h: string; t: string }[] = [
   { h: "एडमिनको स्वीकृति", t: "बुबा-हजुरबुबाको नामले एडमिनले तपाईंलाई वंशवृक्षमा मिलाउँछन्। समय निश्चित छैन।" },
   { h: "साइटमा पहुँच", t: "स्वीकृत भएपछि लगइन गर्नुहोस् — तपाईंको परिवार देखिन्छ।" },
 ];
-function SignupSteps({ active = -1 }: { active?: number }) {
+function SignupSteps({ active = -1, compact = false }: { active?: number; compact?: boolean }) {
   return (
-    <ol className="auth-steps" aria-label="दर्ता पछि के हुन्छ">
+    <ol className={"auth-steps" + (compact ? " compact" : "")} aria-label="दर्ता पछि के हुन्छ">
       {STEPS.map((x, i) => (
         <li key={x.h} className={i === active ? "now" : ""}>
           <b>{x.h}</b>
@@ -248,7 +248,7 @@ export function AuthView() {
           )}
           <h2>{TITLE[mode]}</h2>
           <p className="auth-subtitle">{SUBTITLE[mode]}</p>
-          {mode === "signup" && <SignupSteps />}
+          {mode === "signup" && <SignupSteps compact />}
           {token && inv.checked && (
             <p className="msg" style={{ color: inv.name ? "var(--success)" : undefined, textAlign: "center" }}>
               {inv.name ? (

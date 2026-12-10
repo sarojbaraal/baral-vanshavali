@@ -488,7 +488,7 @@ export default function TreeView() {
             🌳 पूरा रुख
           </button>
         </span>
-        <button className="ghost dsk" title="आफ्नो स्थान / नाता सन्दर्भ तोक्ने" onClick={() => openDialog(<AnchorDialog />)}>🧭 नाता सन्दर्भ</button>
+        <button className="ghost dsk" title="वंशवृक्षमा तपाईं को हुनुहुन्छ भनेर छान्नुहोस्" onClick={() => openDialog(<AnchorDialog />)}>🧭 म को हुँ?</button>
         <span className="dsk"><DownloadMenu /></span>
       </div>
       <nav className="dock" aria-label="वृक्ष नियन्त्रण" onPointerDown={(e) => e.stopPropagation()}>
@@ -503,7 +503,7 @@ export default function TreeView() {
             <button className="ghost" disabled={mode === "all" && !road} onClick={toggleMode}>
               {mode === "mine" ? "🌳 पूरा रुख खोल्ने" : "🌿 आफ्नो शाखा मात्र देखाउने"}
             </button>
-            <button className="ghost" onClick={() => openDialog(<AnchorDialog />)}>🧭 नाता सन्दर्भ</button>
+            <button className="ghost" onClick={() => openDialog(<AnchorDialog />)}>🧭 म को हुँ?</button>
             <div onClick={(e) => e.stopPropagation()}><DownloadMenu /></div>
           </div>
         )}

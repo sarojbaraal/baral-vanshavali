@@ -1,5 +1,5 @@
 "use client";
-// Phase 4 of privacy v2: ask the owner for hidden fields, and manage requests/grants ("🔑 पहुँच अनुरोध").
+// Phase 4 of privacy v2: ask the owner for hidden fields, and manage requests/grants ("🔑 विवरण हेर्ने अनुमति").
 import React, { useCallback, useEffect, useState } from "react";
 import { useVansh } from "./VanshContext";
 import { fieldLabel, grantLabel, REQUEST_STATUS } from "@/lib/vansh/privacy";
@@ -81,14 +81,14 @@ export function AccessDialog() {
   if (!d)
     return (
       <div className="dlw">
-        <h3>🔑 पहुँच अनुरोध</h3>
+        <h3>🔑 विवरण हेर्ने अनुमति</h3>
         <p className="mut">लोड हुँदैछ…</p>
       </div>
     );
   const none = <p className="mut">केही छैन।</p>;
   return (
     <div className="dlw fa">
-      <h3>🔑 पहुँच अनुरोध</h3>
+      <h3>🔑 विवरण हेर्ने अनुमति</h3>
       <div className="msg">{err}</div>
 
       <h4>मलाई आएका अनुरोध ({d.incoming.length})</h4>

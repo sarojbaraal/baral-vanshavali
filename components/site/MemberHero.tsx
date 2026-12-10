@@ -76,7 +76,7 @@ export default function MemberHero({ children }: { children: React.ReactNode }) 
           <HeroOccasions />
         </div>
         <div className="row">
-          <Link className="btn" href="/app?tab=me">मेरो प्रोफाईल</Link>
+          <Link className="btn" href="/app?tab=me">मेरो प्रोफाइल</Link>
           <Link className="btn ghost" href="/app?tab=tree">वृक्षमा मेरो स्थान</Link>
         </div>
       </div>

@@ -154,7 +154,7 @@ function Shell() {
       if (off || !data) return;
       const n = Array.isArray((data as { incoming?: unknown[] }).incoming) ? (data as { incoming: unknown[] }).incoming.length : 0;
       setReqN(n);
-      if (n > (seenN.current ?? 0)) toast(`🔑 ${n} नयाँ पहुँच अनुरोध — खाता मेनु → पहुँच अनुरोध`);
+      if (n > (seenN.current ?? 0)) toast(`🔑 ${n} नयाँ अनुमति अनुरोध — खाता मेनु → विवरण हेर्ने अनुमति`);
       seenN.current = n;
       const { data: mu } = await db.rpc("mail_unread");
       if (off) return;
@@ -283,7 +283,7 @@ function Shell() {
     <>
       <SiteNav
         active={
-          eff === "tree" ? "lineage" : eff === "fam" || eff === "mem" || eff === "pf" ? "members" : eff === "me" || eff === "mine" ? "profile"
+          !inApp ? "none" : eff === "tree" ? "lineage" : eff === "fam" || eff === "mem" || eff === "pf" ? "members" : eff === "me" || eff === "mine" ? "profile"
           : eff === "admin" ? "admin" : "none"
         }
         account={account}
@@ -319,7 +319,12 @@ function Shell() {
             ))}
           </svg>
           <span>वंशावली खुल्दैछ…</span>
-        </div> : <>{banner}{inApp && <Crumbs tab={eff} />}{body}</>}
+        </div> : <>{banner}{inApp && !previewAs && (reqN > 0 || mailN > 0) && (
+          <div className="card notice-bar" role="status">
+            {reqN > 0 && <button className="ghost" onClick={() => account?.onAction("access")}>🔑 {np(reqN)} नयाँ अनुमति अनुरोध — हेर्नुहोस्</button>}
+            {mailN > 0 && <button className="ghost" onClick={() => account?.onAction("mail")}>✉ {np(mailN)} नयाँ सन्देश — पढ्नुहोस्</button>}
+          </div>
+        )}{inApp && <Crumbs tab={eff} />}{body}</>}
       </main>
       {panelOpen && (
         <div style={pushed ? ({ ["--det-top" as string]: `${hdrH}px` } as React.CSSProperties) : undefined}>

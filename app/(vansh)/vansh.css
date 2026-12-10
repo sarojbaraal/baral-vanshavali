@@ -1468,3 +1468,11 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
 .auth-done:focus { outline: 0; }
 .auth-done .auth-steps { text-align: left; }
 .auth-done-ic { width: 3.4rem; height: 3.4rem; margin: 0 auto .6rem; border-radius: 50%; background: var(--success); color: #fff; display: grid; place-items: center; font-size: 1.8rem; }
+
+/* persistent notice for waiting permission requests / messages */
+.notice-bar { display: flex; flex-wrap: wrap; gap: .5rem; padding: .6rem .8rem; margin-bottom: .8rem; border-left: 4px solid var(--warn, #b7791f); }
+.notice-bar button { text-align: left; }
+.auth-steps.compact { grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .6rem 0 1rem; }
+.auth-steps.compact li { padding: .45rem .5rem .45rem 1.9rem; font-size: .8rem; }
+.auth-steps.compact li::before { left: .45rem; top: .5rem; width: 1.1rem; height: 1.1rem; font-size: .68rem; }
+.auth-steps.compact span { display: none; }
