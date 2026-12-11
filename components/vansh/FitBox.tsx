@@ -1,7 +1,7 @@
 "use client";
 // A chart drawn as one picture that always fits the screen-sized box it sits in (nothing to scroll); a tap or click opens it
 // full screen, where it can be zoomed (buttons or pinch) and moved. Esc, ✕ or the back gesture closes it.
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ZoomPill } from "./ChartMenu";
 
 const size = (svg: string): { w: number; h: number } => {
@@ -9,7 +9,23 @@ const size = (svg: string): { w: number; h: number } => {
   return { w: m ? +m[1] : 1000, h: m ? +m[2] : 700 };
 };
 
-export function FitBox({ svg, label, className = "" }: { svg: string; label: string; className?: string }) {
+const phoneQ = "(max-width: 700px)";
+const onPhone = (cb: () => void) => {
+  const m = window.matchMedia(phoneQ);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+
+/** `pan`: on a phone the chart is drawn at a readable size and moved sideways with a finger; elsewhere it fits the box. */
+export function FitBox({ svg, label, className = "", pan = false }: { svg: string; label: string; className?: string; pan?: boolean }) {
+  const phone = useSyncExternalStore(onPhone, () => window.matchMedia(phoneQ).matches, () => false);
+  const panning = pan && phone;
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // start in the middle: the grandparents (the chart's head) are centred
+    const el = scroller.current;
+    if (panning && el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+  }, [panning, svg]);
   const [open, setOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [vp, setVp] = useState({ w: 0, h: 0 });
@@ -56,6 +72,11 @@ export function FitBox({ svg, label, className = "" }: { svg: string; label: str
 
   return (
     <>
+      {panning ? (
+        <div className={`fitbox pan ${className}`} ref={scroller} role="img" aria-label={label}>
+          <div className="fitbox-pan-in" style={{ width: Math.round(Math.max(980, Math.min(1500, window.innerWidth * 3.4))) }} dangerouslySetInnerHTML={{ __html: svg }} />
+        </div>
+      ) : (
       <div
         className={`fitbox ${className}`}
         style={{ aspectRatio: `${w} / ${h}` }}
@@ -67,7 +88,9 @@ export function FitBox({ svg, label, className = "" }: { svg: string; label: str
       >
         <div className="fitbox-svg" dangerouslySetInnerHTML={{ __html: svg }} />
       </div>
-      <button type="button" className="fitbox-open" onClick={show}>⛶ ठूलो पारेर हेर्नुहोस् <small>(थिचेर जुम गर्न सकिन्छ)</small></button>
+      )}
+      {panning && <p className="pan-hint" aria-hidden="true">← औँलाले दायाँ-बायाँ सार्नुहोस् →</p>}
+      <button type="button" className="fitbox-open" onClick={show}>⛶ पूरै पर्दामा हेर्नुहोस् <small>(जुम गर्न मिल्छ)</small></button>
       {open && (
         <div className="fs-view" ref={full} role="dialog" aria-modal="true" aria-label={label}>
           <div className="fs-bar">
