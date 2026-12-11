@@ -68,3 +68,14 @@
 .hm .wc .proof2 button.est.on { background: #fff3d6; color: #8a5a00; box-shadow: inset 0 0 0 1.5px #d99a1a; }
 .hm .wc .proof2 button:not(.on) .vbadge { filter: grayscale(1); opacity: .55; }
 .hm .wc .proof2.off { opacity: .55; }
+
+/* स्पष्ट बटन-क्रम: पठाउने मुख्य, "थाहा छैन" हल्का, "पछाडि" सानो */
+.wc { border-width: 1.5px; background: linear-gradient(180deg, color-mix(in srgb, var(--w-gold) 9%, var(--w-bg)), var(--w-bg) 60%); }
+.wc h2::before { content: "✦ "; color: var(--w-gold); }
+.wc-act { align-items: center; }
+.wc-go { flex: 1 1 9rem; font-weight: 700; }
+.wc-skip { border-color: transparent; text-decoration: underline; text-underline-offset: 3px; color: var(--w-mut); }
+.wc-back { border-color: transparent; color: var(--w-mut); padding-inline: .6rem; }
+.wc-ask b { color: var(--w-acc); }
+@media (max-width: 520px) { .wc-go { flex-basis: 100%; } .wc-skip, .wc-back { flex: 1; } }
+.hm .wc .proof2.off::after { content: "मिति लेखेपछि छान्नुहोस्"; align-self: center; margin: 0 .6rem 0 .4rem; font-size: .72rem; color: var(--w-mut); }

@@ -253,7 +253,7 @@ export function DateField({ value, onChange, after }: { value: string; onChange:
             inputMode="numeric"
             autoComplete="off"
             maxLength={10}
-            placeholder={ad ? "YYYY-MM-DD (ई.सं.) वा सालमात्र" : "बर्ष-महिना-गते"}
+            placeholder={ad ? "YYYY-MM-DD (ई.सं.) वा सालमात्र" : "जस्तै २०४४-०५-२२"}
             aria-label={ad ? "मिति (ई.सं.)" : "मिति (वि.सं.)"}
             aria-invalid={bad ? true : undefined}
             value={text}

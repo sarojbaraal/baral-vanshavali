@@ -50,6 +50,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
   const other = !!pid && pid !== ownId;
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [kinOpen, setKinOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [zoom, setZoom] = useState(0.8);
   const [ctab, setCtab] = useState<"royal" | "desc" | "fan">("royal");
@@ -234,20 +235,58 @@ export default function ProfileView({ pid }: { pid?: string }) {
         <span className="prof-av" data-tip={p.id}><Avatar g={p.gender} photo={p.photo_url} /></span>
         <div className="prof-id">
           <h2>{p.is_living === false ? "स्व. " : ""}{p.name}</h2>
-          <p className="prof-kin">{kin.length > 1 ? kin.join(" → ") : "वंश-क्रम पूरा भइसकेको छैन"}</p>
+          {kin.length > 1 ? (
+            <p className="prof-kin" aria-label="वंश-क्रम">
+              {(kinOpen || kin.length <= 4 ? kin : kin.slice(-4)).map((n, i, a) => (
+                <React.Fragment key={i}>
+                  {i === 0 && !kinOpen && kin.length > 4 && (
+                    <button type="button" className="kin-more" onClick={() => setKinOpen(true)} title="पूरा वंश-क्रम हेर्नुहोस्">
+                      … {np(kin.length - 4)} पुस्ता माथि
+                    </button>
+                  )}
+                  <span className={"kin-n" + (i === a.length - 1 ? " me" : "")}>{n}</span>
+                </React.Fragment>
+              ))}
+              {kinOpen && kin.length > 4 && <button type="button" className="kin-more" onClick={() => setKinOpen(false)}>छोट्याउने</button>}
+            </p>
+          ) : (
+            <p className="prof-kin mut">वंश-क्रम पूरा भइसकेको छैन</p>
+          )}
           <p className="prof-chips">
-            <span>{gen > 0 ? `${np(gen)} औँ पुस्ता` : `${gnum(gen)} पुस्ता`}</span>
-            {age && p.is_living !== false && <span>उमेर {age}{p.birth_exact && <VerifiedBadge size={15} />}</span>}
-            {(() => { const c = completeness(p); return c ? <span title={`${np(c.done)} / ${np(c.total)} जानकारी भरिएको`}>प्रोफाइल {np(c.pct)}% पूरा</span> : null; })()}
-            <span>{p.is_living === false ? "दिवङ्गत" + (deceasedLine(p) ? ": " + deceasedLine(p) : "") : "जीवित"}{p.is_living === false && p.birth_exact && p.death_exact && deceasedLine(p) && <VerifiedBadge size={15} />}</span>
+            <span className="gen">{gen > 0 ? `${np(gen)} औँ पुस्ता` : `${gnum(gen)} पुस्ता`}</span>
+            {age && p.is_living !== false && (
+              <span title={age}>
+                उमेर {age.split(" ").slice(0, 2).join(" ")}
+                {p.birth_exact && <VerifiedBadge size={15} title="जन्म मिति प्रमाणित" />}
+              </span>
+            )}
+            {p.is_living === false && (
+              <span>दिवङ्गत{deceasedLine(p) ? ": " + deceasedLine(p) : ""}{p.birth_exact && p.death_exact && deceasedLine(p) && <VerifiedBadge size={15} title="मिति प्रमाणित" />}</span>
+            )}
+            {(() => {
+              const c = completeness(p);
+              if (!c) return null;
+              return c.pct === 100 ? (
+                <span className="done" title="सबै जानकारी भरिएको छ">✓ जानकारी पूरा</span>
+              ) : (
+                <span className="pct" title={`${np(c.done)} / ${np(c.total)} जानकारी भरिएको`}>
+                  <i style={{ width: `${c.pct}%` }} />
+                  <b>जानकारी {np(c.pct)}%</b>
+                </span>
+              );
+            })()}
           </p>
         </div>
         <div className="prof-act">
           {other && <button className="ghost" onClick={closeProfile}>← फर्कनुहोस्</button>}
-          {(!other || perms.canEdit(p.id)) && <button onClick={() => openDialog(<PersonForm action="update" p={p} />, true)}>✏ विवरण सच्याउने</button>}
-          {!other && <button className="ghost" onClick={print}>🖨 छाप्ने पाना</button>}
+          {(!other || perms.canEdit(p.id)) && <button className="prof-main" onClick={() => openDialog(<PersonForm action="update" p={p} />, true)}>✏ विवरण सच्याउने</button>}
           <button className="ghost" onClick={seeInTree}>🌳 वृक्षमा हेर्ने</button>
-          {!other && <button className="ghost" onClick={() => openDialog(<AnchorDialog />)}>🧭 आफ्नो स्थान</button>}
+          {!other && <button className="ghost" onClick={print}>🖨 छाप्ने पाना</button>}
+          {!other && (
+            <button className="ghost" onClick={() => openDialog(<AnchorDialog />)} title="वंशवृक्षमा तपाईं को हुनुहुन्छ भनेर छान्नुहोस्">
+              🧭 {me?.position_person_id ? "मेरो स्थान बदल्ने" : "म को हुँ?"}
+            </button>
+          )}
         </div>
       </section>
       {me && completeness(p)?.pct !== 100 && <Wildcard people={g.people} meId={ownId || null} uid={me.id} staff={perms.isStaff} focusId={p.id} />}
@@ -386,13 +425,18 @@ export default function ProfileView({ pid }: { pid?: string }) {
         <div id="ct-panel" role="tabpanel" aria-labelledby={`ct-${tab}`} className="ct-panel">
           {tab === "royal" && (
             <>
-              <p className="ct-sub">हजुरबुबादेखिको वंशवृक्ष</p>
+              <p className="ct-sub">हजुरबुबादेखिको वंशवृक्ष <span>— बुबा, काका-काकी, दाजुभाइ र सन्तान एकै चित्रमा</span></p>
               {royal && royal.ids.length > 1 ? (
                 <FitBox svg={royal.svg} label={`${p.name} — हजुरबुबादेखिको वंशवृक्ष`} />
               ) : (
                 <FitBox svg={chart?.svg || ""} label={`${p.name} — वंशवृक्ष`} />
               )}
-              <p className="mut">बुबा-आमाको नाम रेकर्डमा भए मात्र माथिल्ला पुस्ता देखिन्छन्। नपुगेको विवरण थप्न माथिको ✏ विवरण सच्याउने थिच्नुहोस्।</p>
+              <p className="ct-note">
+                बुबा-आमाको नाम रेकर्डमा भए मात्र माथिल्ला पुस्ता देखिन्छन्।{" "}
+                {(!other || perms.canEdit(p.id)) && (
+                  <button type="button" className="lnk" onClick={() => openDialog(<PersonForm action="update" p={p} />, true)}>+ नपुगेको विवरण थप्नुहोस्</button>
+                )}
+              </p>
             </>
           )}
           {tab === "desc" && desc && (
@@ -406,7 +450,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           )}
           {tab === "fan" && fan && (
             <>
-              <p className="ct-sub">५ पुस्तासम्मका पुर्खा</p>
+              <p className="ct-sub">५ पुस्तासम्मका पुर्खा <span>— बायाँ बुबाको पक्ष, दायाँ आमाको पक्ष</span></p>
               <div className="fan-wrap" dangerouslySetInnerHTML={{ __html: fan.svg }} />
               <p className="mut">बायाँ भाग बुबाको पक्ष, दायाँ भाग आमाको पक्ष। भित्रबाट बाहिर एक-एक पुस्ता माथि जान्छ।</p>
             </>
@@ -415,22 +459,23 @@ export default function ProfileView({ pid }: { pid?: string }) {
       </section>
 
       {baral ? (
-        <section className="card">
-          <div className="prof-bar">
-            <h3>साझा वंश-जानकारी</h3>
-            <Link href="/history">पूरा इतिहास पढ्नुहोस्</Link>
-          </div>
+        <details className="card shared">
+          <summary>
+            <span className="sh-t">साझा वंश-जानकारी</span>
+            <span className="sh-s">गोत्र {IDENTITY.find((x) => x.k === "गोत्र")?.v.split(" (")[0]} · {IDENTITY.find((x) => x.k === "वेद")?.v.split(" (")[0]}</span>
+          </summary>
           <dl className="facts">
             {IDENTITY.filter((x) => ["गोत्र", "वेद", "प्रवर", "थरको स्रोत"].includes(x.k)).map((x) => (
               <React.Fragment key={x.k}>
                 <dt>{x.k}</dt>
                 <dd>
-                  {x.v} <span className="ev" title={BASIS[x.b].t}>{BASIS[x.b].l}</span>
+                  {x.v.replace(/\s*\(परम्परागत\)\s*$/, "")} <span className={"ev b-" + x.b} title={BASIS[x.b].t}>{BASIS[x.b].l}</span>
                 </dd>
               </React.Fragment>
             ))}
           </dl>
-        </section>
+          <p className="sh-more"><Link href="/history">पूरा इतिहास पढ्नुहोस् →</Link></p>
+        </details>
       ) : (
         <section className="card">
           <div className="prof-bar">
