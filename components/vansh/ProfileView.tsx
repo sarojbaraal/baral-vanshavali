@@ -50,7 +50,6 @@ export default function ProfileView({ pid }: { pid?: string }) {
   const other = !!pid && pid !== ownId;
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [kinOpen, setKinOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [zoom, setZoom] = useState(0.8);
   const [ctab, setCtab] = useState<"royal" | "desc" | "fan">("royal");
@@ -235,23 +234,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
         <span className="prof-av" data-tip={p.id}><Avatar g={p.gender} photo={p.photo_url} /></span>
         <div className="prof-id">
           <h2>{p.is_living === false ? "स्व. " : ""}{p.name}</h2>
-          {kin.length > 1 ? (
-            <p className="prof-kin" aria-label="वंश-क्रम">
-              {(kinOpen || kin.length <= 4 ? kin : kin.slice(-4)).map((n, i, a) => (
-                <React.Fragment key={i}>
-                  {i === 0 && !kinOpen && kin.length > 4 && (
-                    <button type="button" className="kin-more" onClick={() => setKinOpen(true)} title="पूरा वंश-क्रम हेर्नुहोस्">
-                      … {np(kin.length - 4)} पुस्ता माथि
-                    </button>
-                  )}
-                  <span className={"kin-n" + (i === a.length - 1 ? " me" : "")}>{n}</span>
-                </React.Fragment>
-              ))}
-              {kinOpen && kin.length > 4 && <button type="button" className="kin-more" onClick={() => setKinOpen(false)}>छोट्याउने</button>}
-            </p>
-          ) : (
-            <p className="prof-kin mut">वंश-क्रम पूरा भइसकेको छैन</p>
-          )}
+          <p className="prof-kin">{kin.length > 1 ? kin.join(" → ") : "वंश-क्रम पूरा भइसकेको छैन"}</p>
           <p className="prof-chips">
             <span className="gen">{gen > 0 ? `${np(gen)} औँ पुस्ता` : `${gnum(gen)} पुस्ता`}</span>
             {age && p.is_living !== false && (
@@ -427,7 +410,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
             <>
               <p className="ct-sub">हजुरबुबादेखिको वंशवृक्ष <span>— बुबा, काका-काकी, दाजुभाइ र सन्तान एकै चित्रमा</span></p>
               {royal && royal.ids.length > 1 ? (
-                <FitBox svg={royal.svg} label={`${p.name} — हजुरबुबादेखिको वंशवृक्ष`} />
+                <FitBox pan svg={royal.svg} label={`${p.name} — हजुरबुबादेखिको वंशवृक्ष`} />
               ) : (
                 <FitBox svg={chart?.svg || ""} label={`${p.name} — वंशवृक्ष`} />
               )}
@@ -459,11 +442,11 @@ export default function ProfileView({ pid }: { pid?: string }) {
       </section>
 
       {baral ? (
-        <details className="card shared">
-          <summary>
-            <span className="sh-t">साझा वंश-जानकारी</span>
-            <span className="sh-s">गोत्र {IDENTITY.find((x) => x.k === "गोत्र")?.v.split(" (")[0]} · {IDENTITY.find((x) => x.k === "वेद")?.v.split(" (")[0]}</span>
-          </summary>
+        <section className="card">
+          <div className="prof-bar">
+            <h3>साझा वंश-जानकारी</h3>
+            <Link href="/history">पूरा इतिहास पढ्नुहोस्</Link>
+          </div>
           <dl className="facts">
             {IDENTITY.filter((x) => ["गोत्र", "वेद", "प्रवर", "थरको स्रोत"].includes(x.k)).map((x) => (
               <React.Fragment key={x.k}>
@@ -474,8 +457,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
               </React.Fragment>
             ))}
           </dl>
-          <p className="sh-more"><Link href="/history">पूरा इतिहास पढ्नुहोस् →</Link></p>
-        </details>
+        </section>
       ) : (
         <section className="card">
           <div className="prof-bar">
