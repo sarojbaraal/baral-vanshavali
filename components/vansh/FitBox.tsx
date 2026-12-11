@@ -66,8 +66,8 @@ export function FitBox({ svg, label, className = "" }: { svg: string; label: str
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), show())}
       >
         <div className="fitbox-svg" dangerouslySetInnerHTML={{ __html: svg }} />
-        <span className="fitbox-hint" aria-hidden="true">⛶ ठूलो पारेर हेर्नुहोस्</span>
       </div>
+      <button type="button" className="fitbox-open" onClick={show}>⛶ ठूलो पारेर हेर्नुहोस् <small>(थिचेर जुम गर्न सकिन्छ)</small></button>
       {open && (
         <div className="fs-view" ref={full} role="dialog" aria-modal="true" aria-label={label}>
           <div className="fs-bar">

@@ -131,7 +131,7 @@ export default function Wildcard({ people, meId, uid, staff = false, focusId }: 
   return (
     <section className={`wc${idOpen ? " id-on" : ""}`} aria-labelledby="wc-h">
       <div className="wc-top">
-        <h2 id="wc-h">वाइल्ड कार्ड <small>{focusId ? "यो व्यक्ति र परिवारको खाली जानकारी" : "थाहा भएको एउटा कुरा थप्नुहोस्"}</small></h2>
+        <h2 id="wc-h">आजको एउटा प्रश्न <small>{focusId ? "यो व्यक्ति र परिवारको खाली जानकारी" : "थाहा भएको एउटा कुरा थप्नुहोस्"}</small></h2>
         <span className="wc-pct">{stat.label} <b>{np(pct)}%</b> पूरा</span>
       </div>
       <div className="wc-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="पूर्णता"><i style={{ width: `${pct}%` }} /></div>
@@ -152,11 +152,11 @@ export default function Wildcard({ people, meId, uid, staff = false, focusId }: 
               <input value={val} maxLength={120} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} aria-label={WLABEL[cur.field]} />
             )}
             <div className="wc-act">
-              <button type="button" className="wc-back" disabled={!trail.length || busy || !!leave} onClick={back}>← पछाडि</button>
               <button type="button" className="wc-go" disabled={busy || !!leave || !na(val).trim()} onClick={send}>{busy ? "पठाउँदै…" : "पठाउने"}</button>
               <button type="button" className="wc-skip" disabled={busy || !!leave} onClick={() => advance("skip", { key, kind: "skip", val: "", exact: false })}>थाहा छैन — अर्को</button>
+              <button type="button" className="wc-back" disabled={!trail.length || busy || !!leave} onClick={back}>← पछाडि</button>
             </div>
-            <small className="wc-n">अझै {np(queue.length)} प्रश्न बाँकी · {staff ? "तपाईंले दिएको जानकारी तुरुन्तै जोडिन्छ।" : "सामान्यतया एडमिनले हेरेपछि जोडिन्छ।"}</small>
+            <small className="wc-n">{queue.length <= 20 ? `अझै ${np(queue.length)} प्रश्न बाँकी · ` : "थाहा भएको एउटा मात्र भए पनि पुग्छ · "}{staff ? "तपाईंले दिएको जानकारी तुरुन्तै जोडिन्छ।" : "सामान्यतया एडमिनले हेरेपछि जोडिन्छ।"}</small>
           </div>
           {idOpen && (
             <aside className="wc-id" aria-label="व्यक्तिको परिचय">

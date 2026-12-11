@@ -17,7 +17,7 @@ export function ChartMenu({ busy, onPick, label = "डाउनलोड" }: { b
   };
   return (
     <details className="cmenu" ref={ref}>
-      <summary aria-label={label} title={label} aria-busy={!!busy}>{busy ? "…" : "⬇"}</summary>
+      <summary aria-label={label} title={label} aria-busy={!!busy}>{busy ? "…" : <>⬇<span className="cmenu-l">{label}</span></>}</summary>
       <div className="cmenu-pop" role="menu">
         <button type="button" role="menuitem" disabled={!!busy} onClick={() => pick("pdf")}>PDF</button>
         <button type="button" role="menuitem" disabled={!!busy} onClick={() => pick("svg")}>SVG</button>
