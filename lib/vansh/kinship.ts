@@ -377,8 +377,9 @@ export function withAnchor(
   const ca = me.custom_anchor;
   const target = ca?.target_id ? byId[ca.target_id] : undefined;
   const rel = ca?.relation_type as AnchorRelation | undefined;
-  if (target && rel && ANCHOR_RELATIONS.includes(rel)) return virtual(people, target, rel);
+  // a real place in the tree beats a "म X को Y हुँ" stand-in: the stand-in has no birth date, so every elder/younger word would be a guess
   if (me.position_person_id && byId[me.position_person_id]) return { people, anchorId: me.position_person_id };
+  if (target && rel && ANCHOR_RELATIONS.includes(rel)) return virtual(people, target, rel);
   const par = me.position_parent_id ? byId[me.position_parent_id] : undefined;
   if (par) return virtual(people, par, "child");
   return { people, anchorId: null };
