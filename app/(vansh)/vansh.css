@@ -1523,3 +1523,27 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
 .kin-w { position: relative; display: flex; }
 .kin-w > .kin { flex: 1; }
 .kin-x { position: absolute; top: .25rem; right: .25rem; width: 1.5rem; height: 1.5rem; padding: 0; border-radius: 50%; line-height: 1; font-size: 1rem; background: rgba(255,255,255,.85); color: #6b2b12; border: 1px solid rgba(0,0,0,.15); cursor: pointer; }
+
+/* members list: the right side carries the relation and number of children */
+.mlc-m { min-width: 0; flex: 1; }
+.mlc-r { display: grid; justify-items: end; gap: .15rem; margin-left: auto; text-align: right; flex: none; max-width: 42%; }
+.mlc-rel { font-size: .82rem; font-weight: 700; color: var(--cy, #313d24); background: var(--cy-glow, rgba(49,61,36,.1)); padding: .1rem .55rem; border-radius: 99px; }
+.mlc-kids { font-size: .78rem; color: var(--mut, #6b6a5c); }
+
+/* filter menus on phones: a sheet above the bottom bar, never hidden behind it */
+@media (max-width: 720px) {
+  .dd-menu { position: fixed; left: .6rem; right: .6rem; top: auto; bottom: calc(5.4rem + env(safe-area-inset-bottom)); max-height: min(60vh, 26rem); overflow-y: auto; z-index: 400; box-shadow: 0 -8px 40px rgba(0,0,0,.28); }
+  .dd-menu button { min-height: 46px; font-size: 1rem; }
+  .mbar-f { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr)); }
+  .mbar-f .dd { display: contents; }
+  .mbar-f .dd-btn { width: 100%; justify-content: space-between; }
+  .mbar-x { grid-column: 1 / -1; }
+}
+
+/* hero buttons: two lines at most */
+@media (max-width: 860px) {
+  .prof-act { grid-template-columns: 1fr 1fr; }
+  .prof-act button.prof-main { order: -1; grid-column: auto; }
+  .prof-act.odd button.prof-main { grid-column: 1 / -1; }
+  .prof-act button { white-space: normal; line-height: 1.25; }
+}

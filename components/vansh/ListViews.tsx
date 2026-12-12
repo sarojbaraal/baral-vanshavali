@@ -267,12 +267,19 @@ export function MemView() {
           list.map((p) => (
             <div key={p.id} className={`mlc ${p.is_living ? "" : "dead"}`} data-id={p.id} onClick={() => pick(p.id)}>
               <div className={`mav2 sm g${p.gender || "O"}`} data-tip={p.id}><Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /></div>
-              <div>
+              <div className="mlc-m">
                 <b>{dispName(p)}</b>
                 <br />
                 <span className="mut">
                   {(p.gender === "M" ? "पुरुष" : p.gender === "F" ? "महिला" : "") + " · " + (np(yr(p.birth_bs)) || "?")}
                 </span>
+              </div>
+              <div className="mlc-r">
+                {R[p.id] && <span className="mlc-rel">{R[p.id]}</span>}
+                {(() => {
+                  const k = g.kidsOf(p).length;
+                  return k ? <span className="mlc-kids" title="छोराछोरी">👶 {np(k)}</span> : null;
+                })()}
               </div>
             </div>
           ))

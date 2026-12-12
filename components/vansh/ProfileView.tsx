@@ -267,7 +267,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
             })()}
           </p>
         </div>
-        <div className="prof-act">
+        <div className={"prof-act" + (((other ? 1 : 0) + ((!other || perms.canEdit(p.id)) ? 1 : 0) + 1 + (!other ? 2 : 0)) % 2 ? " odd" : "")}>
           {other && <button className="ghost" onClick={closeProfile}>← फर्कनुहोस्</button>}
           {(!other || perms.canEdit(p.id)) && <button className="prof-main" onClick={() => openDialog(<PersonForm action="update" p={p} />, true)}>✏ विवरण सच्याउने</button>}
           <button className="ghost" onClick={seeInTree}>🌳 वृक्षमा हेर्ने</button>
