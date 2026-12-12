@@ -1547,3 +1547,21 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
   .prof-act.odd button.prof-main { grid-column: 1 / -1; }
   .prof-act button { white-space: normal; line-height: 1.25; }
 }
+
+/* tathyank dashboard */
+.ovsum { margin-bottom: 1rem; }
+.ovsent { margin: 0 0 .8rem; font-size: 1.05rem; line-height: 1.7; }
+.ovtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .6rem; margin-bottom: .6rem; }
+.ovt { display: grid; gap: .15rem; text-align: left; padding: .6rem .8rem; border-radius: 14px; border: 1px solid var(--line-2); background: var(--surface, transparent); color: inherit; cursor: pointer; }
+.ovt:disabled { cursor: default; }
+.ovt b { font: 400 1.7rem var(--f-disp); line-height: 1.1; }
+.ovt span { font-size: .8rem; color: var(--mut); }
+.ovtabs { display: flex; gap: .4rem; overflow-x: auto; margin-bottom: 1rem; padding-bottom: .2rem; scrollbar-width: none; }
+.ovtabs button { flex: none; min-height: 40px; padding: .3rem 1rem; border-radius: 99px; background: transparent; border: 1px solid var(--line-2); color: var(--ink-2); font-weight: 600; }
+.ovtabs button.on { background: var(--cy); border-color: var(--cy); color: var(--cy-ink, #fff); }
+.ovtop { margin: 0 0 .6rem; padding-left: 1.3rem; display: grid; gap: .3rem; }
+.ovh { display: grid; grid-template-columns: minmax(7.5rem, 34%) 1fr auto; gap: .2rem .6rem; align-items: center; width: 100%; padding: .5rem .2rem; background: none; border: 0; border-bottom: 1px solid var(--line); color: inherit; text-align: left; cursor: pointer; font-size: .92rem; }
+.ovh:disabled { cursor: default; }
+.ovh small { grid-column: 2 / -1; color: var(--mut); font-size: .78rem; }
+.ovhb { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.ovhb i { display: block; height: 100%; background: var(--cy); }
