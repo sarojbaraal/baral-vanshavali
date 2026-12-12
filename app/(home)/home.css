@@ -361,3 +361,10 @@ body { margin: 0; background: #f5f0e6; }
 .gloss dl { margin: 0 0 .8rem; display: grid; gap: .6rem; }
 .gloss dt { font-weight: 700; color: var(--c-green); }
 .gloss dd { margin: 0; color: var(--c-mut); line-height: 1.6; }
+
+/* Long Nepali paragraphs: justified from 520px up (phones stay ragged-right). Space-only justification so the shirorekha
+   is never stretched; no hyphenation; strict line breaking; last line stays left. */
+@media (min-width: 520px) {
+  .hist p, .hm p.lede, .hm section > p { text-align: justify; text-justify: inter-word; text-align-last: left; hyphens: manual; line-break: strict; word-break: normal; overflow-wrap: break-word; }
+  .hist p.mut, .hist .ev, .hm .hero p { text-align: left; }
+}
