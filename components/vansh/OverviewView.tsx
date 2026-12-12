@@ -236,7 +236,7 @@ function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
       </div>
       <div className="ovgrid">
         <NepalMap title={mode === "now" ? "जीवित सदस्य कहाँ बस्छन्" : "सदस्यको जन्मस्थान"} spots={st.at} onPick={onPick}
-          note="नेपालको रेखाचित्र (सीमा र ठाउँ अनुमानित)। थिच्दा सदस्य खुल्छन्।" />
+          note="नेपालको सीमा Natural Earth बाट; ठाउँका बिन्दु अनुमानित (सहर/जिल्लाको बीच)। थिच्दा सदस्य खुल्छन्।" />
         <div className="card ovc">
           <h3>ठाउँको सूची</h3>
           {st.at.slice(0, 10).map((s, i) => (
