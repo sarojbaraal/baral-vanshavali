@@ -9,6 +9,11 @@ import type { VPerson } from "@/lib/vansh/types";
 import { useVansh } from "./VanshContext";
 import StatDrawer, { type DrawerRow } from "@/components/site/StatDrawer";
 import { PersonForm } from "./PersonDialogs";
+import { byGeneration, dataHealth, decadeSeries, generationGap, householdSizes, summary } from "@/lib/vansh/stats";
+
+type TabKey = "sum" | "gen" | "time" | "fam" | "data";
+const TABS_: [TabKey, string][] = [["sum", "सारांश"], ["gen", "पुस्ता"], ["time", "समय"], ["fam", "परिवार"], ["data", "डेटा"]];
+const dec = (d: number) => `${np(d)}–${np(d + 9)}`;
 
 const PAL = ["#3B82F6", "#EC4899", "#F59E0B", "#14B8A6", "#8B5CF6", "#EF4444", "#6B7280"];
 type Data = [string, string[]][];
@@ -138,9 +143,118 @@ function Bars({ title, data, note, onPick }: { title: string; data: Data; note?:
   );
 }
 
+type Pick = (t: string, l: string, ids: string[], total: number) => void;
+
+/** one plain sentence first, then the four numbers people look for */
+function SummaryBand({ g, pool, onPick, openProfile }: { g: Graph; pool: VPerson[]; onPick: Pick; openProfile: (id: string) => void }) {
+  const s = useMemo(() => summary(g, pool), [g, pool]);
+  const all = pool.map((p) => p.id);
+  const tile = (n: string, l: string, onClick?: () => void) => (
+    <button type="button" className="ovt" onClick={onClick} disabled={!onClick}><b>{n}</b><span>{l}</span></button>
+  );
+  return (
+    <section className="ovsum card" aria-label="सारांश">
+      <p className="ovsent">
+        यहाँ तपाईंले हेर्न पाउने <b>{np(s.total)}</b> जनामा <b>{np(s.living)}</b> जीवित छन्, <b>{np(s.generations)}</b> पुस्तामा फैलिएका।
+        {s.oldestBirth && <> सबैभन्दा पुरानो जन्म वि.सं. <b>{np(s.oldestBirth.year)}</b>{s.newestBirth && s.newestBirth.id !== s.oldestBirth.id ? <>, सबैभन्दा नयाँ <b>{np(s.newestBirth.year)}</b></> : null}।</>}
+      </p>
+      <div className="ovtiles">
+        {tile(np(s.total), "सदस्य", () => onPick("सबै सदस्य", "सबै", all, s.total))}
+        {tile(np(s.generations), "पुस्ता")}
+        {tile(np(s.couples), "दम्पत्ति")}
+        {tile(s.avgKids === null ? "—" : np(s.avgKids.toFixed(1)), "औसत सन्तान (सन्तान भएकामा)")}
+      </div>
+      <p className="mut">जन्म वर्ष भएका {np(s.withBirth)} जनाबाट मात्र वर्ष सम्बन्धी हिसाब निकालिएको हो।{s.oldestBirth && <> <button type="button" className="lnk" onClick={() => openProfile(s.oldestBirth!.id)}>सबैभन्दा पुरानो व्यक्ति हेर्ने</button></>}</p>
+    </section>
+  );
+}
+
+function GenTab({ g, pool, onPick }: { g: Graph; pool: VPerson[]; onPick: Pick }) {
+  const rows = useMemo(() => byGeneration(g, pool), [g, pool]);
+  const gap = useMemo(() => generationGap(g, pool), [g, pool]);
+  return (
+    <div className="ovgrid">
+      <Bars title="पुस्ता अनुसार सदस्य" data={rows.map((r) => [r.gen >= 1 ? `${np(r.gen)} औँ पुस्ता` : `पूर्व ${np(1 - r.gen)}`, r.ids] as [string, string[]])} onPick={onPick} />
+      <div className="card ovc">
+        <h3>पुस्ताको औसत जन्म वर्ष</h3>
+        {rows.map((r) => (
+          <div className="ovb" key={r.gen}>
+            <span>{r.gen >= 1 ? `${np(r.gen)} औँ` : `पूर्व ${np(1 - r.gen)}`}</span>
+            <div>{r.avgBirth && <i style={{ width: "100%", background: "var(--cy, #313d24)", opacity: 0.25 }} />}</div>
+            <b>{r.avgBirth ? np(r.avgBirth) : "—"}</b>
+          </div>
+        ))}
+        <p className="mut">{gap ? <>बुबादेखि सन्तानसम्मको औसत अन्तर <b>{np(gap.years)}</b> वर्ष ({np(gap.pairs)} जोडीबाट)।</> : "बुबा र सन्तान दुवैको जन्म वर्ष भएका जोडी पुगेनन्।"} पुस्ता-संख्या एडमिनले तोकेको आधारबाट निस्कन्छ।</p>
+      </div>
+    </div>
+  );
+}
+
+function TimeTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
+  const rows = useMemo(() => decadeSeries(pool), [pool]);
+  if (!rows.length) return <div className="card">वर्ष भएका सदस्य छैनन्।</div>;
+  return (
+    <div className="ovgrid">
+      <Bars title="दशकअनुसार जन्म (वि.सं.)" data={rows.filter((r) => r.births.length).map((r) => [dec(r.decade), r.births] as [string, string[]])} onPick={onPick} note="जन्म वर्ष भएकाको मात्र।" />
+      <Bars title="दशकअनुसार मृत्यु (वि.सं.)" data={rows.filter((r) => r.deaths.length).map((r) => [dec(r.decade), r.deaths] as [string, string[]])} onPick={onPick} note="मृत्यु वर्ष भएकाको मात्र।" />
+    </div>
+  );
+}
+
+function FamTab({ g, pool, onPick, openProfile }: { g: Graph; pool: VPerson[]; onPick: Pick; openProfile: (id: string) => void }) {
+  const h = useMemo(() => householdSizes(g, pool), [g, pool]);
+  const male = pool.filter((p) => p.gender === "M");
+  const female = pool.filter((p) => p.gender === "F");
+  return (
+    <div className="ovgrid">
+      <Bars title="सन्तान सङ्ख्या (बुबा/आमा भएकाहरू)" data={h.sizes} onPick={onPick} note="विवाहित वा सन्तान भएकाहरूको मात्र गणना।" />
+      <div className="card ovc">
+        <h3>सबैभन्दा ठूला परिवार</h3>
+        {h.largest.length ? (
+          <ol className="ovtop">
+            {h.largest.map((x) => (
+              <li key={x.id}><button type="button" className="lnk" onClick={() => openProfile(x.id)}>{g.byId[x.id]?.name}</button> <b>{np(x.n)}</b> सन्तान</li>
+            ))}
+          </ol>
+        ) : <p className="mut">सन्तान जोडिएका सदस्य छैनन्।</p>}
+        <p className="mut">पुरुष <b>{np(male.length)}</b> · महिला <b>{np(female.length)}</b>{male.length && female.length ? <> (प्रति १०० पुरुषमा {np(Math.round((female.length / male.length) * 100))} महिला)</> : null}</p>
+      </div>
+    </div>
+  );
+}
+
+function DataTab({ pool, onMissing }: { pool: VPerson[]; onMissing: (h: { label: string; total: number }, ids: string[]) => void }) {
+  const rows = useMemo(() => dataHealth(pool), [pool]);
+  return (
+    <div className="card ovc">
+      <h3>कुन जानकारी कति भरिएको छ</h3>
+      <p className="mut">यहाँ केही पनि “पूरा” भनिएको छैन — बाँकी रहेका सदस्य थिचेर हेर्न र भर्न सकिन्छ।</p>
+      {rows.map((r) => {
+        const done = r.total - r.missing.length;
+        const pct = r.total ? Math.round((done / r.total) * 100) : 0;
+        return (
+          <button type="button" className="ovh" key={r.label} onClick={() => r.missing.length && onMissing(r, r.missing)} disabled={!r.missing.length}>
+            <span>{r.label}</span>
+            <span className="ovhb"><i style={{ width: pct + "%" }} /></span>
+            <b>{np(done)}/{np(r.total)}</b>
+            <small>{r.missing.length ? `${np(r.missing.length)} बाँकी` : ""}</small>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function OverviewView() {
   const { g, me, perms, setTab, openProfile, openDialog } = useVansh();
-  const [list, setList] = useState<{ t: string; l: string; ids: string[]; total: number } | null>(null);
+  const [list, setList] = useState<{ t: string; l: string; ids: string[]; total: number; miss?: string } | null>(null);
+  const [tab, setTabK] = useState<TabKey>(() => {
+    try { return (sessionStorage.getItem("vv_ov_tab") as TabKey) || "sum"; } catch { return "sum"; }
+  });
+  const chooseTab = (k: TabKey) => {
+    setTabK(k);
+    try { sessionStorage.setItem("vv_ov_tab", k); } catch {}
+  };
   const pool = useMemo(() => g.people.filter((p) => perms.can(p.id)), [g, perms]);
   const R = useMemo(() => relMap(g, me).R, [g, me]);
   const f = (fn: (p: VPerson) => boolean) => pool.filter(fn).map((p) => p.id);
@@ -162,7 +276,7 @@ export default function OverviewView() {
         name: p.name,
         gender: p.gender,
         sub: [R[p.id] || "", yr(p.birth_bs) ? np(yr(p.birth_bs)) : ""].filter(Boolean).join(" · "),
-        missing: list.l === "वर्ष नभएका" ? (parseInt(yr(p.birth_bs)) ? "मृत्यु वर्ष" : "जन्म वर्ष") : list.l === "अन्य/नतोकिएको" ? "लिङ्ग" : undefined,
+        missing: list.miss ?? (list.l === "वर्ष नभएका" ? (parseInt(yr(p.birth_bs)) ? "मृत्यु वर्ष" : "जन्म वर्ष") : list.l === "अन्य/नतोकिएको" ? "लिङ्ग" : undefined),
       }))
     : [];
   const goBack = () => {
@@ -190,6 +304,13 @@ export default function OverviewView() {
         onOpen={(id) => { setList(null); openProfile(id); }}
         onFix={(id) => { const p = g.byId[id]; if (p) openDialog(<PersonForm action="update" p={p} />, true); }}
       />
+      <SummaryBand g={g} pool={pool} onPick={onPick} openProfile={openProfile} />
+      <div className="ovtabs" role="tablist" aria-label="तथ्यांकका भाग">
+        {TABS_.map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => chooseTab(k)}>{l}</button>
+        ))}
+      </div>
+      {tab === "sum" && (
       <div className="ovgrid">
         <Donut
           title="१. लिङ्ग"
@@ -212,6 +333,11 @@ export default function OverviewView() {
         )}
         <Bars title="५. उमेर वितरण (वर्ष)" data={ageBuckets(pool, bsYear())} note="उमेर = BS वर्षको अन्तर (अनुमानित)।" onPick={onPick} />
       </div>
+      )}
+      {tab === "gen" && <GenTab g={g} pool={pool} onPick={onPick} />}
+      {tab === "time" && <TimeTab pool={pool} onPick={onPick} />}
+      {tab === "fam" && <FamTab g={g} pool={pool} onPick={onPick} openProfile={openProfile} />}
+      {tab === "data" && <DataTab pool={pool} onMissing={(h, ids) => setList({ t: "डेटा", l: h.label + " नभएका", ids, total: h.total, miss: h.label })} />}
     </>
   );
 }
