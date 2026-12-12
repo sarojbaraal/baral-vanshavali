@@ -1565,3 +1565,12 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
 .ovh small { grid-column: 2 / -1; color: var(--mut); font-size: .78rem; }
 .ovhb { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .ovhb i { display: block; height: 100%; background: var(--cy); }
+.lchart, .nmap { display: block; width: 100%; height: auto; }
+.nmap { max-height: 420px; color: var(--ink); }
+.ovl.lg { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-bottom: .3rem; }
+.ovseg { display: inline-flex; margin: 0 0 .8rem; border: 1px solid var(--line-2); border-radius: 99px; overflow: hidden; }
+.ovseg button { min-height: 40px; padding: .3rem 1rem; border: 0; border-radius: 0; background: transparent; color: var(--ink-2); font-weight: 600; }
+.ovseg button.on { background: var(--cy); color: var(--cy-ink, #fff); }
+.ovmv { grid-template-columns: 1fr auto; }
+.ovnot { margin: .2rem 0 .6rem; padding: 0; list-style: none; display: grid; gap: .2rem; font-size: .92rem; }
+.ovnot span { color: var(--mut); }

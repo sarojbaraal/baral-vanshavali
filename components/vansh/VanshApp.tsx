@@ -110,7 +110,7 @@ function Shell() {
   useDailyEvents(inApp);
   const todayTxt = useTodayLabel();
   const eff: TabKey =
-    ((tab === "admin" || tab === "ov") && !perms.isStaff) ? "fam" : tab;
+    (tab === "admin" && !perms.isStaff) ? "fam" : tab;
   const panelOpen = inApp && !!sel && !!people.length;
   const pushed = panelOpen && wide;
 
