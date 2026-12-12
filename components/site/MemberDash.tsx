@@ -103,7 +103,7 @@ export default function MemberDash() {
         <div className="stat">
           <div className="stat-h">
             <h2 id="dash-h">पारिवारिक तथ्यांक</h2>
-            {d.staff && <Link href="/app?tab=ov" onClick={stay}>विस्तृत तथ्यांक</Link>}
+            <Link href="/app?tab=ov" onClick={stay}>विस्तृत तथ्यांक</Link>
           </div>
           <ul className="stat-tiles" role="group" aria-label="तथ्यांक छान्नुहोस्">
             {TILES.map((t) => (

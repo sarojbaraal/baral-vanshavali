@@ -111,3 +111,96 @@ export function dataHealth(pool: VPerson[]): Health[] {
     { label: "दिवङ्गतको मृत्यु वर्ष", missing: pool.filter((p) => !p.is_living && !year(p.death_bs)).map((p) => p.id), total: pool.filter((p) => !p.is_living).length },
   ];
 }
+
+// ---------------------------------------------------------------- time (line charts)
+
+/** living people at the end of each BS decade (born by then, not yet died); a rough "population" curve */
+export function livingByDecade(pool: VPerson[]): { decade: number; ids: string[] }[] {
+  const ys = pool.map((p) => year(p.birth_bs)).filter(Boolean);
+  if (!ys.length) return [];
+  const lo = Math.floor(Math.min(...ys) / 10) * 10;
+  const hi = Math.floor(Math.max(...ys, ...pool.map((p) => year(p.death_bs))) / 10) * 10;
+  const out: { decade: number; ids: string[] }[] = [];
+  for (let d = lo; d <= hi; d += 10) {
+    const end = d + 9;
+    out.push({ decade: d, ids: pool.filter((p) => { const b = year(p.birth_bs); const x = year(p.death_bs); return b && b <= end && (!x ? p.is_living !== false : x > end); }).map((p) => p.id) });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- work and learning
+
+const LEVELS: [string, RegExp][] = [
+  ["विद्यावारिधि (PhD)", /(पि\.?\s?एच|ph\.?\s?d|विद्यावारिधि|डक्टरेट)/i],
+  ["स्नातकोत्तर", /(स्नातकोत्तर|मास्टर|master|\bm\.?\s?(a|sc|ed|e|b\.?a|com|phil)\b|एम\.?\s?(ए|एस|एड|बी)|\bmba\b|emba)/i],
+  ["स्नातक", /(स्नातक|बैचलर|bachelor|\bb\.?\s?(a|sc|ed|e|b\.?s|b\.?a|com|tech)\b|बी\.?\s?(ए|एस|एड|ई|बी)|इन्जिनियर|engineer|mbbs|एमबीबीएस|डाक्टर|डाक्टर)/i],
+  ["उच्च माध्यमिक (+२)", /(\+\s?२|\+\s?2|प्लस\s?टु|११|१२|\b1[12]\b|उच्च माध्यमिक|intermediate|\ba\.?\s?level|प्रवीणता)/i],
+  ["माध्यमिक (SLC/SEE)", /(एस\.?\s?एल\.?\s?सी|slc|\bsee\b|एस\.?\s?ई\.?\s?ई|कक्षा\s?(८|९|१०|8|9|10)|दशौं|माध्यमिक)/i],
+  ["आधारभूत / प्राथमिक", /(कक्षा\s?[१-७1-7]|प्राथमिक|साक्षर|आधारभूत|primary)/i],
+];
+/** the highest level named in free text; null when none is recognised */
+export function levelOf(text?: string | null): string | null {
+  const t = (text || "").trim();
+  if (!t) return null;
+  return LEVELS.find(([, re]) => re.test(t))?.[0] ?? null;
+}
+export function educationLevels(pool: VPerson[]): { levels: Data; other: string[]; empty: string[] } {
+  const m = new Map<string, string[]>(LEVELS.map(([l]) => [l, []]));
+  const other: string[] = [];
+  const empty: string[] = [];
+  pool.forEach((p) => {
+    if (!(p.education || "").trim()) return void empty.push(p.id);
+    const l = levelOf(p.education);
+    if (l) m.get(l)!.push(p.id);
+    else other.push(p.id);
+  });
+  return { levels: [...m.entries()].reverse().filter(([, v]) => v.length), other, empty };
+}
+
+const clean = (s: string) => s.replace(/[.।]+$/g, "").replace(/\s+/g, " ").trim();
+/** the most common occupations (as written, split on , / ; और र), top `n` */
+export function topOccupations(pool: VPerson[], n = 8): { label: string; ids: string[] }[] {
+  const m = new Map<string, { label: string; ids: string[] }>();
+  pool.forEach((p) => {
+    (p.occupation || "").split(/[,;/\n]| र | and /).map(clean).filter(Boolean).forEach((o) => {
+      const k = o.toLowerCase();
+      const e = m.get(k) || m.set(k, { label: o, ids: [] }).get(k)!;
+      if (!e.ids.includes(p.id)) e.ids.push(p.id);
+    });
+  });
+  return [...m.values()].sort((a, b) => b.ids.length - a.ids.length || a.label.localeCompare(b.label)).slice(0, n);
+}
+
+// ---------------------------------------------------------------- marriage
+
+/** average age at marriage, only where both the birth year and the marriage year are known */
+export function marriageAge(pool: VPerson[]): { male: { avg: number; n: number } | null; female: { avg: number; n: number } | null; byDecade: { decade: number; ids: string[] }[] } {
+  const ages: Record<string, number[]> = { M: [], F: [] };
+  const dec = new Map<number, string[]>();
+  pool.forEach((p) => {
+    const m = year(p.marriage_bs);
+    if (!m) return;
+    (dec.get(Math.floor(m / 10) * 10) || dec.set(Math.floor(m / 10) * 10, []).get(Math.floor(m / 10) * 10)!).push(p.id);
+    const b = year(p.birth_bs);
+    if (b && m > b + 10 && (p.gender === "M" || p.gender === "F")) ages[p.gender].push(m - b);
+  });
+  const avg = (a: number[]) => (a.length ? { avg: Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 10) / 10, n: a.length } : null);
+  return { male: avg(ages.M), female: avg(ages.F), byDecade: [...dec.entries()].sort((a, b) => a[0] - b[0]).map(([decade, ids]) => ({ decade, ids })) };
+}
+
+// ---------------------------------------------------------------- notable
+
+export interface Notable { label: string; id: string; value: string }
+export function notables(pool: VPerson[], nowBs: number): Notable[] {
+  const out: Notable[] = [];
+  const living = pool.filter((p) => p.is_living !== false && year(p.birth_bs));
+  const oldest = [...living].sort((a, b) => year(a.birth_bs) - year(b.birth_bs))[0];
+  if (oldest) out.push({ label: "सबैभन्दा ठूला जीवित सदस्य", id: oldest.id, value: `जन्म ${year(oldest.birth_bs)} · करिब ${nowBs - year(oldest.birth_bs)} वर्ष` });
+  const youngest = [...living].sort((a, b) => year(b.birth_bs) - year(a.birth_bs))[0];
+  if (youngest && youngest.id !== oldest?.id) out.push({ label: "सबैभन्दा कान्छा सदस्य", id: youngest.id, value: `जन्म ${year(youngest.birth_bs)}` });
+  const span = pool
+    .filter((p) => p.is_living === false && p.birth_exact && p.death_exact && year(p.birth_bs) && year(p.death_bs) > year(p.birth_bs))
+    .sort((a, b) => year(b.death_bs) - year(b.birth_bs) - (year(a.death_bs) - year(a.birth_bs)))[0];
+  if (span) out.push({ label: "सबैभन्दा लामो आयु (दुवै मिति प्रमाणित)", id: span.id, value: `${year(span.death_bs) - year(span.birth_bs)} वर्ष` });
+  return out;
+}
