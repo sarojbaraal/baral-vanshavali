@@ -59,7 +59,7 @@ export function FamView() {
         <div className="mav2" data-tip={p.id}><Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /></div>
         <div className="mn">{dispName(p, true)}</div>
         <div className="my">{R[p.id] || "साइनो स्पष्ट छैन"}</div>
-        <KidCount kids={kidsOf(p)} />
+        <KidCount kids={kidsOf(p)} onPick={pick} />
         {mine ? <span className="me">तपाईं</span> : null}
       </div>
     );
@@ -75,7 +75,7 @@ export function FamView() {
           {yr(p.birth_bs) ? " · " + np(yr(p.birth_bs)) : ""}
         </span>
       </div>
-      <KidCount kids={kidsOf(p)} />
+      <KidCount kids={kidsOf(p)} onPick={pick} />
     </div>
   );
 
@@ -276,10 +276,7 @@ export function MemView() {
               </div>
               <div className="mlc-r">
                 {R[p.id] && <span className="mlc-rel">{R[p.id]}</span>}
-                {(() => {
-                  const k = g.kidsOf(p).length;
-                  return k ? <span className="mlc-kids" title="छोराछोरी">👶 {np(k)}</span> : null;
-                })()}
+                <KidCount kids={g.kidsOf(p)} onPick={pick} />
               </div>
             </div>
           ))

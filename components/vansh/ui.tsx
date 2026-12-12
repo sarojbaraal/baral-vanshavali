@@ -2,9 +2,9 @@
 // Small shared UI pieces: avatar, password field, searchable person picker, BS date field, dialog host.
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getSiteAvatars, subscribeSiteAvatars } from "@/lib/vansh/avatars";
-import { composeDate, match, MONTHS_NE, na, np } from "@/lib/vansh/text";
+import { composeDate, dispName, match, MONTHS_NE, na, np } from "@/lib/vansh/text";
 import { reflowDate } from "@/lib/vansh/dateEdit";
-import { AD_MAX_YEAR, AD_MIN_YEAR, adToBsPartial, bsToAdPartial, neDate } from "@/lib/vansh/bs";
+import { AD_MAX_YEAR, AD_MIN_YEAR, adToBsPartial, ageLabel, bsToAdPartial, neDate } from "@/lib/vansh/bs";
 import type { VPerson } from "@/lib/vansh/types";
 import type { Graph, Perms } from "@/lib/vansh/graph";
 import { useVansh } from "./VanshContext";
@@ -33,15 +33,51 @@ export function Avatar({ g, photo, live }: { g?: string | null; photo?: string |
   );
 }
 
-/** A person's children as coloured counts: ♂ 2 ♀ 1 (nothing when there are none). */
-export function KidCount({ kids }: { kids: VPerson[] }) {
+/**
+ * A person's children as coloured counts: ♂ 2 ♀ 1 (nothing when there are none). Tap it and a small list opens with each
+ * child's name, age and state; tap a name to open that person.
+ */
+export function KidCount({ kids, onPick }: { kids: VPerson[]; onPick?: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", off);
+    document.addEventListener("keydown", off);
+    return () => {
+      document.removeEventListener("pointerdown", off);
+      document.removeEventListener("keydown", off);
+    };
+  }, [open]);
   if (!kids.length) return null;
   const sons = kids.filter((k) => k.gender !== "F").length;
   const dau = kids.length - sons;
+  const sorted = [...kids].sort((a, b) => (a.birth_bs || "9999").localeCompare(b.birth_bs || "9999"));
   return (
-    <span className="kc" title="सन्तान">
-      {sons ? <em className="m">♂ {np(sons)}</em> : null}
-      {dau ? <em className="f">♀ {np(dau)}</em> : null}
+    <span className="kc-w" ref={box} onClick={(e) => e.stopPropagation()}>
+      <button type="button" className="kc" aria-expanded={open} title="छोराछोरी हेर्न थिच्नुहोस्" onClick={() => setOpen((o) => !o)}>
+        {sons ? <em className="m">♂ {np(sons)}</em> : null}
+        {dau ? <em className="f">♀ {np(dau)}</em> : null}
+      </button>
+      {open && (
+        <ul className="kc-pop" role="list">
+          {sorted.map((k) => {
+            const age = ageLabel(k);
+            return (
+              <li key={k.id}>
+                <button type="button" disabled={!onPick} onClick={() => onPick?.(k.id)}>
+                  <i className={k.gender === "F" ? "f" : "m"}>{k.gender === "F" ? "♀" : "♂"}</i>
+                  <b>{dispName(k)}</b>
+                  <small>{[age, k.is_living === false ? "दिवंगत" : ""].filter(Boolean).join(" · ")}</small>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </span>
   );
 }
