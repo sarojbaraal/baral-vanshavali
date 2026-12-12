@@ -383,7 +383,7 @@ export default function DetailPanel({
                       {ok && yr(q.birth_bs) ? " · " + np(yr(q.birth_bs)) : ""}
                     </small>
                   </div>
-                  {ok && <KidCount kids={g.kidsOf(q)} />}
+                  {ok && <KidCount kids={g.kidsOf(q)} onPick={openProfile} />}
                 </div>
               );
             })
