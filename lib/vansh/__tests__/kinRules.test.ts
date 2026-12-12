@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { person } from "./fixtures";
-import { kinFrom, kinImpact, pathBetween, setKinRules } from "../kinship";
+import { kinFrom, kinImpact, pathBetween, setKinRules, withAnchor } from "../kinship";
 import type { VPerson } from "../types";
 
 const P = (id: string, g: "M" | "F", o: Partial<VPerson> = {}) => person({ id, name: id, gender: g, ...o });
@@ -36,5 +36,14 @@ describe("admin kinship rules", () => {
     expect(r.pairs).toBe(1);
     expect(r.samples[0]).toMatchObject({ from: "ram", to: "phupu", old: "सानीफुपू" });
     expect(kinImpact(data(), "ffd", "सानीफुपू").pairs).toBe(0);
+  });
+});
+
+describe("anchor", () => {
+  it("a real position wins over a custom stand-in (so birth dates still decide elder/younger)", () => {
+    const a = withAnchor(data(), { position_person_id: "ram", position_parent_id: null, custom_anchor: { target_id: "hari", relation_type: "son" } });
+    expect(a.anchorId).toBe("ram");
+    const b = withAnchor(data(), { position_person_id: null, position_parent_id: null, custom_anchor: { target_id: "hari", relation_type: "son" } });
+    expect(b.anchorId).not.toBe("ram");
   });
 });
