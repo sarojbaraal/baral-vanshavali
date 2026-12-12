@@ -30,7 +30,7 @@ interface View {
 }
 
 export default function TreeView() {
-  const { g, me, people, perms, act, sel, pick, unpick, toast, treeApi, openDialog, myPosId, askGeneration } = useVansh();
+  const { g, me, people, perms, act, sel, pick, unpick, toast, treeApi, openDialog, myPosId } = useVansh();
   const { byId } = g;
   const { can, nm, isAdm } = perms;
 
@@ -508,14 +508,7 @@ export default function TreeView() {
           </div>
         )}
       </nav>
-      <div id="chart" ref={chartRef} onPointerDown={onChartDown} onClick={onChartClick} onContextMenu={(e) => {
-        // super admin: right-click a name to say which generation it is
-        if (!perms.isAdm) return;
-        const id = (e.target as HTMLElement).closest<HTMLElement>(".cd")?.dataset.id;
-        if (!id) return;
-        e.preventDefault();
-        askGeneration(id);
-      }} onKeyDown={(e) => {
+      <div id="chart" ref={chartRef} onPointerDown={onChartDown} onClick={onChartClick} onKeyDown={(e) => {
         const id = (e.target as HTMLElement).dataset?.id;
         if (e.key === "Enter" && id) select(id);
       }}>

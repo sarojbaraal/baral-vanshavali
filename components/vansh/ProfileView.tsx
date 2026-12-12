@@ -248,10 +248,9 @@ export default function ProfileView({ pid }: { pid?: string }) {
             )}
             {(() => {
               const c = completeness(p);
-              if (!c) return null;
-              return c.pct === 100 ? (
-                <span className="done" title="सबै जानकारी भरिएको छ">✓ जानकारी पूरा</span>
-              ) : (
+              // a bar only while something is missing — a "complete" label would claim more than we know
+              if (!c || c.pct === 100) return null;
+              return (
                 <span className="pct" title={`${np(c.done)} / ${np(c.total)} जानकारी भरिएको`}>
                   <i style={{ width: `${c.pct}%` }} />
                   <b>जानकारी {np(c.pct)}%</b>
