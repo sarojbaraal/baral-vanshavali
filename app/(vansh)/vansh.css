@@ -1484,7 +1484,6 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
 .prof-chips span.pct { position: relative; overflow: hidden; padding: .15rem .8rem; }
 .prof-chips span.pct i { position: absolute; inset: 0 auto 0 0; background: rgba(217, 179, 106, .35); }
 .prof-chips span.pct b { position: relative; font-weight: 600; }
-.prof-chips span.done { color: #bfe3b0; border-color: rgba(191, 227, 176, .5); background: rgba(191, 227, 176, .12); }
 .prof-act button.prof-main { background: #d9b36a; color: #2c3320; border-color: #d9b36a; font-weight: 700; }
 .prof-act button.prof-main:hover { background: #e6c47c; }
 @media (max-width: 860px) {
@@ -1513,3 +1512,10 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
 .fitbox.pan { cursor: auto; aspect-ratio: auto; max-height: none; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; background: #fbf6ea; box-shadow: inset 0 0 0 1px #e6d7b0; }
 .fitbox-pan-in svg { display: block; width: 100%; height: auto; max-width: none; }
 .pan-hint { display: flex; justify-content: center; gap: .5rem; margin: .45rem 0 0; font-size: .82rem; color: var(--mut, #6b6a5c); }
+
+/* hero buttons: the main action first and full width, the rest share one tidy row (no lonely buttons, no empty gaps) */
+@media (max-width: 860px) {
+  .prof-act { grid-template-columns: repeat(auto-fit, minmax(7.2rem, 1fr)); gap: .45rem; }
+  .prof-act button.prof-main { order: -1; grid-column: 1 / -1; padding-block: .6rem; }
+  .prof-act button { white-space: nowrap; padding-block: .5rem; }
+}

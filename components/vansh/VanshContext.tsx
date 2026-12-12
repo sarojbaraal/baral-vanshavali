@@ -48,8 +48,9 @@ export interface Vansh {
   trees: TreeInfo[];
   /** re-read the tree list (after the super admin creates / renames / deletes one) */
   reloadTrees: () => void;
-  /** super admin: set / clear the generation anchor of a person */
-  askGeneration: (id: string) => Promise<void>;
+  /** super admin (Admin → पुस्ता): the marked people and the number each is given; setGeneration(id, null) clears one */
+  genAnchors: GenAnchor[];
+  setGeneration: (id: string, gen: number | null) => Promise<string | null>;
   activeTree: TreeInfo | null;
   setTreeId: (id: string) => void;
   g: Graph;
@@ -185,21 +186,15 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadAnchors();
   }, [phase, meId, loadAnchors]);
-  /** super admin: say which generation a person is (empty = remove the mark); every other number follows from the links */
-  const askGeneration = useCallback(
-    async (id: string) => {
-      const p = people.find((x) => x.id === id);
-      if (!p) return;
-      const cur = genAnchors.find((a) => a.id === id)?.gen;
-      const v = prompt(`"${p.name}" कुन पुस्ता हो? (संख्या; ० वा ऋणात्मक = पूर्वज)\nयो मान बाँकी सबैको गणनाको आधार बन्छ।${cur !== undefined ? " अहिलेको आधार: " + cur : ""}\nखाली राखे यो आधार हटाइन्छ।`, cur !== undefined ? String(cur) : "");
-      if (v === null) return;
-      const n = v.trim() === "" ? null : Number(v.trim());
-      if (n !== null && !Number.isInteger(n)) return alert("पूर्ण संख्या लेख्नुहोस्।");
-      const { error } = await db.rpc("admin_set_generation", { p_person: id, p_gen: n });
-      if (error) return alert(error.message);
+  /** super admin: say which generation a person is (null = remove the mark); every other number follows from the links. Returns an error text or null. */
+  const setGeneration = useCallback(
+    async (id: string, gen: number | null) => {
+      const { error } = await db.rpc("admin_set_generation", { p_person: id, p_gen: gen });
+      if (error) return error.message;
       await loadAnchors();
+      return null;
     },
-    [db, people, genAnchors, loadAnchors]
+    [db, loadAnchors]
   );
   const [treesTick, setTreesTick] = useState(0);
   const reloadTrees = useCallback(() => setTreesTick((n) => n + 1), []);
@@ -661,7 +656,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value: Vansh = {
-    db, phase, me, act, setAct, roles, people: treePeople, trees: shownTrees, reloadTrees, askGeneration, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
+    db, phase, me, act, setAct, roles, people: treePeople, trees: shownTrees, reloadTrees, genAnchors, setGeneration, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
     reload, boot, openDialog, closeDialog, dialog, submit, send, treeApi, online, outbox, syncNow, discardOutbox,
     setRecovering: (v) => {
       recovering.current = v;

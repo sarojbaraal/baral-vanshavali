@@ -83,7 +83,7 @@ export default function DetailPanel({
   onGo?: (id: string) => void;
   onPrint?: (id: string) => void;
 }) {
-  const { db, g, me, sel, perms, pick, unpick, openDialog, toast, reload, setTab, openProfile, askGeneration } = useVansh();
+  const { db, g, me, sel, perms, pick, unpick, openDialog, toast, reload, setTab, openProfile } = useVansh();
   const [more, setMore] = useState(false);
   // desktop: the panel can be folded to a small tab so the chart is fully visible (remembered on this device)
   const [folded, setFolded] = useState(() => {
@@ -271,7 +271,6 @@ export default function DetailPanel({
             {ord && <div className="pp-l">🔢 {ord} {p.gender === "F" ? "छोरी" : "छोरा"}</div>}
             <div className="pp-l">
               🧬 पुस्ता# {gnum(genNo(g, p.id, depthOf))}
-              {perms.isAdm && <button className="ghost" style={{ marginLeft: ".4rem" }} title="कुन पुस्ता हो भनेर तोक्ने (अरू सबैको गणना यसैबाट)" onClick={() => askGeneration(p.id)}>✎ पुस्ता तोक्ने</button>}
               {age ? " · उमेर " + age : ""}
               {age && p.birth_exact && <VerifiedBadge size={15} />}
               {gone ? " · दिवङ्गत: " + gone : ""}

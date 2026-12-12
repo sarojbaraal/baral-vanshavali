@@ -13,6 +13,7 @@ import ReviewPanel, { reviewCount } from "./ReviewPanel";
 import { RulesPanel, ScopesPanel, TreesPanel } from "./AccessScopes";
 import { BranchStaffAdmin } from "./BranchStaff";
 import { ActivityPanel } from "./ActivityPanel";
+import { GenerationPanel } from "./GenerationPanel";
 import { AnchorRequestsPanel, PreviewAsPanel, ViewRequestsPanel } from "./ViewAccess";
 import { reviewIssues } from "@/lib/vansh/review";
 
@@ -81,10 +82,10 @@ export function MineView() {
 const GROUPS: [string, Sec[]][] = [
   ["काम बाँकी", ["req", "msg", "view", "new"]],
   ["सदस्य र पहुँच", ["mem", "scope", "hid", "act"]],
-  ["डाटा र नियम", ["rev", "hist", "rules", "as"]],
+  ["डाटा र नियम", ["rev", "hist", "rules", "gen", "as"]],
 ];
 const ATTN: Sec[] = ["req", "msg", "view", "new", "rev"]; // a count here means something is waiting
-type Sec = "req" | "new" | "mem" | "hist" | "rev" | "view" | "as" | "msg" | "hid" | "scope" | "rules" | "act";
+type Sec = "gen" | "req" | "new" | "mem" | "hist" | "rev" | "view" | "as" | "msg" | "hid" | "scope" | "rules" | "act";
 interface SiteMsg { id: string; kind: "contact" | "problem"; name: string | null; email: string | null; subject: string | null; body: string; page: string | null; sender: string | null; status: "new" | "read" | "done"; created_at: string; replies?: { id: string; body: string; status: string; at: string; by: string }[] }
 
 /** One reply box under a message: written here, e-mailed to the sender by the reply-message function. */
@@ -346,7 +347,7 @@ export function AdminView() {
   const groups = groupBatches(reqs);
   const okIds = hist.filter((r) => r.status === "approved").map((r) => r.id);
   const cn = (c: string) => (c === "all" ? groups.length : groups.filter((x) => x.items[0].action === c).length);
-  const keys: Sec[] = adm ? ["req", "msg", "view", "new", "mem", "scope", "rules", "rev", "hid", "as", "act", "hist"] : staff ? ["req", "msg"] : ["req"];
+  const keys: Sec[] = adm ? ["req", "msg", "view", "new", "mem", "scope", "rules", "gen", "rev", "hid", "as", "act", "hist"] : staff ? ["req", "msg"] : ["req"];
   const cur: Sec = keys.includes(sec) ? sec : keys[0];
 
   const approve = async (ids: string[]) => {
@@ -415,6 +416,7 @@ export function AdminView() {
     hid: ["🙈 लुकाइएका सदस्य", hiddenN],
     scope: ["🌿 पहुँच क्षेत्र", 0],
     rules: ["📖 नियम र परिभाषा", 0],
+    gen: ["🧬 पुस्ता-आधार", 0],
     as: ["🔎 पूर्वावलोकन", 0],
     act: ["📊 सक्रियता", 0],
     msg: ["📩 सन्देश", msgs.filter((m) => m.status === "new").length],
@@ -499,6 +501,8 @@ export function AdminView() {
     body = <RulesPanel />;
   } else if (cur === "hid") {
     body = <HiddenPanel />;
+  } else if (cur === "gen") {
+    body = <GenerationPanel />;
   } else if (cur === "act") {
     body = <ActivityPanel />;
   } else if (cur === "as") {
@@ -563,7 +567,7 @@ export function AdminView() {
   }
 
   const [ttl, cnt] = sections[cur];
-  const empty = cnt === 0 && cur !== "hist" && cur !== "rev" && cur !== "view" && cur !== "as" && cur !== "act" && cur !== "msg" && cur !== "hid" && cur !== "scope" && cur !== "rules";
+  const empty = cnt === 0 && cur !== "hist" && cur !== "rev" && cur !== "view" && cur !== "as" && cur !== "act" && cur !== "msg" && cur !== "hid" && cur !== "scope" && cur !== "rules" && cur !== "gen";
   return (
     <div className="adm">
       <div className="adm-main">
