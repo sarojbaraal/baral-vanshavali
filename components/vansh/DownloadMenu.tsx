@@ -1,6 +1,6 @@
 "use client";
 // Download / import entry (shown in the Family section). The button opens one window that explains every option.
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { exportJSON, exportCSV, exportXLSX, jpgBlob, loadPhotos, svgBlob } from "@/lib/vansh/exporters";
 import { bestLayout, posterSvg, svgSize } from "@/lib/vansh/poster";
 import { mainXlsxBlob, nearGraph } from "@/lib/vansh/exportMain";
@@ -26,6 +26,39 @@ function Opt({ icon, title, info, children, disabled }: { icon: string; title: s
   );
 }
 
+interface DlAccess { allowed: boolean; status: string | null; expires_at?: string }
+
+/** Whole-tree downloads need an admin's approval (everybody but admins). Profile print sheets are not covered. */
+function DownloadGate({ acc, onSent }: { acc: DlAccess; onSent: () => void }) {
+  const { db, toast } = useVansh();
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    const { error } = await db.rpc("request_download", { p_reason: reason });
+    setBusy(false);
+    if (error) return alert(error.message);
+    toast("✅ अनुरोध एडमिनलाई पठाइयो");
+    onSent();
+  };
+  return (
+    <div className="card">
+      <b>🔒 पूरा वंशावली डाउनलोडका लागि एडमिनको स्वीकृति चाहिन्छ</b>
+      <p className="mut">फोटो (JPG), SVG, PDF र Excel जस्ता पूरा डाटा डाउनलोडमा लागू हुन्छ। कुनै व्यक्तिको प्रोफाइलको “छाप्ने पाना” भने स्वीकृति बिना नै छाप्न मिल्छ।</p>
+      {acc.status === "pending" ? (
+        <p>⏳ तपाईंको अनुरोध एडमिनको पर्खाइमा छ।</p>
+      ) : (
+        <>
+          {acc.status === "rejected" && <p>अघिल्लो अनुरोध अस्वीकार भएको थियो। चाहेमा कारण स्पष्ट गरेर फेरि पठाउन सकिन्छ।</p>}
+          {acc.status === "expired" && <p>अघिल्लो स्वीकृतिको अवधि सकियो। फेरि अनुरोध गर्न सकिन्छ।</p>}
+          <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={300} style={{ width: "100%" }} placeholder="किन चाहियो? जस्तै: पारिवारिक कार्यक्रमका लागि छाप्न" />
+          <div className="row"><button disabled={busy} onClick={send}>{busy ? "पठाउँदै…" : "अनुरोध पठाउने"}</button></div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function DownloadDialog() {
   // everything printed or downloaded here is built from the graph without hidden people
   const { gPrint: gAll, me, db, perms, myPosId, closeDialog, openDialog, toast } = useVansh();
@@ -46,6 +79,12 @@ export function DownloadDialog() {
     return { root: gr, g: wg };
   }, [gAll, me]);
   const [busy, setBusy] = useState("");
+  const [acc, setAcc] = useState<DlAccess | null>(null);
+  useEffect(() => {
+    let off = false;
+    db.rpc("my_download_access").then(({ data }) => { if (!off) setAcc((data as DlAccess) || { allowed: false, status: null }); }, () => { if (!off) setAcc({ allowed: false, status: null }); });
+    return () => { off = true; };
+  }, [db]);
   const [paper, setPaper] = useState<Paper>("a3");
   const run = async (key: string, fn: () => Promise<unknown> | unknown, ok?: string) => {
     setBusy(key);
@@ -79,6 +118,7 @@ export function DownloadDialog() {
       {perms.act === "general" ? (
         <p className="card">छाप्ने र डाउनलोड गर्ने सुविधा तपाईंको भूमिकामा उपलब्ध छैन। चाहियो भने एडमिनसँग सम्पर्क गर्नुहोस्।</p>
       ) : (
+        acc === null ? <p className="mut">जाँच्दै…</p> : !acc.allowed ? <DownloadGate acc={acc} onSent={() => setAcc({ allowed: false, status: "pending" })} /> : (
         <>
       {wall && (
         <Opt icon="🏞" title="भित्ते वंशवृक्ष" info={<><b>{wall.root.name}</b> को पुस्ताको वंशावली ({np(wall.g.people.length)} जना), फोटो, नाम र मिति सहित, भित्तामा टाँस्न मिल्ने ठूलो चित्र। ठुलो साईजमा छाप्न SVG र फोन/कम्प्युटरमा हेर्न JPG छान्नुहोस्।</>}>
@@ -145,6 +185,7 @@ export function DownloadDialog() {
       </Opt>
 
         </>
+        )
       )}
       <Opt icon="🔁" title="आयात / निर्यात" info={isAdm ? "Excel टेम्प्लेट डाउनलोड, भरेर अपलोड (नयाँ व्यक्ति थप्न), तथा पूर्ण ब्याकअपको लागि।" : "Excel टेम्प्लेट डाउनलोड गरी नयाँ व्यक्ति भरेर अपलोड गर्ने — एडमिनको स्वीकृतिका लागि अनुरोध बन्छ।"}>
         <button className="ghost" onClick={() => openDialog(<ImportExportDialog />)}>विन्डो खोल्ने</button>
