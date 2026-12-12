@@ -27,6 +27,7 @@ import type { PersonDoc, VPerson } from "@/lib/vansh/types";
 import { useVansh } from "./VanshContext";
 import { Avatar, FactValue, VerifiedBadge } from "./ui";
 import { MineView } from "./RequestViews";
+import { kinshipBetween } from "@/lib/vansh/kinship";
 import { AnchorDialog, LinkFamilyDialog, PersonForm } from "./PersonDialogs";
 import { useTodayLabel } from "./HeroAi";
 import { DownloadPreview, useStampMaker, type Prepared } from "./DownloadPreview";
@@ -41,7 +42,7 @@ const KIN_REL: Record<string, string> = { father: "बुबा", mother: "आ�
 const triedBio = new Set<string>();
 
 export default function ProfileView({ pid }: { pid?: string }) {
-  const { db, me, g, gPrint, perms, toast, reload, openDialog, closeDialog, setTab, pick, openProfile, closeProfile } = useVansh();
+  const { db, me, g, gPrint, perms, toast, reload, openDialog, closeDialog, setTab, pick, openProfile, closeProfile, famLinks, setFamilyLink } = useVansh();
   const today = useTodayLabel();
   // pid → someone's page opened from the side panel / lists; without it, the signed-in person's own page.
   // Same layout either way; the server has already removed whatever this viewer may not see.
@@ -119,7 +120,14 @@ export default function ProfileView({ pid }: { pid?: string }) {
 
   const facts = profileFacts(g, p, { showEmail: !other, nm: perms.nm });
   const gen = genNo(g, p.id);
-  const family = relsOf(g, p).filter((x) => perms.can(x.q.id));
+  const direct = relsOf(g, p).filter((x) => perms.can(x.q.id));
+  // people added to this household by name only (हजुरबुबा, फुपू …): the word comes from the kinship engine
+  const household = famLinks
+    .filter((l) => l.a === p.id || l.b === p.id)
+    .map((l) => g.byId[l.a === p.id ? l.b : l.a])
+    .filter((q): q is VPerson => !!q && !direct.some((x) => x.q.id === q.id) && perms.can(q.id))
+    .map((q) => ({ q, l: kinshipBetween(g, p.id, q.id) || "परिवारका सदस्य", extra: true }));
+  const family: { q: VPerson; l: string; extra?: boolean }[] = [...direct, ...household];
   // names-only families the viewer cannot open: a woman's own home (माइत); for a man, his wife's home (ससुराली)
   const kinBlocks = (() => {
     const out: { key: string; title: string; items: NonNullable<VPerson["kin_names"]> }[] = [];
@@ -361,12 +369,21 @@ export default function ProfileView({ pid }: { pid?: string }) {
         </div>
         {family.length ? (
           <div className="kin-grid">
-            {family.map(({ q, l }) => (
-              <button key={q.id} className={`kin g${q.gender || "O"} ${q.is_living === false ? "dead" : ""}`} onClick={() => (other ? openProfile(q.id) : pick(q.id))}>
-                <span className="kin-av" data-tip={q.id}><Avatar g={q.gender} photo={q.photo_url} live={q.is_living} /></span>
-                <b>{perms.nm(q)}</b>
-                <small>{l}</small>
-              </button>
+            {family.map(({ q, l, extra }) => (
+              <div className="kin-w" key={q.id}>
+                <button className={`kin g${q.gender || "O"} ${q.is_living === false ? "dead" : ""}`} onClick={() => (other ? openProfile(q.id) : pick(q.id))}>
+                  <span className="kin-av" data-tip={q.id}><Avatar g={q.gender} photo={q.photo_url} live={q.is_living} /></span>
+                  <b>{perms.nm(q)}</b>
+                  <small>{l}</small>
+                </button>
+                {extra && !other && (
+                  <button type="button" className="kin-x" aria-label={`${q.name} लाई परिवार सूचीबाट हटाउने`} title="परिवार सूचीबाट हटाउने" onClick={async () => {
+                    if (!confirm(`"${q.name}" लाई परिवार सूचीबाट हटाउने? (वंशावलीबाट होइन)`)) return;
+                    const e = await setFamilyLink(p.id, q.id, false);
+                    toast(e ? "⚠ " + e : "✅ सूचीबाट हटाइयो");
+                  }}>×</button>
+                )}
+              </div>
             ))}
           </div>
         ) : (

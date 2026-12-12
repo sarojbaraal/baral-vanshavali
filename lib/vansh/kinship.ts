@@ -458,7 +458,20 @@ function sideOf(path: string, c: SideCtx): "" | " (मावली)" | " (सस
 // uncle/aunt words that get a birth-order prefix: माइलो काका, कान्छो मामा, जेठी फुपू
 const ORDERED = new Set(["काका", "मामा", "फुपू"]);
 
-function run(net: Net, anchorId: string): Kin {
+// ---------------------------------------------------------------- admin rules (Admin → साइनो नियम)
+
+/** path rule: every pair with that step path (f m s d h w from the viewer) gets `term`; pair rule: `to`, as seen by `from`. */
+export interface KinRule { id: string; path: string | null; from: string | null; to: string | null; term: string }
+let RULES: { byPath: Record<string, string>; byPair: Record<string, string> } = { byPath: {}, byPair: {} };
+const indexRules = (rules: KinRule[]) => {
+  const r = { byPath: {} as Record<string, string>, byPair: {} as Record<string, string> };
+  rules.forEach((x) => (x.path ? (r.byPath[x.path] = x.term) : x.from && x.to && (r.byPair[x.from + ">" + x.to] = x.term)));
+  return r;
+};
+/** the engine is a pure function of people + these rules; the app sets them once after loading */
+export function setKinRules(rules: KinRule[]) { RULES = indexRules(rules); }
+
+function run(net: Net, anchorId: string, rules = RULES): Kin {
   const sc: SpouseCount = (p) => net.spouses[p.id]?.length || 0;
   const R: Record<string, string> = {};
   const paths: Record<string, string> = {};
@@ -472,7 +485,9 @@ function run(net: Net, anchorId: string): Kin {
     const { path, nodes } = found[id];
     paths[id] = path;
     const term = termForPath(path, nodes.map((n) => net.byId[n]), sc);
-    if (term) base[id] = term;
+    const pr = path ? rules.byPath[path] : undefined;
+    if (pr) base[id] = pr;
+    else if (term) base[id] = term;
     if (CORE.some((r) => r.test(path)) || path === "") C.add(id);
   });
   // the same word on different sides (हजुरबुबा, बहिनी …) → tell the sides apart
@@ -487,6 +502,8 @@ function run(net: Net, anchorId: string): Kin {
     const sd = sideOf(paths[id], ctx);
     R[id] = sd && sides[base[id]].size > 1 ? t + sd : t;
   });
+  // one pair, one word: wins over everything else
+  Object.keys(found).forEach((id) => { const x = rules.byPair[anchorId + ">" + id]; if (x) R[id] = x; });
   return { R, paths, C, anchorId };
 }
 
@@ -614,3 +631,42 @@ const ORD_PREFIX = /^(जेठो|जेठी|माइलो|माइली|
 export function baseTerm(term: string): string {
   return term.replace(/\s*\((मावली|ससुराली|माईति)\)\s*$/, "").replace(ORD_PREFIX, "").trim();
 }
+
+
+/**
+ * What would a new rule touch? Counts every (viewer → person) pair in the family whose step path is `path` and whose
+ * word today differs from `term`; also says what the engine itself (without any rule) says for the first few.
+ */
+export function kinImpact(people: VPerson[], path: string, term: string): { pairs: number; viewers: number; samples: { from: string; to: string; old: string | null }[] } {
+  const net = buildNet(people);
+  const none = { byPath: {}, byPair: {} };
+  let pairs = 0;
+  const viewers = new Set<string>();
+  const samples: { from: string; to: string; old: string | null }[] = [];
+  Object.keys(net.byId).forEach((a) => {
+    const k = run(net, a, none);
+    Object.keys(k.paths).forEach((t) => {
+      if (k.paths[t] !== path || t === a) return;
+      const cur = RULES.byPair[a + ">" + t] ?? k.R[t] ?? null;
+      if (cur === term) return;
+      pairs++;
+      viewers.add(a);
+      if (samples.length < 4) samples.push({ from: net.byId[a].name, to: net.byId[t].name, old: cur });
+    });
+  });
+  return { pairs, viewers: viewers.size, samples };
+}
+
+/** The step path from one person to another (e.g. "ffd"), or null when they are not connected. */
+export function pathBetween(people: VPerson[], fromId: string, toId: string): string | null {
+  const net = buildNet(people);
+  if (!net.byId[fromId]) return null;
+  return run(net, fromId, { byPath: {}, byPair: {} }).paths[toId] ?? null;
+}
+/** the term the engine itself gives, ignoring every rule */
+export function baseKinship(people: VPerson[], fromId: string, toId: string): string | null {
+  const net = buildNet(people);
+  if (!net.byId[fromId]) return null;
+  return run(net, fromId, { byPath: {}, byPair: {} }).R[toId] ?? null;
+}
+export const pathWords = (path: string) => path.split("").map((s) => STEP_WORD[s as Step]).join(" → ");
