@@ -15,6 +15,7 @@ import { BranchStaffAdmin } from "./BranchStaff";
 import { ActivityPanel } from "./ActivityPanel";
 import { GenerationPanel } from "./GenerationPanel";
 import { KinRulesPanel } from "./KinRulesPanel";
+import { DownloadRequestsPanel } from "./DownloadRequests";
 import { AnchorRequestsPanel, PreviewAsPanel, ViewRequestsPanel } from "./ViewAccess";
 import { reviewIssues } from "@/lib/vansh/review";
 
@@ -81,12 +82,12 @@ export function MineView() {
 // ---------------- admin ----------------
 /** sidebar groups: what needs a decision, who the members are, and the rest */
 const GROUPS: [string, Sec[]][] = [
-  ["काम बाँकी", ["req", "msg", "view", "new"]],
+  ["काम बाँकी", ["req", "msg", "view", "dl", "new"]],
   ["सदस्य र पहुँच", ["mem", "scope", "hid", "act"]],
   ["डाटा र नियम", ["rev", "hist", "rules", "gen", "kin", "as"]],
 ];
-const ATTN: Sec[] = ["req", "msg", "view", "new", "rev"]; // a count here means something is waiting
-type Sec = "kin" | "gen" | "req" | "new" | "mem" | "hist" | "rev" | "view" | "as" | "msg" | "hid" | "scope" | "rules" | "act";
+const ATTN: Sec[] = ["req", "msg", "view", "dl", "new", "rev"]; // a count here means something is waiting
+type Sec = "dl" | "kin" | "gen" | "req" | "new" | "mem" | "hist" | "rev" | "view" | "as" | "msg" | "hid" | "scope" | "rules" | "act";
 interface SiteMsg { id: string; kind: "contact" | "problem"; name: string | null; email: string | null; subject: string | null; body: string; page: string | null; sender: string | null; status: "new" | "read" | "done"; created_at: string; replies?: { id: string; body: string; status: string; at: string; by: string }[] }
 
 /** One reply box under a message: written here, e-mailed to the sender by the reply-message function. */
@@ -305,6 +306,7 @@ export function AdminView() {
   const [histOpen, setHistOpen] = useState<string[]>([]);
   const [viewN0, setViewN] = useState(0);
   const [ancN, setAncN] = useState(0);
+  const [dlN, setDlN] = useState(0);
   const viewN = viewN0 + ancN;
   const [msgs, setMsgs] = useState<SiteMsg[]>([]);
   const [data, setData] = useState<{ reqs: ChangeRequest[]; users: VProfile[]; hist: ChangeRequest[] } | null>(null);
@@ -326,6 +328,8 @@ export function AdminView() {
       setViewN(((vr as { status: string }[]) || []).filter((r) => r.status === "pending").length);
       const { data: ar } = await db.rpc("admin_anchor_requests");
       setAncN(((ar as unknown[]) || []).length);
+      const { data: dr } = await db.rpc("admin_download_requests");
+      setDlN(((dr as { status: string }[]) || []).filter((r) => r.status === "pending").length);
     }
     setData({ reqs: (reqs as ChangeRequest[]) || [], users: (users as VProfile[]) || [], hist: (hist as ChangeRequest[]) || [] });
   }, [db, adm, staff]);
@@ -348,7 +352,7 @@ export function AdminView() {
   const groups = groupBatches(reqs);
   const okIds = hist.filter((r) => r.status === "approved").map((r) => r.id);
   const cn = (c: string) => (c === "all" ? groups.length : groups.filter((x) => x.items[0].action === c).length);
-  const keys: Sec[] = adm ? ["req", "msg", "view", "new", "mem", "scope", "rules", "gen", "kin", "rev", "hid", "as", "act", "hist"] : staff ? ["req", "msg"] : ["req"];
+  const keys: Sec[] = adm ? ["req", "msg", "view", "dl", "new", "mem", "scope", "rules", "gen", "kin", "rev", "hid", "as", "act", "hist"] : staff ? ["req", "msg"] : ["req"];
   const cur: Sec = keys.includes(sec) ? sec : keys[0];
 
   const approve = async (ids: string[]) => {
@@ -414,6 +418,7 @@ export function AdminView() {
     rev: ["🧭 सम्बन्ध समीक्षा", revN],
     hist: ["🕘 अनुरोध इतिहास", hist.length],
     view: ["👁 हेर्ने अनुमति", viewN],
+    dl: ["⬇ डाउनलोड अनुरोध", dlN],
     hid: ["🙈 लुकाइएका सदस्य", hiddenN],
     scope: ["🌿 पहुँच क्षेत्र", 0],
     rules: ["📖 नियम र परिभाषा", 0],
@@ -505,6 +510,8 @@ export function AdminView() {
     body = <HiddenPanel />;
   } else if (cur === "gen") {
     body = <GenerationPanel />;
+  } else if (cur === "dl") {
+    body = <DownloadRequestsPanel onCount={setDlN} />;
   } else if (cur === "kin") {
     body = <KinRulesPanel />;
   } else if (cur === "act") {
@@ -571,7 +578,7 @@ export function AdminView() {
   }
 
   const [ttl, cnt] = sections[cur];
-  const empty = cnt === 0 && cur !== "hist" && cur !== "rev" && cur !== "view" && cur !== "as" && cur !== "act" && cur !== "msg" && cur !== "hid" && cur !== "scope" && cur !== "rules" && cur !== "gen" && cur !== "kin";
+  const empty = cnt === 0 && cur !== "hist" && cur !== "rev" && cur !== "view" && cur !== "as" && cur !== "act" && cur !== "msg" && cur !== "hid" && cur !== "scope" && cur !== "rules" && cur !== "gen" && cur !== "kin" && cur !== "dl";
   return (
     <div className="adm">
       <div className="adm-main">

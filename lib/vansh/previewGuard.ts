@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export const PREVIEW_MSG = "पूर्वावलोकनमा केवल हेर्न मिल्छ — कुनै परिवर्तन गरिँदैन।";
 
 export const READ_RPC =
-  /^(get_people|get_people_scoped|get_generation_anchors|get_kinship_rules|get_family_links|my_(field_access|branch_staff|trees_info|privacy_log|anchor_request)|mail_(unread|list|directory)|list_messages|invite_(preview|info)|privacy_audience|admin_(view_requests|anchor_requests|scope_preview|scope_list|scope_log|group_scope_list|group_scope_preview|rule_explain|privacy_log|activity|tree_staff_list|tree_staff_requests))$/;
+  /^(get_people|get_people_scoped|get_generation_anchors|get_kinship_rules|my_download_access|admin_download_requests|get_family_links|my_(field_access|branch_staff|trees_info|privacy_log|anchor_request)|mail_(unread|list|directory)|list_messages|invite_(preview|info)|privacy_audience|admin_(view_requests|anchor_requests|scope_preview|scope_list|scope_log|group_scope_list|group_scope_preview|rule_explain|privacy_log|activity|tree_staff_list|tree_staff_requests))$/;
 
 const blocked = () => {
   const dummy: unknown = new Proxy(function () {}, {
