@@ -16,7 +16,7 @@ import type { VPerson } from "@/lib/vansh/types";
 import { useVansh } from "./VanshContext";
 import { Avatar } from "./ui";
 import PersonSearch from "./PersonSearch";
-import { AnchorDialog, PersonForm } from "./PersonDialogs";
+import { PersonForm } from "./PersonDialogs";
 import DownloadMenu from "./DownloadMenu";
 import { qText } from "./ListViews";
 
@@ -481,14 +481,13 @@ export default function TreeView() {
           </button>
         </span>
         <span className="seg sm dsk" role="group" aria-label="वृक्षको दृश्य">
-          <button className={mode === "mine" ? "on" : ""} aria-pressed={mode === "mine"} disabled={!road} title={road ? "आफ्नो शाखा मात्र खोलेर बाँकी बन्द" : "आफ्नो स्थान तोकेपछि"} onClick={() => { setMode("mine"); compact(); }}>
+          <button className={mode === "mine" ? "on" : ""} aria-pressed={mode === "mine"} disabled={!road} title={road ? "आफ्नो शाखा मात्र खोलेर बाँकी बन्द" : "प्रोफाइलमा ‘म को हुँ?’ बाट आफ्नो स्थान तोकेपछि"} onClick={() => { setMode("mine"); compact(); }}>
             🌿 मेरो शाखा
           </button>
           <button className={mode === "all" ? "on" : ""} aria-pressed={mode === "all"} onClick={() => { setMode("all"); setCollapsed(new Set()); afterDraw.current = fit; }}>
             🌳 पूरा रुख
           </button>
         </span>
-        <button className="ghost dsk" title="वंशवृक्षमा तपाईं को हुनुहुन्छ भनेर छान्नुहोस्" onClick={() => openDialog(<AnchorDialog />)}>🧭 म को हुँ?</button>
         <span className="dsk"><DownloadMenu /></span>
       </div>
       <nav className="dock" aria-label="वृक्ष नियन्त्रण" onPointerDown={(e) => e.stopPropagation()}>
@@ -503,7 +502,6 @@ export default function TreeView() {
             <button className="ghost" disabled={mode === "all" && !road} onClick={toggleMode}>
               {mode === "mine" ? "🌳 पूरा रुख खोल्ने" : "🌿 आफ्नो शाखा मात्र देखाउने"}
             </button>
-            <button className="ghost" onClick={() => openDialog(<AnchorDialog />)}>🧭 म को हुँ?</button>
             <div onClick={(e) => e.stopPropagation()}><DownloadMenu /></div>
           </div>
         )}
