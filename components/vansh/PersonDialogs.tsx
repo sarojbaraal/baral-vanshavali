@@ -14,7 +14,8 @@ import { MARITAL_OPTIONS, ageN, autoMarital, fbOk, np, oppositeGender, surnameOf
 import { gnum } from "@/lib/vansh/generation";
 import { checkNewDocs, openDoc, uploadDocs } from "@/lib/vansh/docs";
 import { genNo, relMap } from "@/lib/vansh/relations";
-import { VIRTUAL_ME, withAnchor } from "@/lib/vansh/kinship";
+import { dispName } from "@/lib/vansh/text";
+import { VIRTUAL_ME, kinshipBetween, withAnchor } from "@/lib/vansh/kinship";
 import { BRANCH_LEVELS, branchPrint } from "@/lib/vansh/branchPrint";
 import { loadPhotos } from "@/lib/vansh/exporters";
 import { DownloadPreview, useStampMaker } from "./DownloadPreview";
@@ -1163,7 +1164,7 @@ function ancestorsOf(byId: Record<string, VPerson>, id: string): Set<string> {
   return seen;
 }
 
-export function LinkFamilyDialog({ p }: { p: VPerson }) {
+export function LinkRelationDialog({ p }: { p: VPerson }) {
   const { g, perms, send, openDialog, closeDialog } = useVansh();
   const [rel, setRel] = useState<Rel | "">("");
   const sx = useSx({});
@@ -1219,8 +1220,8 @@ export function LinkFamilyDialog({ p }: { p: VPerson }) {
 
   return (
     <>
-      <h3>&quot;{p.name}&quot; को परिवारमा सदस्य थप्ने</h3>
-      <p className="mut">वंशावलीमा पहिल्यै भएको व्यक्तिलाई परिवारसँग जोड्ने। कुन नाता हो छान्नुहोस्, अनि नाम लेखेर खोज्नुहोस्।</p>
+      <h3>&quot;{p.name}&quot; सँग वंश-सम्बन्ध जोड्ने</h3>
+      <p className="mut">वंशावलीमा पहिल्यै भएको व्यक्तिलाई बुबा/आमा/पति-पत्नी/सन्तान/दाजुभाइको रूपमा जोड्ने। कुन नाता हो छान्नुहोस्, अनि नाम लेखेर खोज्नुहोस्।</p>
       <div className="relg" role="group" aria-label="नाता">
         {(Object.keys(REL_L) as Rel[]).map((r) => (
           <button key={r} type="button" className={rel === r ? "on" : ""} aria-pressed={rel === r} onClick={() => { setRel(r); setErr(""); }}>
@@ -1237,6 +1238,51 @@ export function LinkFamilyDialog({ p }: { p: VPerson }) {
       <div className="msg" id="fm">{err}</div>
       <div className="row">
         <button data-save disabled={busy} onClick={link}>{busy ? "पठाउँदै…" : GOT(perms.isAdm)}</button>
+        <button className="ghost" onClick={() => openDialog(<AddMenu p={p} />)}>सूचीमा छैन? नयाँ व्यक्ति थप्ने</button>
+        <button className="ghost" onClick={closeDialog}>रद्द</button>
+      </div>
+    </>
+  );
+}
+
+/** "मेरो परिवार" → + सदस्य थप्ने: pick a name only. The relation word is worked out by the kinship engine. */
+export function LinkFamilyDialog({ p }: { p: VPerson }) {
+  const { g, perms, famLinks, setFamilyLink, openDialog, closeDialog, toast } = useVansh();
+  const sx = useSx({});
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const opts = personOptions(g, perms, (x) => {
+    const f = x.father_id ? g.byId[x.father_id]?.name : "";
+    const by = yr(x.birth_bs);
+    return f || by ? ` — ${[f && `${f} का सन्तान`, by && `जन्म ${np(by)}`].filter(Boolean).join(", ")}` : "";
+  }).filter((o) => o.v !== p.id);
+  const c = sx.value ? g.byId[sx.value] : null;
+  const word = c ? kinshipBetween(g, p.id, c.id) : null;
+  const add = async () => {
+    if (sx.pending) return setErr(SXMSG);
+    if (!c) return setErr("सूचीबाट व्यक्ति छान्नुहोस् (नाम लेखेर खोज्नुहोस्)।");
+    if (famLinks.some((l) => (l.a === p.id && l.b === c.id) || (l.a === c.id && l.b === p.id))) return setErr("यो व्यक्ति पहिले नै परिवारमा हुनुहुन्छ।");
+    setBusy(true);
+    const e = await setFamilyLink(p.id, c.id, true);
+    setBusy(false);
+    if (e) return setErr(e);
+    toast("✅ परिवारमा थपियो");
+    closeDialog();
+  };
+  return (
+    <>
+      <h3>&quot;{p.name}&quot; को परिवारमा सदस्य थप्ने</h3>
+      <p className="mut">नाम मात्र छान्नुहोस् — हजुरबुबा, फुपू वा एउटै घरमा बस्ने जोसुकै। साइनो वंशावलीबाट आफैँ देखिन्छ।</p>
+      <label>
+        नामले खोज्नुहोस्
+        <Sx st={sx} options={opts} />
+      </label>
+      {c && <p className="mut">{dispName(c)}: {word ? `तपाईंको ${word}` : "साइनो अहिले तोकिएको छैन"}</p>}
+      <p className="mut">एउटै नामका धेरै भए नामको छेउमा बुबाको नाम र जन्म वर्ष हेरेर छान्नुहोस्।</p>
+      <div className="msg" id="fm">{err}</div>
+      <div className="row">
+        <button data-save disabled={busy} onClick={add}>{busy ? "थप्दै…" : "परिवारमा थप्ने"}</button>
+        <button className="ghost" onClick={() => openDialog(<LinkRelationDialog p={p} />)}>बुबा/आमा/सन्तान जस्तो वंश-सम्बन्ध जोड्ने</button>
         <button className="ghost" onClick={() => openDialog(<AddMenu p={p} />)}>सूचीमा छैन? नयाँ व्यक्ति थप्ने</button>
         <button className="ghost" onClick={closeDialog}>रद्द</button>
       </div>

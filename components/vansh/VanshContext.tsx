@@ -8,6 +8,7 @@ import type { ChangeRequest, NewRequest, RequestAction, TabKey, TreeInfo, VPerso
 import { printable } from "@/lib/vansh/hidden";
 import { guardDb } from "@/lib/vansh/previewGuard";
 import { generationMap, type GenAnchor } from "@/lib/vansh/generation";
+import { setKinRules, type KinRule } from "@/lib/vansh/kinship";
 import {
   computeAccess, createGraph, hasClaim, hasPos, makePerms, myPos, myRoles,
   type Access, type Graph, type Perms,
@@ -50,6 +51,12 @@ export interface Vansh {
   reloadTrees: () => void;
   /** super admin (Admin → पुस्ता): the marked people and the number each is given; setGeneration(id, null) clears one */
   genAnchors: GenAnchor[];
+  /** admin-written kinship words (Admin → साइनो नियम) and a way to re-read them after a change */
+  kinRules: KinRule[];
+  reloadKinRules: () => Promise<void>;
+  /** household list: pairs [person, member] — "मेरो परिवार" */
+  famLinks: { a: string; b: string }[];
+  setFamilyLink: (person: string, member: string, on: boolean) => Promise<string | null>;
   setGeneration: (id: string, gen: number | null) => Promise<string | null>;
   activeTree: TreeInfo | null;
   setTreeId: (id: string) => void;
@@ -131,6 +138,8 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   const [trees, setTrees] = useState<TreeInfo[]>([]);
   // generation anchors set by the super admin (see lib/vansh/generation.ts)
   const [genAnchors, setGenAnchors] = useState<GenAnchor[]>([]);
+  const [kinRules, setKinRulesState] = useState<KinRule[]>([]);
+  const [famLinks, setFamLinks] = useState<{ a: string; b: string }[]>([]);
   const [treeId, setTreeIdState] = useState<string | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -181,6 +190,30 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     const { data } = await db.rpc("get_generation_anchors");
     setGenAnchors(Array.isArray(data) ? (data as GenAnchor[]) : []);
   }, [db]);
+  const reloadKinRules = useCallback(async () => {
+    const { data } = await db.rpc("get_kinship_rules");
+    setKinRulesState(Array.isArray(data) ? (data as { id: string; path: string | null; from: string | null; to: string | null; term: string }[]) : []);
+  }, [db]);
+  const loadFamLinks = useCallback(async () => {
+    const { data } = await db.rpc("get_family_links");
+    setFamLinks(Array.isArray(data) ? (data as { a: string; b: string }[]) : []);
+  }, [db]);
+  const setFamilyLink = useCallback(
+    async (person: string, member: string, on: boolean) => {
+      const { error } = await db.rpc("set_family_link", { p_person: person, p_member: member, p_on: on });
+      if (error) return error.message;
+      await loadFamLinks();
+      return null;
+    },
+    [db, loadFamLinks]
+  );
+  useEffect(() => {
+    if (phase !== "app" || !meId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    reloadKinRules();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadFamLinks();
+  }, [phase, meId, reloadKinRules, loadFamLinks]);
   useEffect(() => {
     if (phase !== "app" || !meId) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -239,7 +272,10 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   }, [allPeople, activeTree]);
   // one generation number per person, worked out over everyone — a tree, a branch or a download is only a view of it
   const genAll = useMemo(() => generationMap(allPeople, genAnchors), [allPeople, genAnchors]);
-  const g = useMemo(() => createGraph(treePeople, genAll), [treePeople, genAll]);
+  const g = useMemo(() => {
+    setKinRules(kinRules); // the kinship words everything below is computed with
+    return createGraph(treePeople, genAll);
+  }, [treePeople, genAll, kinRules]);
   const gPrint = useMemo(() => (treePeople.some((p) => p.hidden) ? createGraph(printable(treePeople), genAll) : g), [treePeople, g, genAll]);
   const access = useMemo(() => computeAccess(g, me, act), [g, me, act]);
   const perms = useMemo(() => makePerms(act, access), [act, access]);
@@ -656,7 +692,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value: Vansh = {
-    db, phase, me, act, setAct, roles, people: treePeople, trees: shownTrees, reloadTrees, genAnchors, setGeneration, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
+    db, phase, me, act, setAct, roles, people: treePeople, trees: shownTrees, reloadTrees, genAnchors, setGeneration, kinRules, reloadKinRules, famLinks, setFamilyLink, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
     reload, boot, openDialog, closeDialog, dialog, submit, send, treeApi, online, outbox, syncNow, discardOutbox,
     setRecovering: (v) => {
       recovering.current = v;

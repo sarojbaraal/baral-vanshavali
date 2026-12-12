@@ -1519,3 +1519,7 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
   .prof-act button.prof-main { order: -1; grid-column: 1 / -1; padding-block: .6rem; }
   .prof-act button { white-space: nowrap; padding-block: .5rem; }
 }
+
+.kin-w { position: relative; display: flex; }
+.kin-w > .kin { flex: 1; }
+.kin-x { position: absolute; top: .25rem; right: .25rem; width: 1.5rem; height: 1.5rem; padding: 0; border-radius: 50%; line-height: 1; font-size: 1rem; background: rgba(255,255,255,.85); color: #6b2b12; border: 1px solid rgba(0,0,0,.15); cursor: pointer; }
