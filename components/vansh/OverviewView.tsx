@@ -10,8 +10,8 @@ import { useVansh } from "./VanshContext";
 import StatDrawer, { type DrawerRow } from "@/components/site/StatDrawer";
 import { PersonForm } from "./PersonDialogs";
 import { byGeneration, dataHealth, decadeSeries, educationLevels, generationGap, householdSizes, livingByDecade, marriageAge, notables, summary, topOccupations } from "@/lib/vansh/stats";
-import { birthPlaces, livingPlaces, moves } from "@/lib/vansh/places";
-import { LineChart, NepalMap } from "./StatCharts";
+import { birthPlaces, historyMoves, livingPlaces, moves, nepalSpots, worldSpots, type PlaceMove } from "@/lib/vansh/places";
+import { LineChart, NepalMap, WorldMap } from "./StatCharts";
 
 type TabKey = "sum" | "gen" | "time" | "place" | "fam" | "work" | "data";
 const TABS_: [TabKey, string, boolean?][] = [["sum", "सारांश"], ["gen", "पुस्ता"], ["time", "समय"], ["place", "ठाउँ"], ["fam", "परिवार"], ["work", "पेशा र शिक्षा"], ["data", "डेटा", true]];
@@ -221,14 +221,38 @@ function TimeTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
   );
 }
 
+/** moves by decade (BS) from the residence history, plus the most common routes */
+function MoveTime({ moves: ms, onPick }: { moves: PlaceMove[]; onPick: Pick }) {
+  const dec = (y: number) => Math.floor(y / 10) * 10;
+  const ds = [...new Set(ms.map((m) => dec(m.year)))].sort((a, b) => a - b);
+  const lo = ds[0], hi = ds[ds.length - 1];
+  const pts = [];
+  for (let d = lo; d <= hi; d += 10) pts.push({ label: np(d) + "s", ids: ms.filter((m) => dec(m.year) === d).map((m) => m.id) });
+  const routes = new Map<string, { t: string; ids: string[] }>();
+  ms.forEach((m) => { const k = m.from + " → " + m.to; (routes.get(k) || routes.set(k, { t: k, ids: [] }).get(k)!).ids.push(m.id); });
+  const top = [...routes.values()].sort((a, b) => b.ids.length - a.ids.length).slice(0, 6);
+  return (
+    <>
+      <LineChart title="बसाइँसराइ — दशकअनुसार (BS)" series={[{ name: "सरेका", color: "var(--mg, #c2762b)", points: pts }]} onPick={onPick} note="बसोबासको इतिहासमा वर्ष भएका सरेका मात्र गनिन्छ।" />
+      <div className="card ovc">
+        <h3>धेरै सरिएका बाटा</h3>
+        {top.map((r) => (
+          <button type="button" className="ovh ovmv" key={r.t} onClick={() => onPick("बसाइँसराइ", r.t, r.ids, ms.length)}><span>{r.t}</span><b>{np(r.ids.length)}</b></button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
   const [mode, setMode] = useState<"now" | "birth">("now");
-  const { personPlaces, placeCfg, placesVer } = useVansh();
+  const { personPlaces, placeCfg, placesVer, placeHistory } = useVansh();
   /* eslint-disable react-hooks/exhaustive-deps -- placesVer: the gazetteer (admin-added places) changed */
   const now = useMemo(() => livingPlaces(pool, personPlaces), [pool, personPlaces, placesVer]);
   const birth = useMemo(() => birthPlaces(pool, personPlaces), [pool, personPlaces, placesVer]);
   const mv = useMemo(() => moves(pool, personPlaces), [pool, personPlaces, placesVer]);
   /* eslint-enable react-hooks/exhaustive-deps */
+  const hm = useMemo(() => historyMoves(placeHistory, personPlaces, pool), [placeHistory, personPlaces, pool]);
   const { perms } = useVansh();
   const raw = mode === "now" ? now : birth;
   // living people's present place: a town with fewer than 3 people is not shown to ordinary members (it could point at one household)
@@ -248,7 +272,7 @@ function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
         <button className={mode === "birth" ? "on" : ""} aria-pressed={mode === "birth"} onClick={() => setMode("birth")}>जन्मस्थान</button>
       </div>
       <div className="ovgrid">
-        <NepalMap title={mode === "now" ? "जीवित सदस्य कहाँ बस्छन्" : "सदस्यको जन्मस्थान"} spots={st.at} onPick={onPick}
+        <NepalMap title={mode === "now" ? "जीवित सदस्य कहाँ बस्छन्" : "सदस्यको जन्मस्थान"} spots={nepalSpots(st)} onPick={onPick}
           note="नेपालको सीमा Natural Earth बाट; ठाउँका बिन्दु अनुमानित (सहर/जिल्लाको बीच)। थिच्दा सदस्य खुल्छन्।" />
         <div className="card ovc">
           <h3>ठाउँको सूची{fine ? " (सहर/टोलसम्म)" : " (जिल्ला)"}</h3>
@@ -260,6 +284,16 @@ function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
           {st.abroad.length > 0 && <button type="button" className="lnk" onClick={() => onPick("ठाउँ", "विदेश", st.abroad, T + st.abroad.length)}>🌏 विदेशमा {np(st.abroad.length)} जना</button>}
           <p className="mut">नक्सामा नदेखिएका: ठाउँ चिनिन नसकेको {np(st.unknown.length)} · ठाउँ नलेखिएको {np(st.empty.length)}{st.hidden.length > 0 && <> · आफैँ नदेखाउने {np(st.hidden.length)}</>}{smallN > 0 && <> · ३ भन्दा कम भएका ठाउँ (गोपनीयताका लागि) {np(smallN)}</>}।</p>
         </div>
+        {worldSpots(st).length > 0 && (
+          <WorldMap title={mode === "now" ? "विदेशमा बस्ने सदस्य" : "विदेशमा जन्मेका सदस्य"} spots={worldSpots(st)} onPick={onPick}
+            note="देशको बिन्दु अनुमानित (देशको बीच)। थिच्दा सदस्य खुल्छन्।" />
+        )}
+        {hm.length > 0 ? <MoveTime moves={hm} onPick={onPick} /> : (
+          <div className="card ovc">
+            <h3>बसाइँसराइको समयरेखा</h3>
+            <p className="mut">अहिले कसैको बसोबासको इतिहास (पहिले कहाँ बस्थे, कुन वर्षमा सरे) राखिएको छैन। प्रोफाइलमा “हाल बसेको ठाउँ तोक्ने” भित्र थप्न सकिन्छ — थपेपछि यहाँ कुन दशकमा कति जना कहाँ सरे भन्ने देखिन्छ।</p>
+          </div>
+        )}
         {mv.length > 0 && (
           <div className="card ovc">
             <h3>कहाँबाट कहाँ (जन्मस्थान → हाल)</h3>
