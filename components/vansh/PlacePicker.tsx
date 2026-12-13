@@ -15,6 +15,66 @@ const OUTLINE = NEPAL_OUTLINE.map(([lo, la], i) => `${i ? "L" : "M"}${px(lo).toF
 const KIND_L: Record<PlaceKind, string> = { birth: "जन्मस्थान", residence: "हाल बसेको ठाउँ", origin: "पुर्ख्यौली थलो" };
 const lvl = (p: Place) => (p.level === "district" ? `${p.province} प्रदेश` : p.level === "city" ? `${p.parent} जिल्ला` : "विदेश");
 
+/** Residence history: where the person lived before, with BS years. Only for "हाल बसेको ठाउँ". */
+function HistoryBox({ p }: { p: VPerson }) {
+  const { placeHistory, addPlaceHistory, deletePlaceHistory, setPlaceSince, toast } = useVansh();
+  const mine = placeHistory.filter((r) => r.p === p.id && r.k === "residence");
+  const cur = mine.find((r) => r.cur);
+  const past = mine.filter((r) => !r.cur);
+  const [q, setQ] = useState("");
+  const [pick, setPick] = useState<Place | null>(null);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [since, setSince] = useState(cur?.from ? String(cur.from) : "");
+  const [busy, setBusy] = useState(false);
+  const yr = (v: string) => (v.trim() ? Number(v.trim().replace(/[०-९]/g, (d) => String("०१२३४५६७८९".indexOf(d)))) : null);
+  const nm = (r: { key: string | null; label: string | null }) => (r.key && PLACE_BY_KEY[r.key] ? PLACE_BY_KEY[r.key].name : r.label || "—");
+  const run = async (f: () => Promise<string | null>, ok: string) => {
+    setBusy(true);
+    const e = await f();
+    setBusy(false);
+    toast(e ? "⚠ " + e : ok);
+    return !e;
+  };
+  const add = async () => {
+    const t = yr(to);
+    if (t === null || !Number.isInteger(t)) return toast("⚠ कुन वर्षसम्म (BS) लेख्नुहोस्");
+    if (!pick && !q.trim()) return toast("⚠ ठाउँ चाहिन्छ");
+    const f = yr(from);
+    if (f !== null && !Number.isInteger(f)) return toast("⚠ सुरु वर्ष अमान्य");
+    if (await run(() => addPlaceHistory(p.id, { key: pick?.key ?? null, label: pick ? null : q.trim(), from: f, to: t }), "✅ इतिहास थपियो")) {
+      setQ(""); setPick(null); setFrom(""); setTo("");
+    }
+  };
+  return (
+    <div className="plc-hist">
+      <h4>🕰 बसोबासको इतिहास</h4>
+      <p className="mut">हालको ठाउँमा कहिलेदेखि (BS वर्ष): </p>
+      <div className="row">
+        <input className="yr" inputMode="numeric" value={since} onChange={(e) => setSince(e.target.value)} placeholder="२०७०" aria-label="हालको ठाउँमा सुरु वर्ष" />
+        <button className="ghost" disabled={busy} onClick={() => { const v = yr(since); if (v !== null && !Number.isInteger(v)) return toast("⚠ वर्ष अमान्य"); run(() => setPlaceSince(p.id, v), "✅ सुरक्षित भयो"); }}>सुरक्षित</button>
+      </div>
+      {past.length > 0 && <p className="mut">पहिले बसेका:</p>}
+      {past.map((r) => (
+        <div className="row" key={r.id}>
+          <span><b>{nm(r)}</b> <small>{r.from ?? "?"} – {r.to}</small></span>
+          <button className="ghost" disabled={busy} onClick={() => run(() => deletePlaceHistory(r.id), "✅ हटाइयो")}>हटाउने</button>
+        </div>
+      ))}
+      <p className="mut">पहिले बसेको ठाउँ थप्ने:</p>
+      <input value={pick ? pick.name : q} onChange={(e) => { setPick(null); setQ(e.target.value); }} placeholder="जिल्ला / सहर / देश (वा जस्तो छ त्यस्तै लेख्ने)" />
+      {!pick && q.trim() && (
+        <div className="plc-list">{searchPlaces(q, 4).map((x) => <button key={x.key} type="button" className="ghost plc-opt" onClick={() => setPick(x)}><b>{x.name}</b> <small>{lvl(x)}</small></button>)}</div>
+      )}
+      <div className="row">
+        <input className="yr" inputMode="numeric" value={from} onChange={(e) => setFrom(e.target.value)} placeholder="देखि" aria-label="सुरु वर्ष (BS)" />
+        <input className="yr" inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value)} placeholder="सम्म" aria-label="अन्त्य वर्ष (BS)" />
+        <button disabled={busy} onClick={add}>थप्ने</button>
+      </div>
+    </div>
+  );
+}
+
 export function PlaceDialog({ p, kind }: { p: VPerson; kind: PlaceKind }) {
   const { personPlaces, setPersonPlace, closeDialog, toast } = useVansh();
   const cur = personPlaces[p.id]?.[kind];
@@ -109,6 +169,7 @@ export function PlaceDialog({ p, kind }: { p: VPerson; kind: PlaceKind }) {
         </>
       )}
 
+      {kind === "residence" && p.is_living !== false && cur && !cur.hidden && <HistoryBox p={p} />}
       <div className="msg">{err}</div>
       <div className="row">
         {cur && !cur.hidden && <button className="ghost" disabled={busy} onClick={() => save({ hidden: true }, "✅ नक्सामा देखिँदैन")}>🙈 नक्सामा नदेखाउने</button>}

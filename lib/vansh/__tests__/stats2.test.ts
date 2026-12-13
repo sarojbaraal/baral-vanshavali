@@ -99,3 +99,23 @@ describe("custom local places", () => {
     expect(placeOf("Khorsane")).toBeNull();
   });
 });
+
+import { historyMoves, worldSpots, nepalSpots, type HistRow } from "../places";
+describe("residence history", () => {
+  const H = (id: string, key: string, from: number | null, to: number | null, cur = false): HistRow => ({ id: id + key + from, p: id, k: "residence", key, label: null, from, to, cur });
+  const pool = [{ id: "a" }, { id: "b" }] as never[];
+  it("dates a move by when the next stay began", () => {
+    const m = historyMoves([H("a", "तेह्रथुम", 2030, 2050), H("a", "नगर:इटहरी", 2050, null, true), H("b", "काठमाडौं", null, null, true)], undefined, pool);
+    expect(m).toEqual([{ id: "a", year: 2050, from: "तेह्रथुम", to: "सुनसरी" }]);
+  });
+  it("same district is not a move; undated stays give none", () => {
+    expect(historyMoves([H("a", "सुनसरी", 2030, 2040), H("a", "नगर:धरान", 2040, null, true)], undefined, pool)).toEqual([]);
+    expect(historyMoves([H("a", "झापा", null, null), H("a", "मोरङ", null, null, true)], undefined, pool)).toEqual([]);
+  });
+  it("countries go to the world map, the rest to Nepal's", () => {
+    const pool2 = [{ id: "x", is_living: true, address: "Tokyo, Japan" }, { id: "y", is_living: true, address: "धरान" }] as never[];
+    const st = livingPlaces(pool2);
+    expect(worldSpots(st).map((s) => s.place.name)).toEqual(["जापान"]);
+    expect(nepalSpots(st).map((s) => s.place.name)).toEqual(["सुनसरी"]);
+  });
+});

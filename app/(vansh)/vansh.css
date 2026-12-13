@@ -1593,3 +1593,9 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
 .plc-opt small{opacity:.7}
 .plc-map{width:100%;max-height:50vh;cursor:crosshair;touch-action:manipulation}
 .plc-row{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent);display:flex;flex-direction:column;gap:6px}
+
+/* world map + place history */
+.wmap{width:100%;height:auto;display:block}
+.plc-hist{border-top:1px solid color-mix(in srgb,currentColor 12%,transparent);margin-top:10px;padding-top:8px}
+.plc-hist .row{align-items:center}
+.plc-hist input.yr{max-width:96px}

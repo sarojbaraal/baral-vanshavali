@@ -4,6 +4,7 @@
 import React from "react";
 import { NEPAL_OUTLINE, type Place } from "@/lib/vansh/places";
 import { np } from "@/lib/vansh/text";
+import { WORLD_H, WORLD_PATH, WORLD_W, worldXY } from "@/lib/vansh/worldMap";
 
 export interface LinePoint { label: string; ids: string[] }
 export interface LineSeries { name: string; color: string; points: LinePoint[] }
@@ -84,6 +85,34 @@ export function NepalMap({ title, spots, onPick, note }: { title: string; spots:
             )}
           </g>
         ))}
+      </svg>
+      {note && <p className="mut">{note}</p>}
+    </div>
+  );
+}
+
+/** Bubble map of the world for people living abroad (Natural Earth outline); a bubble is a country. Tap → the people. */
+export function WorldMap({ title, spots, onPick, note }: { title: string; spots: { place: Place; ids: string[] }[]; onPick: (t: string, l: string, ids: string[], total: number) => void; note?: string }) {
+  const total = spots.reduce((a, s) => a + s.ids.length, 0) || 1;
+  const max = Math.max(1, ...spots.map((s) => s.ids.length));
+  const r = (n: number) => 2 + Math.sqrt(n / max) * 6;
+  const [nx, ny] = worldXY(28.4, 84.1);
+  const label = new Set(spots.slice(0, 6).map((s) => s.place.name));
+  return (
+    <div className="card ovc">
+      <h3>{title}</h3>
+      <svg viewBox={`0 0 ${WORLD_W} ${WORLD_H}`} className="wmap" style={{ overflow: "hidden" }} role="img" aria-label={title}>
+        <path d={WORLD_PATH} fill="color-mix(in srgb, var(--cy, #313d24) 9%, transparent)" stroke="var(--cy, #313d24)" strokeWidth=".5" strokeLinejoin="round" />
+        <circle cx={nx} cy={ny} r="1.8" fill="var(--cy, #313d24)"><title>नेपाल</title></circle>
+        {[...spots].reverse().map((s) => {
+          const [x, y] = worldXY(s.place.lat, s.place.lon);
+          return (
+            <g key={s.place.key} className="ovx" onClick={() => onPick(title, s.place.name, s.ids, total)}>
+              <circle cx={x} cy={y} r={r(s.ids.length)} fill="var(--mg, #c2762b)" opacity=".62" stroke="var(--mg, #c2762b)" strokeWidth=".6"><title>{`${s.place.name}: ${np(s.ids.length)} जना`}</title></circle>
+              {label.has(s.place.name) && <text x={x} y={y - r(s.ids.length) - 1.5} textAnchor="middle" fontSize="6" fontWeight="700" fill="currentColor" stroke="var(--solid, #fff)" strokeWidth="1.6" paintOrder="stroke">{s.place.name}</text>}
+            </g>
+          );
+        })}
       </svg>
       {note && <p className="mut">{note}</p>}
     </div>
