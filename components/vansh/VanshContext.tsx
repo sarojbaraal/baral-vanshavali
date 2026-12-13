@@ -9,6 +9,7 @@ import { printable } from "@/lib/vansh/hidden";
 import { guardDb } from "@/lib/vansh/previewGuard";
 import { generationMap, type GenAnchor } from "@/lib/vansh/generation";
 import { setKinRules, type KinRule } from "@/lib/vansh/kinship";
+import type { PersonPlaces, PlaceKind } from "@/lib/vansh/places";
 import {
   computeAccess, createGraph, hasClaim, hasPos, makePerms, myPos, myRoles,
   type Access, type Graph, type Perms,
@@ -56,6 +57,9 @@ export interface Vansh {
   reloadKinRules: () => Promise<void>;
   /** household list: pairs [person, member] — "मेरो परिवार" */
   famLinks: { a: string; b: string }[];
+  /** saved places: personPlaces[id].birth / .residence / .origin */
+  personPlaces: PersonPlaces;
+  setPersonPlace: (person: string, kind: PlaceKind, v: { key?: string | null; label?: string | null; hidden?: boolean }) => Promise<string | null>;
   setFamilyLink: (person: string, member: string, on: boolean) => Promise<string | null>;
   setGeneration: (id: string, gen: number | null) => Promise<string | null>;
   activeTree: TreeInfo | null;
@@ -140,6 +144,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   const [genAnchors, setGenAnchors] = useState<GenAnchor[]>([]);
   const [kinRules, setKinRulesState] = useState<KinRule[]>([]);
   const [famLinks, setFamLinks] = useState<{ a: string; b: string }[]>([]);
+  const [personPlaces, setPersonPlaces] = useState<PersonPlaces>({});
   const [treeId, setTreeIdState] = useState<string | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -207,13 +212,32 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     },
     [db, loadFamLinks]
   );
+  const loadPlaces = useCallback(async () => {
+    const { data } = await db.rpc("get_person_places");
+    const m: PersonPlaces = {};
+    ((data as { p: string; k: PlaceKind; key: string | null; label: string | null; hidden: boolean }[]) || []).forEach((r) => {
+      (m[r.p] ||= {})[r.k] = { key: r.key, label: r.label, hidden: r.hidden };
+    });
+    setPersonPlaces(m);
+  }, [db]);
+  const setPersonPlace = useCallback(
+    async (person: string, kind: PlaceKind, v: { key?: string | null; label?: string | null; hidden?: boolean }) => {
+      const { error } = await db.rpc("set_person_place", { p_person: person, p_kind: kind, p_key: v.key ?? null, p_label: v.label ?? null, p_hidden: !!v.hidden });
+      if (error) return error.message;
+      await loadPlaces();
+      return null;
+    },
+    [db, loadPlaces]
+  );
   useEffect(() => {
     if (phase !== "app" || !meId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadPlaces();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     reloadKinRules();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadFamLinks();
-  }, [phase, meId, reloadKinRules, loadFamLinks]);
+  }, [phase, meId, reloadKinRules, loadFamLinks, loadPlaces]);
   useEffect(() => {
     if (phase !== "app" || !meId) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -692,7 +716,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value: Vansh = {
-    db, phase, me, act, setAct, roles, people: treePeople, trees: shownTrees, reloadTrees, genAnchors, setGeneration, kinRules, reloadKinRules, famLinks, setFamilyLink, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
+    db, phase, me, act, setAct, roles, people: treePeople, trees: shownTrees, reloadTrees, genAnchors, setGeneration, kinRules, reloadKinRules, famLinks, setFamilyLink, personPlaces, setPersonPlace, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
     reload, boot, openDialog, closeDialog, dialog, submit, send, treeApi, online, outbox, syncNow, discardOutbox,
     setRecovering: (v) => {
       recovering.current = v;

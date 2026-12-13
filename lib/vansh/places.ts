@@ -2,42 +2,165 @@
 // district's middle), good for "where do we live / come from" bubbles, not for navigation. Free-text addresses are matched by name.
 import type { VPerson } from "./types";
 
-export interface Place { name: string; lat: number; lon: number; alias: string[] }
-const P = (name: string, lat: number, lon: number, ...alias: string[]): Place => ({ name, lat, lon, alias: [name, ...alias] });
+export type PlaceLevel = "district" | "city" | "country";
+export interface Place { key: string; name: string; level: PlaceLevel; province?: string; /** the district a city belongs to */ parent?: string; lat: number; lon: number; alias: string[] }
+const D = (province: string, name: string, lat: number, lon: number, ...alias: string[]): Place => ({ key: name, name, level: "district", province, lat, lon, alias: [name, ...alias] });
+const C = (name: string, parent: string, ...alias: string[]): Place => ({ key: "नगर:" + name, name, level: "city", parent, lat: 0, lon: 0, alias: [name, ...alias] });
+const W = (name: string, lat: number, lon: number, ...alias: string[]): Place => ({ key: "देश:" + name, name, level: "country", lat, lon, alias: [name, ...alias] });
 
+/** Nepal's 77 districts (point = approximate middle), well-known towns (they take their district's point), and the countries Nepalis live in. Keys are stable: they are what gets stored. */
 export const PLACES: Place[] = [
-  P("अछाम", 29.05, 81.25, "साँफेबगर", "मंगलसेन", "achham", "बारला"),
-  P("डोटी", 29.25, 80.98, "दिपायल", "doti"), P("बाजुरा", 29.5, 81.3, "bajura"), P("बझाङ", 29.55, 81.2, "bajhang"),
-  P("डडेलधुरा", 29.3, 80.58, "dadeldhura"), P("बैतडी", 29.5, 80.5, "baitadi"), P("दार्चुला", 29.85, 80.55, "darchula"),
-  P("कैलाली", 28.7, 80.95, "धनगढी", "dhangadhi", "kailali"), P("कञ्चनपुर", 28.96, 80.18, "महेन्द्रनगर", "कंचनपुर", "kanchanpur"),
-  P("सुर्खेत", 28.6, 81.63, "बीरेन्द्रनगर", "वीरेन्द्रनगर", "surkhet"), P("दैलेख", 28.84, 81.71, "dailekh"), P("जुम्ला", 29.27, 82.18, "jumla"),
-  P("बाँके", 28.05, 81.62, "नेपालगञ्ज", "नेपालगंज", "banke"), P("बर्दिया", 28.3, 81.35, "गुलरिया", "bardiya"),
-  P("दाङ", 28.1, 82.3, "घोराही", "तुलसीपुर", "dang"), P("रोल्पा", 28.4, 82.6, "rolpa"), P("प्युठान", 28.1, 82.85, "pyuthan"),
-  P("रुकुम", 28.6, 82.5, "rukum"), P("सल्यान", 28.38, 82.17, "salyan"),
-  P("पाल्पा", 27.87, 83.55, "तानसेन", "palpa"), P("गुल्मी", 28.08, 83.28, "gulmi"), P("अर्घाखाँची", 27.95, 83.1, "arghakhanchi"),
-  P("रुपन्देही", 27.5, 83.45, "भैरहवा", "बुटवल", "siddharthanagar", "butwal", "bhairahawa", "rupandehi"),
-  P("कपिलवस्तु", 27.55, 83.05, "तौलिहवा", "kapilvastu"), P("नवलपरासी", 27.55, 83.65, "परासी", "parasi"),
-  P("पोखरा", 28.21, 83.99, "कास्की", "pokhara", "kaski"), P("स्याङ्जा", 28.1, 83.87, "स्याङजा", "syangja"), P("तनहुँ", 27.97, 84.27, "दमौली", "tanahun", "tanahu"),
-  P("लमजुङ", 28.28, 84.35, "lamjung"), P("गोरखा", 28.0, 84.63, "gorkha"), P("पर्वत", 28.3, 83.7, "parbat"), P("म्याग्दी", 28.35, 83.5, "myagdi"), P("बागलुङ", 28.27, 83.6, "baglung"),
-  P("मुस्ताङ", 28.9, 83.9, "mustang"), P("चितवन", 27.68, 84.43, "भरतपुर", "chitwan", "bharatpur"), P("नवलपुर", 27.65, 84.1, "गैँडाकोट", "nawalpur"),
-  P("धादिङ", 27.9, 84.9, "dhading"), P("नुवाकोट", 27.9, 85.17, "बिदुर", "nuwakot"), P("रसुवा", 28.1, 85.3, "rasuwa"),
-  P("काठमाडौं", 27.71, 85.32, "काठमाडौँ", "काठमाण्डौ", "kathmandu", "ktm"), P("ललितपुर", 27.67, 85.32, "पाटन", "lalitpur"), P("भक्तपुर", 27.67, 85.43, "bhaktapur"),
-  P("काभ्रे", 27.62, 85.55, "धुलिखेल", "बनेपा", "kavre", "kavrepalanchok"), P("सिन्धुपाल्चोक", 27.9, 85.7, "सिन्धुपाल्चोक", "sindhupalchok"),
-  P("मकवानपुर", 27.43, 85.03, "हेटौँडा", "हेटौडा", "makwanpur", "hetauda"), P("सिन्धुली", 27.25, 85.97, "sindhuli"), P("रामेछाप", 27.33, 86.08, "ramechhap"), P("दोलखा", 27.67, 86.17, "dolakha"),
-  P("पर्सा", 27.01, 84.87, "वीरगञ्ज", "बीरगंज", "birgunj", "parsa"), P("बारा", 27.0, 85.0, "कलैया", "bara"), P("रौतहट", 26.9, 85.3, "गौर", "rautahat"),
-  P("सर्लाही", 27.0, 85.55, "मलङ्गवा", "sarlahi"), P("महोत्तरी", 26.85, 85.8, "जलेश्वर", "mahottari"), P("धनुषा", 26.82, 86.0, "जनकपुर", "janakpur", "dhanusha"),
-  P("सिराहा", 26.65, 86.2, "siraha"), P("सप्तरी", 26.6, 86.75, "राजविराज", "saptari", "rajbiraj"),
-  P("उदयपुर", 26.93, 86.7, "गाईघाट", "udayapur"), P("ओखलढुङ्गा", 27.3, 86.5, "ओखलढुंगा", "okhaldhunga"), P("खोटाङ", 27.0, 86.85, "khotang"), P("सोलुखुम्बु", 27.7, 86.7, "solukhumbu"),
-  P("भोजपुर", 27.17, 87.05, "bhojpur"), P("धनकुटा", 26.98, 87.35, "dhankuta"), P("तेह्रथुम", 27.12, 87.55, "terhathum"), P("सङ्खुवासभा", 27.4, 87.2, "खाँदबारी", "sankhuwasabha"),
-  P("धरान", 26.81, 87.28, "dharan"), P("इटहरी", 26.66, 87.28, "itahari", "सुनसरी", "sunsari"), P("विराटनगर", 26.45, 87.28, "बिराटनगर", "biratnagar"), P("मोरङ", 26.6, 87.5, "morang", "उर्लाबारी"),
-  P("झापा", 26.6, 87.9, "दमक", "भद्रपुर", "बिर्तामोड", "jhapa", "damak", "birtamod"), P("इलाम", 26.9, 87.93, "ilam"), P("पाँचथर", 27.13, 87.8, "panchthar"), P("ताप्लेजुङ", 27.35, 87.67, "taplejung"),
+  D("कोशी", "ताप्लेजुङ", 27.35, 87.67, "taplejung"),
+  D("कोशी", "पाँचथर", 27.13, 87.8, "panchthar"),
+  D("कोशी", "इलाम", 26.9, 87.93, "ilam"),
+  D("कोशी", "झापा", 26.6, 87.9, "jhapa"),
+  D("कोशी", "मोरङ", 26.6, 87.5, "morang", "उर्लाबारी"),
+  D("कोशी", "सुनसरी", 26.65, 87.15, "sunsari"),
+  D("कोशी", "धनकुटा", 26.98, 87.35, "dhankuta"),
+  D("कोशी", "तेह्रथुम", 27.12, 87.55, "terhathum"),
+  D("कोशी", "सङ्खुवासभा", 27.4, 87.2, "sankhuwasabha", "खाँदबारी"),
+  D("कोशी", "भोजपुर", 27.17, 87.05, "bhojpur"),
+  D("कोशी", "खोटाङ", 27.0, 86.85, "khotang"),
+  D("कोशी", "ओखलढुङ्गा", 27.3, 86.5, "okhaldhunga", "ओखलढुंगा"),
+  D("कोशी", "सोलुखुम्बु", 27.7, 86.7, "solukhumbu"),
+  D("कोशी", "उदयपुर", 26.93, 86.7, "udayapur", "गाईघाट"),
+  D("मधेश", "सप्तरी", 26.6, 86.75, "saptari", "राजविराज", "rajbiraj"),
+  D("मधेश", "सिराहा", 26.65, 86.2, "siraha"),
+  D("मधेश", "धनुषा", 26.82, 86.0, "dhanusha"),
+  D("मधेश", "महोत्तरी", 26.85, 85.8, "mahottari", "जलेश्वर"),
+  D("मधेश", "सर्लाही", 27.0, 85.55, "sarlahi", "मलङ्गवा"),
+  D("मधेश", "रौतहट", 26.9, 85.3, "rautahat", "गौर"),
+  D("मधेश", "बारा", 27.0, 85.0, "bara", "कलैया"),
+  D("मधेश", "पर्सा", 27.0, 84.87, "parsa"),
+  D("बागमती", "सिन्धुली", 27.25, 85.97, "sindhuli"),
+  D("बागमती", "रामेछाप", 27.33, 86.08, "ramechhap"),
+  D("बागमती", "दोलखा", 27.67, 86.17, "dolakha"),
+  D("बागमती", "सिन्धुपाल्चोक", 27.9, 85.7, "sindhupalchok"),
+  D("बागमती", "काभ्रेपलाञ्चोक", 27.62, 85.55, "kavre", "kavrepalanchok", "काभ्रे", "धुलिखेल", "बनेपा"),
+  D("बागमती", "ललितपुर", 27.67, 85.32, "lalitpur", "पाटन"),
+  D("बागमती", "भक्तपुर", 27.67, 85.43, "bhaktapur"),
+  D("बागमती", "काठमाडौं", 27.71, 85.32, "काठमाडौँ", "काठमाण्डौ", "kathmandu", "ktm"),
+  D("बागमती", "नुवाकोट", 27.9, 85.17, "nuwakot", "बिदुर"),
+  D("बागमती", "रसुवा", 28.1, 85.3, "rasuwa"),
+  D("बागमती", "धादिङ", 27.9, 84.9, "dhading"),
+  D("बागमती", "मकवानपुर", 27.43, 85.03, "makwanpur"),
+  D("बागमती", "चितवन", 27.68, 84.43, "chitwan"),
+  D("गण्डकी", "गोरखा", 28.0, 84.63, "gorkha"),
+  D("गण्डकी", "लमजुङ", 28.28, 84.35, "lamjung"),
+  D("गण्डकी", "तनहुँ", 27.97, 84.27, "tanahun", "tanahu"),
+  D("गण्डकी", "स्याङ्जा", 28.1, 83.87, "syangja", "स्याङजा"),
+  D("गण्डकी", "कास्की", 28.3, 84.0, "kaski"),
+  D("गण्डकी", "मनाङ", 28.65, 84.0, "manang"),
+  D("गण्डकी", "मुस्ताङ", 28.9, 83.9, "mustang"),
+  D("गण्डकी", "पर्वत", 28.3, 83.7, "parbat"),
+  D("गण्डकी", "म्याग्दी", 28.35, 83.5, "myagdi"),
+  D("गण्डकी", "बागलुङ", 28.27, 83.6, "baglung"),
+  D("गण्डकी", "नवलपुर", 27.65, 84.1, "nawalpur", "गैँडाकोट"),
+  D("लुम्बिनी", "परासी", 27.55, 83.65, "parasi", "नवलपरासी", "nawalparasi"),
+  D("लुम्बिनी", "रुपन्देही", 27.5, 83.45, "rupandehi"),
+  D("लुम्बिनी", "कपिलवस्तु", 27.55, 83.05, "kapilvastu"),
+  D("लुम्बिनी", "पाल्पा", 27.87, 83.55, "palpa"),
+  D("लुम्बिनी", "अर्घाखाँची", 27.95, 83.1, "arghakhanchi"),
+  D("लुम्बिनी", "गुल्मी", 28.08, 83.28, "gulmi"),
+  D("लुम्बिनी", "प्युठान", 28.1, 82.85, "pyuthan"),
+  D("लुम्बिनी", "रोल्पा", 28.4, 82.6, "rolpa"),
+  D("लुम्बिनी", "पूर्वी रुकुम", 28.65, 82.55, "east rukum"),
+  D("लुम्बिनी", "दाङ", 28.1, 82.3, "dang"),
+  D("लुम्बिनी", "बाँके", 28.05, 81.62, "banke"),
+  D("लुम्बिनी", "बर्दिया", 28.3, 81.35, "bardiya"),
+  D("कर्णाली", "पश्चिम रुकुम", 28.6, 82.5, "rukum", "west rukum", "रुकुम"),
+  D("कर्णाली", "सल्यान", 28.38, 82.17, "salyan"),
+  D("कर्णाली", "सुर्खेत", 28.6, 81.63, "surkhet"),
+  D("कर्णाली", "दैलेख", 28.84, 81.71, "dailekh"),
+  D("कर्णाली", "जाजरकोट", 28.7, 82.2, "jajarkot"),
+  D("कर्णाली", "डोल्पा", 29.0, 82.85, "dolpa"),
+  D("कर्णाली", "जुम्ला", 29.27, 82.18, "jumla"),
+  D("कर्णाली", "कालिकोट", 29.2, 81.6, "kalikot"),
+  D("कर्णाली", "मुगु", 29.55, 82.1, "mugu"),
+  D("कर्णाली", "हुम्ला", 29.8, 81.8, "humla"),
+  D("सुदूरपश्चिम", "बाजुरा", 29.5, 81.3, "bajura"),
+  D("सुदूरपश्चिम", "बझाङ", 29.55, 81.2, "bajhang"),
+  D("सुदूरपश्चिम", "अछाम", 29.05, 81.25, "achham", "बारला"),
+  D("सुदूरपश्चिम", "डोटी", 29.25, 80.98, "doti"),
+  D("सुदूरपश्चिम", "कैलाली", 28.7, 80.95, "kailali"),
+  D("सुदूरपश्चिम", "कञ्चनपुर", 28.96, 80.18, "kanchanpur", "कंचनपुर"),
+  D("सुदूरपश्चिम", "डडेलधुरा", 29.3, 80.58, "dadeldhura"),
+  D("सुदूरपश्चिम", "बैतडी", 29.5, 80.5, "baitadi"),
+  D("सुदूरपश्चिम", "दार्चुला", 29.85, 80.55, "darchula"),
+  C("पोखरा", "कास्की", "pokhara"),
+  C("विराटनगर", "मोरङ", "biratnagar", "बिराटनगर"),
+  C("धरान", "सुनसरी", "dharan"),
+  C("इटहरी", "सुनसरी", "itahari"),
+  C("जनकपुर", "धनुषा", "janakpur", "जनकपुरधाम"),
+  C("वीरगञ्ज", "पर्सा", "birgunj", "बीरगंज"),
+  C("भरतपुर", "चितवन", "bharatpur"),
+  C("हेटौँडा", "मकवानपुर", "hetauda", "हेटौडा"),
+  C("बुटवल", "रुपन्देही", "butwal"),
+  C("भैरहवा", "रुपन्देही", "bhairahawa", "siddharthanagar"),
+  C("नेपालगञ्ज", "बाँके", "nepalgunj", "नेपालगंज"),
+  C("धनगढी", "कैलाली", "dhangadhi"),
+  C("महेन्द्रनगर", "कञ्चनपुर", "mahendranagar"),
+  C("वीरेन्द्रनगर", "सुर्खेत", "birendranagar", "बीरेन्द्रनगर"),
+  C("दमक", "झापा", "damak"),
+  C("बिर्तामोड", "झापा", "birtamod"),
+  C("भद्रपुर", "झापा", "bhadrapur"),
+  C("घोराही", "दाङ", "ghorahi"),
+  C("तुलसीपुर", "दाङ", "tulsipur"),
+  C("दमौली", "तनहुँ", "damauli"),
+  C("साँफेबगर", "अछाम", "sanfebagar"),
+  C("दिपायल", "डोटी", "dipayal"),
+  C("तानसेन", "पाल्पा", "tansen"),
+  C("मंगलसेन", "अछाम", "mangalsen"),
+  W("अमेरिका", 39, -98, "usa", "united states", "युएसए", "us", "america"),
+  W("बेलायत", 54, -2, "uk", "united kingdom", "यूके", "युके", "england", "लन्डन", "london"),
+  W("अस्ट्रेलिया", -25, 134, "australia", "अष्ट्रेलिया", "sydney", "melbourne"),
+  W("क्यानडा", 56, -106, "canada", "क्यानाडा", "toronto"),
+  W("जापान", 36, 138, "japan", "tokyo"),
+  W("दक्षिण कोरिया", 36, 128, "korea", "south korea", "कोरिया"),
+  W("संयुक्त अरब इमिरेट्स", 24, 54, "uae", "dubai", "दुबई", "abu dhabi"),
+  W("कतार", 25.3, 51.2, "qatar", "doha"),
+  W("साउदी अरब", 24, 45, "saudi", "saudi arabia", "साउदी"),
+  W("कुवेत", 29.3, 47.7, "kuwait"),
+  W("मलेसिया", 4, 102, "malaysia"),
+  W("भारत", 21, 78, "india", "दिल्ली", "मुम्बई", "delhi", "mumbai"),
+  W("जर्मनी", 51, 10, "germany"),
+  W("फ्रान्स", 46, 2, "france"),
+  W("इटली", 42.8, 12.5, "italy"),
+  W("स्पेन", 40, -4, "spain"),
+  W("पोर्चुगल", 39.5, -8, "portugal"),
+  W("चीन", 35, 103, "china"),
+  W("सिङ्गापुर", 1.35, 103.8, "singapore"),
+  W("हङकङ", 22.3, 114.2, "hong kong", "hongkong"),
+  W("बहराइन", 26, 50.5, "bahrain"),
+  W("ओमान", 21, 57, "oman"),
+  W("इजरायल", 31, 35, "israel"),
+  W("न्युजिल्यान्ड", -41, 174, "new zealand"),
+  W("डेनमार्क", 56, 10, "denmark"),
+  W("स्वीडेन", 62, 15, "sweden"),
+  W("नर्वे", 61, 9, "norway"),
+  W("फिनल्यान्ड", 64, 26, "finland"),
+  W("रूस", 60, 100, "russia"),
+  W("बंगलादेश", 24, 90, "bangladesh"),
+  W("थाइल्यान्ड", 15, 101, "thailand"),
+  W("तुर्की", 39, 35, "turkey"),
+  W("युक्रेन", 49, 32, "ukraine"),
+  W("पोल्यान्ड", 52, 19, "poland"),
+  W("माल्टा", 35.9, 14.4, "malta"),
+  W("साइप्रस", 35, 33, "cyprus"),
+  W("मालदिभ्स", 3.2, 73.2, "maldives"),
 ];
+
+export const PLACE_BY_KEY: Record<string, Place> = Object.fromEntries(PLACES.map((p) => [p.key, p]));
+// a town takes the point of its district
+PLACES.forEach((p) => { if (p.level === "city") { const d = PLACE_BY_KEY[p.parent!]; p.lat = d.lat; p.lon = d.lon; p.province = d.province; } });
+/** the place shown on a map: a town shows as its district (never finer), a country as itself */
+export const displayPlace = (p: Place): Place => (p.level === "city" ? PLACE_BY_KEY[p.parent!] : p);
 
 /** words that mean "abroad" (not drawn on the map, counted apart) */
 export const ABROAD = /(अमेरिका|युएसए|\busa\b|\bus\b|बेलायत|यु\.?के|\buk\b|जापान|अष्ट्रेलिया|अस्ट्रेलिया|क्यानडा|क्यानाडा|दुबई|कतार|मलेसिया|कोरिया|भारत|दिल्ली|मुम्बई|बेलायत|जर्मनी|युरोप|सिङ्गापुर|विदेश|abroad|australia|canada|japan|qatar|dubai|korea|india)/i;
 
 const norm = (s: string) => s.toLowerCase().replace(/[.,;()\-–/]/g, " ").replace(/\s+/g, " ").trim();
-const INDEX = PLACES.flatMap((p) => p.alias.map((a) => [norm(a), p] as const)).sort((a, b) => b[0].length - a[0].length);
+const INDEX = PLACES.flatMap((p) => p.alias.map((a) => [norm(a), p] as const)).sort((a, b) => b[0].length - a[0].length || (a[1].level === "city" ? -1 : 0) - (b[1].level === "city" ? -1 : 0));
 
 /** the first known place named in a free-text address, or "abroad", or null */
 export function placeOf(text?: string | null): Place | "abroad" | null {
@@ -48,46 +171,92 @@ export function placeOf(text?: string | null): Place | "abroad" | null {
   return ABROAD.test(t) ? "abroad" : null;
 }
 
+/** One saved place of a person (table person_places). `key` is a gazetteer key; a row with only a `label` is a hand-written place not matched yet. */
+export interface PRow { key: string | null; label: string | null; hidden: boolean }
+export type PlaceKind = "birth" | "residence" | "origin";
+export type PersonPlaces = Record<string, Partial<Record<PlaceKind, PRow>>>;
+
+type Resolved = { place: Place } | "abroad" | "unknown" | "hidden" | "empty";
+/** the saved place if there is one, else the old free-text field matched by name */
+function resolve(p: VPerson, kind: PlaceKind, pp: PersonPlaces | undefined): Resolved {
+  const row = pp?.[p.id]?.[kind];
+  if (row) {
+    if (row.hidden) return "hidden";
+    if (row.key && PLACE_BY_KEY[row.key]) return { place: PLACE_BY_KEY[row.key] };
+    if (row.label?.trim()) {
+      const r = placeOf(row.label);
+      return r === "abroad" ? "abroad" : r ? { place: r } : "unknown";
+    }
+  }
+  const t = kind === "birth" ? p.birth_place : kind === "residence" ? p.address : null;
+  if (!t || !t.trim()) return "empty";
+  const r = placeOf(t);
+  return r === "abroad" ? "abroad" : r ? { place: r } : "unknown";
+}
+
 export interface PlaceStat {
-  /** place name → ids */
+  /** where people are, one point per district / country (a town counts in its district) */
   at: { place: Place; ids: string[] }[];
   abroad: string[];
   /** has text but no known place */
   unknown: string[];
-  /** no text at all */
+  /** no place at all */
   empty: string[];
+  /** chose not to be shown on the map */
+  hidden: string[];
 }
-const tally = (pool: VPerson[], text: (p: VPerson) => string | null | undefined): PlaceStat => {
+const tally = (pool: VPerson[], kind: PlaceKind, pp?: PersonPlaces): PlaceStat => {
   const m = new Map<string, { place: Place; ids: string[] }>();
-  const out: PlaceStat = { at: [], abroad: [], unknown: [], empty: [] };
+  const out: PlaceStat = { at: [], abroad: [], unknown: [], empty: [], hidden: [] };
   pool.forEach((p) => {
-    const t = text(p);
-    if (!t || !t.trim()) return void out.empty.push(p.id);
-    const r = placeOf(t);
+    const r = resolve(p, kind, pp);
+    if (r === "empty") return void out.empty.push(p.id);
+    if (r === "hidden") return void out.hidden.push(p.id);
     if (r === "abroad") return void out.abroad.push(p.id);
-    if (!r) return void out.unknown.push(p.id);
-    (m.get(r.name) || m.set(r.name, { place: r, ids: [] }).get(r.name)!).ids.push(p.id);
+    if (r === "unknown") return void out.unknown.push(p.id);
+    const d = displayPlace(r.place);
+    (m.get(d.key) || m.set(d.key, { place: d, ids: [] }).get(d.key)!).ids.push(p.id);
   });
   out.at = [...m.values()].sort((a, b) => b.ids.length - a.ids.length);
   return out;
 };
 /** where people were born, and where they live now (living people only for "now") */
-export const birthPlaces = (pool: VPerson[]) => tally(pool, (p) => p.birth_place);
-export const livingPlaces = (pool: VPerson[]) => tally(pool.filter((p) => p.is_living !== false), (p) => p.address);
+export const birthPlaces = (pool: VPerson[], pp?: PersonPlaces) => tally(pool, "birth", pp);
+export const livingPlaces = (pool: VPerson[], pp?: PersonPlaces) => tally(pool.filter((p) => p.is_living !== false), "residence", pp);
+export const originPlaces = (pool: VPerson[], pp?: PersonPlaces) => tally(pool, "origin", pp);
 
 /** people whose birthplace and present place are both known and differ: "अछाम → काठमाडौं" */
-export function moves(pool: VPerson[]): { from: string; to: string; ids: string[] }[] {
+export function moves(pool: VPerson[], pp?: PersonPlaces): { from: string; to: string; ids: string[] }[] {
   const m = new Map<string, { from: string; to: string; ids: string[] }>();
+  const nm = (r: Resolved) => (r === "abroad" ? "विदेश" : typeof r === "object" ? displayPlace(r.place).name : null);
   pool.filter((p) => p.is_living !== false).forEach((p) => {
-    const a = placeOf(p.birth_place);
-    const b = placeOf(p.address);
-    const an = a === "abroad" ? "विदेश" : a?.name;
-    const bn = b === "abroad" ? "विदेश" : b?.name;
+    const an = nm(resolve(p, "birth", pp));
+    const bn = nm(resolve(p, "residence", pp));
     if (!an || !bn || an === bn) return;
     const k = an + ">" + bn;
     (m.get(k) || m.set(k, { from: an, to: bn, ids: [] }).get(k)!).ids.push(p.id);
   });
   return [...m.values()].sort((a, b) => b.ids.length - a.ids.length);
+}
+
+/** search the gazetteer by name (Nepali or English, any alias); districts and countries first, then towns */
+export function searchPlaces(q: string, limit = 8): Place[] {
+  const t = norm(q);
+  if (!t) return [];
+  const rank = (p: Place) => {
+    const hits = p.alias.map(norm);
+    const best = hits.some((a) => a === t) ? 0 : hits.some((a) => a.startsWith(t)) ? 1 : hits.some((a) => a.includes(t)) ? 2 : 9;
+    return best * 3 + (p.level === "city" ? 1 : p.level === "country" ? 0 : 0);
+  };
+  return PLACES.map((p) => [p, rank(p)] as const).filter(([, r]) => r < 9 * 3).sort((a, b) => a[1] - b[1]).slice(0, limit).map(([p]) => p);
+}
+
+/** the places nearest to a tapped point on the map (districts only), nearest first */
+export function nearestDistricts(lat: number, lon: number, n = 3): Place[] {
+  const k = Math.cos((28.5 * Math.PI) / 180);
+  return PLACES.filter((p) => p.level === "district")
+    .map((p) => [p, Math.hypot(p.lat - lat, (p.lon - lon) * k)] as const)
+    .sort((a, b) => a[1] - b[1]).slice(0, n).map(([p]) => p);
 }
 
 /** Nepal's border, [lon, lat] points — Natural Earth 1:50m (public domain), via the `world-atlas` data set, rounded to 2 decimals */

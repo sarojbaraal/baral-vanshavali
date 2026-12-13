@@ -223,10 +223,16 @@ function TimeTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
 
 function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
   const [mode, setMode] = useState<"now" | "birth">("now");
-  const now = useMemo(() => livingPlaces(pool), [pool]);
-  const birth = useMemo(() => birthPlaces(pool), [pool]);
-  const mv = useMemo(() => moves(pool), [pool]);
-  const st = mode === "now" ? now : birth;
+  const { personPlaces } = useVansh();
+  const now = useMemo(() => livingPlaces(pool, personPlaces), [pool, personPlaces]);
+  const birth = useMemo(() => birthPlaces(pool, personPlaces), [pool, personPlaces]);
+  const mv = useMemo(() => moves(pool, personPlaces), [pool, personPlaces]);
+  const { perms } = useVansh();
+  const raw = mode === "now" ? now : birth;
+  // living people's present place: a town with fewer than 3 people is not shown to ordinary members (it could point at one household)
+  const small = mode === "now" && !perms.isStaff ? raw.at.filter((s) => s.ids.length < 3) : [];
+  const st = small.length ? { ...raw, at: raw.at.filter((s) => s.ids.length >= 3) } : raw;
+  const smallN = small.reduce((a, s) => a + s.ids.length, 0);
   const T = st.at.reduce((a, s) => a + s.ids.length, 0);
   return (
     <>
@@ -245,7 +251,7 @@ function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
             </div>
           ))}
           {st.abroad.length > 0 && <button type="button" className="lnk" onClick={() => onPick("ठाउँ", "विदेश", st.abroad, T + st.abroad.length)}>🌏 विदेशमा {np(st.abroad.length)} जना</button>}
-          <p className="mut">नक्सामा नदेखिएका: ठाउँ चिनिन नसकेको {np(st.unknown.length)} · ठाउँ नलेखिएको {np(st.empty.length)}।</p>
+          <p className="mut">नक्सामा नदेखिएका: ठाउँ चिनिन नसकेको {np(st.unknown.length)} · ठाउँ नलेखिएको {np(st.empty.length)}{st.hidden.length > 0 && <> · आफैँ नदेखाउने {np(st.hidden.length)}</>}{smallN > 0 && <> · ३ भन्दा कम भएका ठाउँ (गोपनीयताका लागि) {np(smallN)}</>}।</p>
         </div>
         {mv.length > 0 && (
           <div className="card ovc">

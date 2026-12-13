@@ -1584,3 +1584,12 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
 .kc-pop small { grid-column: 2; color: var(--mut); }
 .mc .kc-w { justify-content: center; }
 .mlc > .kc-w { margin-left: auto; }
+
+/* places v1 */
+.plc-edit{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.plc-edit button{flex:1 1 180px;min-height:44px}
+.plc-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.plc-opt{display:flex;justify-content:space-between;align-items:center;text-align:left;min-height:44px}
+.plc-opt small{opacity:.7}
+.plc-map{width:100%;max-height:50vh;cursor:crosshair;touch-action:manipulation}
+.plc-row{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent);display:flex;flex-direction:column;gap:6px}

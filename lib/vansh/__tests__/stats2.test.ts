@@ -8,9 +8,10 @@ const P = (id: string, o: Partial<VPerson> = {}) => person({ id, name: id, gende
 
 describe("places", () => {
   it("matches names, spellings and English, and abroad", () => {
-    expect((placeOf("साँफेबगर, अछाम") as { name: string }).name).toBe("अछाम");
+    expect((placeOf("साँफेबगर, अछाम") as { name: string }).name).toBe("साँफेबगर"); // the town; it counts in its district
     expect((placeOf("Itahari-5, Sunsari") as { name: string }).name).toBe("इटहरी");
-    expect(placeOf("Sydney, Australia")).toBe("abroad");
+    expect((placeOf("Sydney, Australia") as { name: string }).name).toBe("अस्ट्रेलिया");
+    expect(placeOf("somewhere abroad")).toBe("abroad");
     expect(placeOf("कुनै गाउँ")).toBeNull();
     expect(placeOf("")).toBeNull();
   });
@@ -51,5 +52,24 @@ describe("work, learning, marriage", () => {
     const l = livingByDecade(pool);
     expect(l.map((x) => x.ids.length)).toEqual([1, 1, 2, 1]);
     expect(notables(pool, 2083).find((n) => n.label.startsWith("सबैभन्दा ठूला"))?.id).toBe("b");
+  });
+});
+
+import { searchPlaces, nearestDistricts, type PersonPlaces } from "../places";
+describe("places v1", () => {
+  it("search finds by Nepali and English alias", () => {
+    expect(searchPlaces("kathmandu")[0].name).toBe("काठमाडौं");
+    expect(searchPlaces("")).toEqual([]);
+  });
+  it("nearest district to Kathmandu point is Kathmandu", () => {
+    expect(nearestDistricts(27.71, 85.32, 1)[0].name).toBe("काठमाडौं");
+  });
+  it("saved row wins over legacy text; hidden is counted not placed", () => {
+    const mk = (id: string, address: string) => ({ id, is_living: true, address }) as never;
+    const pool = [mk("a", "काठमाडौं"), mk("b", "काठमाडौं")];
+    const pp: PersonPlaces = { a: { residence: { key: "ललितपुर", label: null, hidden: false } }, b: { residence: { key: null, label: null, hidden: true } } };
+    const r = livingPlaces(pool, pp);
+    expect(r.at.map((s) => s.place.name)).toEqual(["ललितपुर"]);
+    expect(r.hidden).toEqual(["b"]);
   });
 });
