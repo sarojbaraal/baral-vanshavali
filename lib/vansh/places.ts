@@ -88,9 +88,12 @@ export const PLACES: Place[] = [
   D("सुदूरपश्चिम", "बैतडी", 29.5, 80.5, "baitadi"),
   D("सुदूरपश्चिम", "दार्चुला", 29.85, 80.55, "darchula"),
   C("पोखरा", "कास्की", "pokhara"),
-  C("विराटनगर", "मोरङ", "biratnagar", "बिराटनगर"),
+  C("विराटनगर", "मोरङ", "biratnagar", "बिराटनगर", "biranagar", "birat nagar", "बिरातनगर", "बिराट", "हाटखोला", "hatkhola", "नेताचौक", "netachowk"),
   C("धरान", "सुनसरी", "dharan"),
-  C("इटहरी", "सुनसरी", "itahari"),
+  C("इटहरी", "सुनसरी", "itahari", "हलगडा", "halgada", "भेटघाट", "झुम्का", "रेडक्रस चोक", "redcross"),
+  C("चक्रघट्टी", "सुनसरी", "chakraghatti", "चक्रघट्टि"),
+  C("कुरुले तेनुपा", "धनकुटा", "कुरुले तनुपा", "कुरुले", "तेनुपा"),
+  C("बेलबारी", "मोरङ", "belbari"),
   C("जनकपुर", "धनुषा", "janakpur", "जनकपुरधाम"),
   C("वीरगञ्ज", "पर्सा", "birgunj", "बीरगंज"),
   C("भरतपुर", "चितवन", "bharatpur"),
@@ -159,7 +162,11 @@ export const displayPlace = (p: Place): Place => (p.level === "city" ? PLACE_BY_
 /** words that mean "abroad" (not drawn on the map, counted apart) */
 export const ABROAD = /(अमेरिका|युएसए|\busa\b|\bus\b|बेलायत|यु\.?के|\buk\b|जापान|अष्ट्रेलिया|अस्ट्रेलिया|क्यानडा|क्यानाडा|दुबई|कतार|मलेसिया|कोरिया|भारत|दिल्ली|मुम्बई|बेलायत|जर्मनी|युरोप|सिङ्गापुर|विदेश|abroad|australia|canada|japan|qatar|dubai|korea|india)/i;
 
-const norm = (s: string) => s.toLowerCase().replace(/[.,;()\-–/]/g, " ").replace(/\s+/g, " ").trim();
+/** spelling-fold: ई/इ, ी/ि, ू/ु, ँ/ं, श/ष/स, व/ब, ण/न and "न्ड/ं" nasals all compare equal, so काठमान्डौ = काठमाडौं and ईटहरी = इटहरी */
+export const norm = (s: string) =>
+  s.toLowerCase().replace(/[ंँ]/g, "").replace(/[ईऊ]/g, (c) => (c === "ई" ? "इ" : "उ")).replace(/ी/g, "ि").replace(/ू/g, "ु")
+    .replace(/[शष]/g, "स").replace(/व/g, "ब").replace(/ण/g, "न").replace(/[ञनङ]्/g, "")
+    .replace(/[.,;()\-–/।]/g, " ").replace(/\s+/g, " ").trim();
 const INDEX = PLACES.flatMap((p) => p.alias.map((a) => [norm(a), p] as const)).sort((a, b) => b[0].length - a[0].length || (a[1].level === "city" ? -1 : 0) - (b[1].level === "city" ? -1 : 0));
 
 /** the first known place named in a free-text address, or "abroad", or null */

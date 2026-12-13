@@ -73,3 +73,16 @@ describe("places v1", () => {
     expect(r.hidden).toEqual(["b"]);
   });
 });
+
+import { norm } from "../places";
+describe("place spelling fold", () => {
+  it("variants compare equal", () => {
+    expect(norm("काठमान्डौ")).toBe(norm("काठमाडौं"));
+    expect(norm("ईटहरी")).toBe(norm("इटहरी"));
+    expect(norm("बीरगंज")).toBe(norm("वीरगञ्ज"));
+  });
+  it("full address resolves to the town", () => {
+    expect((placeOf("ईटहरी -४, भेटघाट चौक, सुनसरी") as { name: string }).name).toBe("इटहरी");
+    expect((placeOf("Biranagar, Hatkhola") as { name: string }).name).toBe("विराटनगर");
+  });
+});
