@@ -1,0 +1,120 @@
+"use client";
+// Place entry — three ways to say where someone was born / lives, all saved the same way (a gazetteer key, or free text kept for the admin to match):
+//  1. type a name → suggestions   2. tap the map of Nepal → nearest districts   3. write it by hand (kept as text, matched later from Admin → ठाउँ मिलान).
+import React, { useMemo, useRef, useState } from "react";
+import { useVansh } from "./VanshContext";
+import type { VPerson } from "@/lib/vansh/types";
+import { NEPAL_OUTLINE, PLACES, PLACE_BY_KEY, displayPlace, nearestDistricts, placeOf, searchPlaces, type Place, type PlaceKind } from "@/lib/vansh/places";
+import { dispName } from "@/lib/vansh/text";
+
+const SC = 84, KX = 0.88, LON0 = 80, LAT1 = 30.5;
+const px = (lon: number) => (lon - LON0) * KX * SC;
+const py = (lat: number) => (LAT1 - lat) * SC;
+const MW = Math.round(px(88.3)), MH = Math.round(py(26.3));
+const OUTLINE = NEPAL_OUTLINE.map(([lo, la], i) => `${i ? "L" : "M"}${px(lo).toFixed(1)} ${py(la).toFixed(1)}`).join(" ") + " Z";
+const KIND_L: Record<PlaceKind, string> = { birth: "जन्मस्थान", residence: "हाल बसेको ठाउँ", origin: "पुर्ख्यौली थलो" };
+const lvl = (p: Place) => (p.level === "district" ? `${p.province} प्रदेश` : p.level === "city" ? `${p.parent} जिल्ला` : "विदेश");
+
+export function PlaceDialog({ p, kind }: { p: VPerson; kind: PlaceKind }) {
+  const { personPlaces, setPersonPlace, closeDialog, toast } = useVansh();
+  const cur = personPlaces[p.id]?.[kind];
+  const legacy = kind === "birth" ? p.birth_place : kind === "residence" ? p.address : "";
+  const [mode, setMode] = useState<"search" | "map" | "text">("search");
+  const [q, setQ] = useState("");
+  const [text, setText] = useState(cur?.label || (cur?.key ? "" : legacy || ""));
+  const [near, setNear] = useState<Place[]>([]);
+  const [pin, setPin] = useState<[number, number] | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const svg = useRef<SVGSVGElement>(null);
+  const hits = useMemo(() => searchPlaces(q, 8), [q]);
+  const countries = useMemo(() => PLACES.filter((x) => x.level === "country"), []);
+  const curPlace = cur?.key ? PLACE_BY_KEY[cur.key] : undefined;
+
+  const save = async (v: { key?: string | null; label?: string | null; hidden?: boolean }, msg = "✅ ठाउँ सुरक्षित भयो") => {
+    setBusy(true);
+    const e = await setPersonPlace(p.id, kind, v);
+    setBusy(false);
+    if (e) return setErr(e);
+    toast(msg);
+    closeDialog();
+  };
+  const tap = (e: React.MouseEvent<SVGSVGElement>) => {
+    const r = svg.current!.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * MW;
+    const y = ((e.clientY - r.top) / r.height) * MH;
+    const lon = x / (KX * SC) + LON0, lat = LAT1 - y / SC;
+    setPin([x, y]);
+    setNear(nearestDistricts(lat, lon, 4));
+  };
+  const Pick = ({ x }: { x: Place }) => (
+    <button type="button" className="ghost plc-opt" disabled={busy} onClick={() => save({ key: x.key })}>
+      <b>{x.name}</b> <small>{lvl(x)}</small>
+    </button>
+  );
+  const guess = placeOf(text);
+
+  return (
+    <>
+      <h3>{KIND_L[kind]} — {dispName(p)}</h3>
+      <p className="mut">
+        अहिले: <b>{cur?.hidden ? "नक्सामा नदेखाउने" : curPlace ? curPlace.name : cur?.label || legacy || "तोकिएको छैन"}</b>
+      </p>
+      <div className="ovseg" role="group" aria-label="ठाउँ राख्ने तरिका">
+        <button className={mode === "search" ? "on" : ""} aria-pressed={mode === "search"} onClick={() => setMode("search")}>🔎 खोज्ने</button>
+        <button className={mode === "map" ? "on" : ""} aria-pressed={mode === "map"} onClick={() => setMode("map")}>🗺 नक्सामा</button>
+        <button className={mode === "text" ? "on" : ""} aria-pressed={mode === "text"} onClick={() => setMode("text")}>✍ आफैँ लेख्ने</button>
+      </div>
+
+      {mode === "search" && (
+        <>
+          <label>
+            जिल्ला, सहर वा देशको नाम
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="जस्तै: काठ, kavre, जापान" autoFocus />
+          </label>
+          <div className="plc-list">
+            {hits.map((x) => <Pick key={x.key} x={x} />)}
+            {q.trim() && hits.length === 0 && <p className="mut">नभेटिएको भए “आफैँ लेख्ने” प्रयोग गर्नुहोस् — एडमिनले पछि मिलाउँछन्।</p>}
+          </div>
+        </>
+      )}
+
+      {mode === "map" && (
+        <>
+          <p className="mut">नक्सामा आफ्नो ठाउँ नजिक थिच्नुहोस् — नजिकका जिल्ला देखिन्छन्। (बिन्दु अनुमानित हो।)</p>
+          <svg ref={svg} viewBox={`0 0 ${MW} ${MH}`} className="nmap plc-map" onClick={tap} role="img" aria-label="नेपालको नक्सा — थिचेर ठाउँ छान्ने">
+            <path d={OUTLINE} fill="color-mix(in srgb, var(--cy, #313d24) 9%, transparent)" stroke="var(--cy, #313d24)" strokeWidth="1.6" strokeLinejoin="round" />
+            {pin && <circle cx={pin[0]} cy={pin[1]} r="7" fill="var(--mg, #c2762b)" stroke="#fff" strokeWidth="2" />}
+          </svg>
+          <div className="plc-list">{near.map((x) => <Pick key={x.key} x={x} />)}</div>
+          <details>
+            <summary>विदेशमा हुनुहुन्छ?</summary>
+            <div className="plc-list">{countries.map((x) => <Pick key={x.key} x={x} />)}</div>
+          </details>
+        </>
+      )}
+
+      {mode === "text" && (
+        <>
+          <label>
+            ठेगाना जस्तो छ त्यस्तै लेख्नुहोस्
+            <input value={text} onChange={(e) => setText(e.target.value)} placeholder="जस्तै: वडा ५, धरान, सुनसरी" />
+          </label>
+          {guess && guess !== "abroad" && <p className="mut">चिनिएको ठाउँ: <b>{displayPlace(guess).name}</b> — नक्सामा यही देखिन्छ।</p>}
+          {guess === "abroad" && <p className="mut">विदेश जस्तो देखिन्छ — देश छान्न “नक्सामा” बाट छान्नुहोस्।</p>}
+          {text.trim() && !guess && <p className="mut">नक्सामा नदेखिन सक्छ; एडमिनले पछि मिलाउँछन्।</p>}
+          <div className="row">
+            <button data-save disabled={busy || !text.trim()} onClick={() => save({ key: guess && guess !== "abroad" ? guess.key : null, label: text.trim() })}>सुरक्षित गर्ने</button>
+          </div>
+        </>
+      )}
+
+      <div className="msg">{err}</div>
+      <div className="row">
+        {cur && !cur.hidden && <button className="ghost" disabled={busy} onClick={() => save({ hidden: true }, "✅ नक्सामा देखिँदैन")}>🙈 नक्सामा नदेखाउने</button>}
+        {cur && <button className="ghost" disabled={busy} onClick={() => save({}, "✅ हटाइयो")}>हटाउने</button>}
+        <button className="ghost" onClick={closeDialog}>रद्द</button>
+      </div>
+    </>
+  );
+}

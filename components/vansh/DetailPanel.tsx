@@ -1,5 +1,6 @@
 "use client";
 // Profile side panel (FamilySearch-style) — ported from the original app.js detail().
+import { PlaceDialog } from "./PlacePicker";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { relMap, relsOf, genNo } from "@/lib/vansh/relations";
 import { ordinalOf } from "@/lib/vansh/kinship";
@@ -432,6 +433,12 @@ export default function DetailPanel({
           <Box c="#14B8A6" ic="📞" l="फोन" lock={lk("phone")} ask={askFn("phone")}>{p.phone}</Box>
           {(isStaff || p.id === me?.position_person_id) && <Box c="#3B82F6" ic="✉️" l="इमेल (लगइन)">{p.email}</Box>}
           <Box c="#8B5CF6" ic="📍" l="ठेगाना" lock={lk("address") && p.is_living !== false} ask={askFn("address")}>{g.addrOf(p)}</Box>
+          {(isStaff || p.id === me?.position_person_id) && (
+            <div className="ib w plc-edit">
+              <button type="button" className="ghost" onClick={() => openDialog(<PlaceDialog p={p} kind="birth" />)}>📌 जन्मस्थान नक्सामा तोक्ने</button>
+              {p.is_living !== false && <button type="button" className="ghost" onClick={() => openDialog(<PlaceDialog p={p} kind="residence" />)}>📍 हाल बसेको ठाउँ तोक्ने</button>}
+            </div>
+          )}
           {fbOk(p.facebook) && (
             <Box c="#1877F2" ic="🔗" l="Facebook">
               <a href={p.facebook!} target="_blank" rel="noopener noreferrer">प्रोफाइल खोल्नुहोस्</a>

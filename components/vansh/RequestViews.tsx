@@ -15,6 +15,7 @@ import { BranchStaffAdmin } from "./BranchStaff";
 import { ActivityPanel } from "./ActivityPanel";
 import { GenerationPanel } from "./GenerationPanel";
 import { KinRulesPanel } from "./KinRulesPanel";
+import { PlaceCleanupPanel } from "./PlaceCleanup";
 import { DownloadRequestsPanel } from "./DownloadRequests";
 import { AnchorRequestsPanel, PreviewAsPanel, ViewRequestsPanel } from "./ViewAccess";
 import { reviewIssues } from "@/lib/vansh/review";
@@ -87,7 +88,7 @@ const GROUPS: [string, Sec[]][] = [
   ["डाटा र नियम", ["rev", "hist", "rules", "gen", "kin", "as"]],
 ];
 const ATTN: Sec[] = ["req", "msg", "view", "dl", "new", "rev"]; // a count here means something is waiting
-type Sec = "dl" | "kin" | "gen" | "req" | "new" | "mem" | "hist" | "rev" | "view" | "as" | "msg" | "hid" | "scope" | "rules" | "act";
+type Sec = "dl" | "kin" | "plc" | "gen" | "req" | "new" | "mem" | "hist" | "rev" | "view" | "as" | "msg" | "hid" | "scope" | "rules" | "act";
 interface SiteMsg { id: string; kind: "contact" | "problem"; name: string | null; email: string | null; subject: string | null; body: string; page: string | null; sender: string | null; status: "new" | "read" | "done"; created_at: string; replies?: { id: string; body: string; status: string; at: string; by: string }[] }
 
 /** One reply box under a message: written here, e-mailed to the sender by the reply-message function. */
@@ -424,6 +425,7 @@ export function AdminView() {
     rules: ["📖 नियम र परिभाषा", 0],
     gen: ["🧬 पुस्ता-आधार", 0],
     kin: ["🔗 साइनो नियम", 0],
+    plc: ["📍 ठाउँ मिलान", 0],
     as: ["🔎 पूर्वावलोकन", 0],
     act: ["📊 सक्रियता", 0],
     msg: ["📩 सन्देश", msgs.filter((m) => m.status === "new").length],
@@ -514,6 +516,8 @@ export function AdminView() {
     body = <DownloadRequestsPanel onCount={setDlN} />;
   } else if (cur === "kin") {
     body = <KinRulesPanel />;
+  } else if (cur === "plc") {
+    body = <PlaceCleanupPanel />;
   } else if (cur === "act") {
     body = <ActivityPanel />;
   } else if (cur === "as") {
