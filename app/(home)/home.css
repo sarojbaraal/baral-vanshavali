@@ -368,3 +368,14 @@ body { margin: 0; background: #f5f0e6; }
   .hist p, .hm p.lede, .hm section > p { text-align: justify; text-justify: inter-word; text-align-last: left; hyphens: manual; line-break: strict; word-break: normal; overflow-wrap: break-word; }
   .hist p.mut, .hist .ev, .hm .hero p { text-align: left; }
 }
+
+/* भौगोलिक सम्पदा (members' home) */
+.geo { background: var(--c-paper); border-block: 1px solid var(--c-line); }
+.geo-maps { display: grid; gap: 1rem; margin-top: 1rem; }
+.geo-maps .card { background: #fff; border: 1px solid var(--c-line); border-radius: 14px; padding: .8rem; }
+.geo-maps h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
+.geo-maps .nmap, .geo-maps .wmap { width: 100%; height: auto; display: block; }
+.geo-maps .ovx { cursor: pointer; }
+.geo-maps .mut { color: var(--c-mut); font-size: .85rem; margin: .4rem 0 0; }
+.stat-tiles .tile { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: .8rem 1rem; border: 1px solid var(--c-line); border-radius: 14px; background: #fff; }
+@media (min-width: 900px) { .geo-maps { grid-template-columns: 1fr 1fr; align-items: start; } }

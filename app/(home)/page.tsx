@@ -3,6 +3,7 @@ import Link from "next/link";
 import PageShell from "@/components/site/PageShell";
 import MemberHero from "@/components/site/MemberHero";
 import MemberDash from "@/components/site/MemberDash";
+import MemberGeo from "@/components/site/MemberGeo";
 import Faq from "@/components/site/Faq";
 import SiteTour from "@/components/site/SiteTour";
 import { tornPath } from "./torn";
@@ -138,6 +139,7 @@ export default function HomePage() {
       </section>
 
       <MemberDash />
+      <MemberGeo />
 
       <section className="sec glimpse" aria-labelledby="g-h">
         <div className="sec-in">

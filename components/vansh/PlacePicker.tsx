@@ -4,14 +4,14 @@
 import React, { useMemo, useRef, useState } from "react";
 import { useVansh } from "./VanshContext";
 import type { VPerson } from "@/lib/vansh/types";
-import { NEPAL_OUTLINE, PLACES, PLACE_BY_KEY, displayPlace, nearestDistricts, placeOf, searchPlaces, type Place, type PlaceKind } from "@/lib/vansh/places";
+import { DISTRICT_PATH, NEPAL_PATH } from "@/lib/vansh/nepalGeo";
+import { PLACES, PLACE_BY_KEY, displayPlace, nearestDistricts, placeOf, searchPlaces, type Place, type PlaceKind } from "@/lib/vansh/places";
 import { dispName } from "@/lib/vansh/text";
 
 const SC = 84, KX = 0.88, LON0 = 80, LAT1 = 30.5;
 const px = (lon: number) => (lon - LON0) * KX * SC;
 const py = (lat: number) => (LAT1 - lat) * SC;
 const MW = Math.round(px(88.3)), MH = Math.round(py(26.3));
-const OUTLINE = NEPAL_OUTLINE.map(([lo, la], i) => `${i ? "L" : "M"}${px(lo).toFixed(1)} ${py(la).toFixed(1)}`).join(" ") + " Z";
 const KIND_L: Record<PlaceKind, string> = { birth: "जन्मस्थान", residence: "हाल बसेको ठाउँ", origin: "पुर्ख्यौली थलो" };
 const lvl = (p: Place) => (p.level === "district" ? `${p.province} प्रदेश` : p.level === "city" ? `${p.parent} जिल्ला` : "विदेश");
 
@@ -105,7 +105,10 @@ export function PlaceDialog({ p, kind }: { p: VPerson; kind: PlaceKind }) {
     const y = ((e.clientY - r.top) / r.height) * MH;
     const lon = x / (KX * SC) + LON0, lat = LAT1 - y / SC;
     setPin([x, y]);
-    setNear(nearestDistricts(lat, lon, 4));
+    const hit = (e.target as SVGElement).getAttribute?.("data-d");
+    const d = hit ? PLACE_BY_KEY[hit] : undefined;
+    // the tapped district first, then its neighbours
+    setNear(d ? [d, ...nearestDistricts(lat, lon, 4).filter((x) => x.key !== d.key)].slice(0, 4) : nearestDistricts(lat, lon, 4));
   };
   const Pick = ({ x }: { x: Place }) => (
     <button type="button" className="ghost plc-opt" disabled={busy} onClick={() => save({ key: x.key })}>
@@ -141,9 +144,13 @@ export function PlaceDialog({ p, kind }: { p: VPerson; kind: PlaceKind }) {
 
       {mode === "map" && (
         <>
-          <p className="mut">नक्सामा आफ्नो ठाउँ नजिक थिच्नुहोस् — नजिकका जिल्ला देखिन्छन्। (बिन्दु अनुमानित हो।)</p>
+          <p className="mut">नक्सामा आफ्नो जिल्ला थिच्नुहोस् — त्यो जिल्ला र नजिकका जिल्ला तल देखिन्छन्।</p>
           <svg ref={svg} viewBox={`0 0 ${MW} ${MH}`} className="nmap plc-map" onClick={tap} role="img" aria-label="नेपालको नक्सा — थिचेर ठाउँ छान्ने">
-            <path d={OUTLINE} fill="color-mix(in srgb, var(--cy, #313d24) 9%, transparent)" stroke="var(--cy, #313d24)" strokeWidth="1.6" strokeLinejoin="round" />
+            <path d={NEPAL_PATH} fill="color-mix(in srgb, var(--cy, #313d24) 7%, transparent)" />
+            {Object.entries(DISTRICT_PATH).map(([d, path]) => (
+              <path key={d} data-d={d} d={path} fill={near[0]?.name === d ? "color-mix(in srgb, var(--mg, #c2762b) 45%, transparent)" : "transparent"} stroke="var(--cy, #313d24)" strokeOpacity=".3" strokeWidth=".6" strokeLinejoin="round" />
+            ))}
+            <path d={NEPAL_PATH} fill="none" stroke="var(--cy, #313d24)" strokeWidth="1.6" strokeLinejoin="round" pointerEvents="none" />
             {pin && <circle cx={pin[0]} cy={pin[1]} r="7" fill="var(--mg, #c2762b)" stroke="#fff" strokeWidth="2" />}
           </svg>
           <div className="plc-list">{near.map((x) => <Pick key={x.key} x={x} />)}</div>
