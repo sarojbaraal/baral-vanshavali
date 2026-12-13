@@ -2,7 +2,8 @@
 // Two small hand-drawn SVG charts for the family statistics: a line chart over time and a bubble map of Nepal.
 // Everything is tappable (it hands back the people behind the dot), and no chart library is loaded.
 import React from "react";
-import { NEPAL_OUTLINE, type Place } from "@/lib/vansh/places";
+import { type Place } from "@/lib/vansh/places";
+import { DISTRICT_PATH, NEPAL_PATH } from "@/lib/vansh/nepalGeo";
 import { np } from "@/lib/vansh/text";
 import { WORLD_H, WORLD_PATH, WORLD_W, worldXY } from "@/lib/vansh/worldMap";
 
@@ -63,18 +64,37 @@ const SC = 84, KX = 0.88, LON0 = 80, LAT1 = 30.5;
 const px = (lon: number) => (lon - LON0) * KX * SC;
 const py = (lat: number) => (LAT1 - lat) * SC;
 
-export function NepalMap({ title, spots, onPick, note }: { title: string; spots: { place: Place; ids: string[] }[]; onPick: (t: string, l: string, ids: string[], total: number) => void; note?: string }) {
+/** a curved line from a to b, bowed upwards, as an SVG path */
+const arcPath = (ax: number, ay: number, bx: number, by: number, bow = 0.22) => {
+  const mx = (ax + bx) / 2, my = (ay + by) / 2, dx = bx - ax, dy = by - ay;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = (dy / len) * (dx >= 0 ? -1 : 1), ny = (-dx / len) * (dx >= 0 ? -1 : 1);
+  return `M${ax.toFixed(1)} ${ay.toFixed(1)}Q${(mx + nx * len * bow).toFixed(1)} ${(my + ny * len * bow).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
+};
+export interface MapArc { from: Place; to: Place; ids: string[] }
+
+export function NepalMap({ title, spots, onPick, note, arcs }: { title: string; spots: { place: Place; ids: string[] }[]; onPick: (t: string, l: string, ids: string[], total: number) => void; note?: string; arcs?: MapArc[] }) {
   const W = Math.round(px(88.3)), H = Math.round(py(26.3));
   const total = spots.reduce((a, s) => a + s.ids.length, 0) || 1;
   const max = Math.max(1, ...spots.map((s) => s.ids.length));
-  const r = (n: number) => 6 + Math.sqrt(n / max) * 20;
-  const outline = NEPAL_OUTLINE.map(([lo, la], i) => `${i ? "L" : "M"}${px(lo).toFixed(1)} ${py(la).toFixed(1)}`).join(" ") + " Z";
+  const r = (n: number) => 5 + Math.sqrt(n / max) * 16;
+  const byDist = new Map(spots.map((s) => [s.place.name, s.ids.length]));
   const label = new Set(spots.slice(0, 6).map((s) => s.place.name));
   return (
     <div className="card ovc">
       <h3>{title}</h3>
       <svg viewBox={`0 0 ${W} ${H}`} className="nmap" role="img" aria-label={title}>
-        <path d={outline} fill="color-mix(in srgb, var(--cy, #313d24) 9%, transparent)" stroke="var(--cy, #313d24)" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d={NEPAL_PATH} fill="color-mix(in srgb, var(--cy, #313d24) 7%, transparent)" />
+        {Object.entries(DISTRICT_PATH).map(([d, path]) => {
+          const n = (byDist.get(d) || 0) / max;
+          return <path key={d} d={path} fill={n ? `color-mix(in srgb, var(--mg, #c2762b) ${Math.round(14 + n * 46)}%, transparent)` : "none"} stroke="var(--cy, #313d24)" strokeOpacity=".28" strokeWidth=".6" strokeLinejoin="round" />;
+        })}
+        <path d={NEPAL_PATH} fill="none" stroke="var(--cy, #313d24)" strokeWidth="1.6" strokeLinejoin="round" />
+        {arcs?.filter((a) => a.from.level !== "country" && a.to.level !== "country").map((a) => (
+          <path key={a.from.key + a.to.key} d={arcPath(px(a.from.lon), py(a.from.lat), px(a.to.lon), py(a.to.lat))} fill="none" stroke="var(--mg, #c2762b)" strokeOpacity=".7" strokeWidth={1 + Math.min(4, a.ids.length / 2)} strokeLinecap="round" className="ovx" onClick={() => onPick("बसाइँसराइ", `${a.from.name} → ${a.to.name}`, a.ids, a.ids.length)}>
+            <title>{`${a.from.name} → ${a.to.name}: ${np(a.ids.length)} जना`}</title>
+          </path>
+        ))}
         {[...spots].reverse().map((s) => (
           <g key={s.place.name} className="ovx" onClick={() => onPick(title, s.place.name, s.ids, total)}>
             <circle cx={px(s.place.lon)} cy={py(s.place.lat)} r={r(s.ids.length)} fill="var(--mg, #c2762b)" opacity=".62" stroke="var(--mg, #c2762b)" strokeWidth="1.4">
@@ -92,7 +112,7 @@ export function NepalMap({ title, spots, onPick, note }: { title: string; spots:
 }
 
 /** Bubble map of the world for people living abroad (Natural Earth outline); a bubble is a country. Tap → the people. */
-export function WorldMap({ title, spots, onPick, note }: { title: string; spots: { place: Place; ids: string[] }[]; onPick: (t: string, l: string, ids: string[], total: number) => void; note?: string }) {
+export function WorldMap({ title, spots, onPick, note, arcs }: { title: string; spots: { place: Place; ids: string[] }[]; onPick: (t: string, l: string, ids: string[], total: number) => void; note?: string; arcs?: MapArc[] }) {
   const total = spots.reduce((a, s) => a + s.ids.length, 0) || 1;
   const max = Math.max(1, ...spots.map((s) => s.ids.length));
   const r = (n: number) => 2 + Math.sqrt(n / max) * 6;
@@ -104,6 +124,14 @@ export function WorldMap({ title, spots, onPick, note }: { title: string; spots:
       <svg viewBox={`0 0 ${WORLD_W} ${WORLD_H}`} className="wmap" style={{ overflow: "hidden" }} role="img" aria-label={title}>
         <path d={WORLD_PATH} fill="color-mix(in srgb, var(--cy, #313d24) 9%, transparent)" stroke="var(--cy, #313d24)" strokeWidth=".5" strokeLinejoin="round" />
         <circle cx={nx} cy={ny} r="1.8" fill="var(--cy, #313d24)"><title>नेपाल</title></circle>
+        {arcs?.filter((a) => a.to.level === "country").map((a) => {
+          const [ax, ay] = worldXY(a.from.lat, a.from.lon), [bx, by] = worldXY(a.to.lat, a.to.lon);
+          return (
+            <path key={a.from.key + a.to.key} d={arcPath(ax, ay, bx, by, 0.3)} fill="none" stroke="var(--mg, #c2762b)" strokeOpacity=".65" strokeWidth={.6 + Math.min(2.5, a.ids.length / 3)} strokeLinecap="round" className="ovx" onClick={() => onPick("बसाइँसराइ", `${a.from.name} → ${a.to.name}`, a.ids, a.ids.length)}>
+              <title>{`${a.from.name} → ${a.to.name}: ${np(a.ids.length)} जना`}</title>
+            </path>
+          );
+        })}
         {[...spots].reverse().map((s) => {
           const [x, y] = worldXY(s.place.lat, s.place.lon);
           return (
