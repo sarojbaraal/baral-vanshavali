@@ -11,7 +11,7 @@ import StatDrawer, { type DrawerRow } from "@/components/site/StatDrawer";
 import { PersonForm } from "./PersonDialogs";
 import { byGeneration, dataHealth, decadeSeries, educationLevels, generationGap, householdSizes, livingByDecade, marriageAge, notables, summary, topOccupations } from "@/lib/vansh/stats";
 import { birthPlaces, historyMoves, livingPlaces, moveArcs, moves, nepalSpots, worldSpots, type PlaceMove } from "@/lib/vansh/places";
-import { LineChart, NepalMap, WorldMap } from "./StatCharts";
+import { LineChart, NepalMap, RouteMap, WorldMap } from "./StatCharts";
 
 type TabKey = "sum" | "gen" | "time" | "place" | "fam" | "work" | "data";
 const TABS_: [TabKey, string, boolean?][] = [["sum", "सारांश"], ["gen", "पुस्ता"], ["time", "समय"], ["place", "ठाउँ"], ["fam", "परिवार"], ["work", "पेशा र शिक्षा"], ["data", "डेटा", true]];
@@ -245,8 +245,8 @@ function MoveTime({ moves: ms, onPick }: { moves: PlaceMove[]; onPick: Pick }) {
 }
 
 function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
-  const [mode, setMode] = useState<"now" | "birth" | "move">("now");
-  const { personPlaces, placeCfg, placesVer, placeHistory, perms } = useVansh();
+  const [mode, setMode] = useState<"now" | "birth" | "move" | "root">("now");
+  const { personPlaces, placeCfg, placesVer, placeHistory, perms, heritage } = useVansh();
   /* eslint-disable react-hooks/exhaustive-deps -- placesVer: the gazetteer (admin-added places) changed */
   const now = useMemo(() => livingPlaces(pool, personPlaces), [pool, personPlaces, placesVer]);
   const birth = useMemo(() => birthPlaces(pool, personPlaces), [pool, personPlaces, placesVer]);
@@ -271,7 +271,18 @@ function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
         <button className={mode === "now" ? "on" : ""} aria-pressed={mode === "now"} onClick={() => setMode("now")}>हाल बसेको ठाउँ</button>
         <button className={mode === "birth" ? "on" : ""} aria-pressed={mode === "birth"} onClick={() => setMode("birth")}>जन्मस्थान</button>
         <button className={mode === "move" ? "on" : ""} aria-pressed={mode === "move"} onClick={() => setMode("move")}>बसाइँसराइ</button>
+        {heritage.length > 0 && <button className={mode === "root" ? "on" : ""} aria-pressed={mode === "root"} onClick={() => setMode("root")}>मूलथलो</button>}
       </div>
+      {mode === "root" ? (
+        <div className="ovgrid">
+          <RouteMap title="पुर्खाको बाटो — विश्व" items={heritage} scope="world" />
+          <RouteMap title="पुर्खाको बाटो — नेपाल" items={heritage} scope="nepal" />
+          <div className="card ovc">
+            <h3>मूलथलोको क्रम</h3>
+            {heritage.map((h, i) => <div className="ovb" key={h.id}><span><b>{np(i + 1)}.</b> {h.name}</span><small>{h.era || ""}</small></div>)}
+          </div>
+        </div>
+      ) : (
       <div className="ovgrid">
         <NepalMap title={mode === "birth" ? "सदस्यको जन्मस्थान" : mode === "move" ? "जन्मस्थानबाट अहिलेको ठाउँ" : "जीवित सदस्य कहाँ बस्छन्"} spots={nepalSpots(st)} arcs={arcs} onPick={onPick}
           note="नेपालको २०७७ को आधिकारिक नक्सा (कालापानी–लिपुलेक–लिम्पियाधुरा सहित) र जिल्ला सीमा; बिन्दु अनुमानित (जिल्लाको बीच)। थिच्दा सदस्य खुल्छन्।" />
@@ -306,6 +317,7 @@ function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
           </div>
         )}
       </div>
+      )}
     </>
   );
 }

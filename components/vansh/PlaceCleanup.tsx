@@ -7,6 +7,70 @@ import { dispName } from "@/lib/vansh/text";
 
 type Row = { id: string; kind: PlaceKind; text: string; sug: string | null; abroad: boolean };
 
+/** Admin: मूलथलो — the family's ancestral places in route order (shown to every member as numbered points joined by a dashed route). */
+function HeritagePanel() {
+  const { perms, heritage, saveHeritage, deleteHeritage, toast } = useVansh();
+  const [id, setId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [seq, setSeq] = useState("");
+  const [era, setEra] = useState("");
+  const [note, setNote] = useState("");
+  const [q, setQ] = useState("");
+  const [key, setKey] = useState<string | null>(null);
+  const [lat, setLat] = useState("");
+  const [lon, setLon] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!perms.isAdm) return null;
+  const reset = () => { setId(null); setName(""); setSeq(""); setEra(""); setNote(""); setQ(""); setKey(null); setLat(""); setLon(""); };
+  const edit = (h: (typeof heritage)[number]) => {
+    setId(h.id); setName(h.name); setSeq(String(h.seq)); setEra(h.era || ""); setNote(h.note || ""); setKey(h.key); setQ(""); setLat(h.lat != null ? String(h.lat) : ""); setLon(h.lon != null ? String(h.lon) : "");
+  };
+  const save = async () => {
+    const la = lat.trim() ? Number(lat) : null, lo = lon.trim() ? Number(lon) : null;
+    if (!key && (la === null || lo === null || Number.isNaN(la) || Number.isNaN(lo))) return toast("⚠ सूचीबाट ठाउँ छान्नुहोस् वा अक्षांश/देशान्तर दिनुहोस् (जस्तै 27.06 र 79.92)");
+    const n = seq.trim() ? Number(seq) : heritage.length + 1;
+    if (!Number.isInteger(n)) return toast("⚠ क्रम पूर्ण सङ्ख्या हुनुपर्छ");
+    setBusy(true);
+    const e = await saveHeritage({ id, seq: n, name, key, lat: key ? null : la, lon: key ? null : lo, era, note });
+    setBusy(false);
+    if (e) return toast("⚠ " + e);
+    toast("✅ मूलथलो सुरक्षित भयो");
+    reset();
+  };
+  return (
+    <div className="card">
+      <h3>🏛 मूलथलो (पुर्खाको बसाइँको बाटो)</h3>
+      <p className="mut">पुर्खा जहाँबाट आए/बसे — क्रम अनुसार (१, २, ३…)। नेपालभित्रको भए जिल्ला/देश सूचीबाट छान्नुहोस्; बाहिरको भए अक्षांश/देशान्तर दिनुहोस् (गुगल नक्सामा ठाउँ थिचेर देखिने सङ्ख्या)। सबै सदस्यले होम पेज र तथ्यांकमा देख्छन्।</p>
+      <label>ठाउँको नाम<input value={name} onChange={(e) => setName(e.target.value)} placeholder="जस्तै: कन्नौज" /></label>
+      <label>क्रम<input inputMode="numeric" value={seq} onChange={(e) => setSeq(e.target.value)} placeholder={String(heritage.length + 1)} /></label>
+      <label>समय / युग (ऐच्छिक)<input value={era} onChange={(e) => setEra(e.target.value)} placeholder="जस्तै: करिब १५औँ शताब्दी" /></label>
+      <label>टिप्पणी (ऐच्छिक)<textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+      <label>नक्सामा ठाउँ — सूचीबाट (जिल्ला/देश)
+        <input value={key ? PLACE_BY_KEY[key]?.name || "" : q} onChange={(e) => { setKey(null); setQ(e.target.value); }} placeholder="खोज्नुहोस्: अछाम, भारत…" />
+      </label>
+      {!key && q.trim() && (
+        <div className="plc-list">{searchPlaces(q, 5).map((x) => <button key={x.key} type="button" className="ghost plc-opt" onClick={() => setKey(x.key)}>{x.name}</button>)}</div>
+      )}
+      {!key && (
+        <div className="row">
+          <input inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} placeholder="अक्षांश 27.06" aria-label="अक्षांश" />
+          <input inputMode="decimal" value={lon} onChange={(e) => setLon(e.target.value)} placeholder="देशान्तर 79.92" aria-label="देशान्तर" />
+        </div>
+      )}
+      <div className="row"><button disabled={busy || !name.trim()} onClick={save}>{id ? "सुरक्षित गर्ने" : "थप्ने"}</button>{id && <button className="ghost" onClick={reset}>रद्द</button>}</div>
+      {heritage.map((h, i) => (
+        <div className="plc-row" key={h.id}>
+          <div><b>{i + 1}. {h.name}</b> <small>क्रम {h.seq}{h.era ? ` · ${h.era}` : ""}</small>{h.note && <div className="mut">{h.note}</div>}</div>
+          <div className="row">
+            <button className="ghost" onClick={() => edit(h)}>सच्याउने</button>
+            <button className="ghost" onClick={async () => { if (!confirm(`"${h.name}" हटाउने?`)) return; const e = await deleteHeritage(h.id); toast(e ? "⚠ " + e : "✅ हटाइयो"); }}>हटाउने</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Admin: how finely ordinary members see places, and the list of local places (villages / toles) added by hand. */
 function PlaceControl() {
   const { perms, placeCfg, setPlaceCfg, customPlaces, addCustomPlace, delCustomPlace, toast } = useVansh();
@@ -140,6 +204,7 @@ export function PlaceCleanupPanel() {
   return (
     <>
     <PlaceControl />
+    <HeritagePanel />
     <div className="card">
       <h3>📍 ठाउँ मिलान</h3>
       <p className="mut">पुराना लेखिएका जन्मस्थान/ठेगानालाई जिल्ला वा देशसँग जोड्ने। मिलाएपछि मात्र तथ्यांकको नक्सामा सही देखिन्छ। मूल पाठ नमेटिने।</p>

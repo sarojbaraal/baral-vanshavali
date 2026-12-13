@@ -119,3 +119,15 @@ describe("residence history", () => {
     expect(nepalSpots(st).map((s) => s.place.name)).toEqual(["सुनसरी"]);
   });
 });
+
+import { heritagePoint, inNepal } from "../places";
+describe("heritage points", () => {
+  it("a gazetteer key wins, else own coordinates; Nepal bounds", () => {
+    const base = { id: "1", seq: 1, name: "x", era: null, note: null };
+    expect(heritagePoint({ ...base, key: "अछाम", lat: null, lon: null })).toEqual({ lat: 29.05, lon: 81.25 });
+    expect(heritagePoint({ ...base, key: null, lat: 27.06, lon: 79.92 })).toEqual({ lat: 27.06, lon: 79.92 });
+    expect(heritagePoint({ ...base, key: null, lat: null, lon: null })).toBeNull();
+    expect(inNepal({ lat: 29.05, lon: 81.25 })).toBe(true);
+    expect(inNepal({ lat: 27.06, lon: 79.92 })).toBe(false);
+  });
+});
