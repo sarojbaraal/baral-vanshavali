@@ -2,7 +2,7 @@
 // Two small hand-drawn SVG charts for the family statistics: a line chart over time and a bubble map of Nepal.
 // Everything is tappable (it hands back the people behind the dot), and no chart library is loaded.
 import React from "react";
-import { type Place } from "@/lib/vansh/places";
+import { heritagePoint, inNepal, type Heritage, type Place } from "@/lib/vansh/places";
 import { DISTRICT_PATH, NEPAL_PATH } from "@/lib/vansh/nepalGeo";
 import { np } from "@/lib/vansh/text";
 import { WORLD_H, WORLD_PATH, WORLD_W, worldXY } from "@/lib/vansh/worldMap";
@@ -138,6 +138,46 @@ export function WorldMap({ title, spots, onPick, note, arcs }: { title: string; 
             <g key={s.place.key} className="ovx" onClick={() => onPick(title, s.place.name, s.ids, total)}>
               <circle cx={x} cy={y} r={r(s.ids.length)} fill="var(--mg, #c2762b)" opacity=".62" stroke="var(--mg, #c2762b)" strokeWidth=".6"><title>{`${s.place.name}: ${np(s.ids.length)} जना`}</title></circle>
               {label.has(s.place.name) && <text x={x} y={y - r(s.ids.length) - 1.5} textAnchor="middle" fontSize="6" fontWeight="700" fill="currentColor" stroke="var(--solid, #fff)" strokeWidth="1.6" paintOrder="stroke">{s.place.name}</text>}
+            </g>
+          );
+        })}
+      </svg>
+      {note && <p className="mut">{note}</p>}
+    </div>
+  );
+}
+
+/** मूलथलो: the family's ancestral places in order, joined by a route. `scope` "nepal" shows the places inside Nepal on the district map, "world" all of them. */
+export function RouteMap({ title, items, scope, note, onPick }: { title: string; items: Heritage[]; scope: "nepal" | "world"; note?: string; onPick?: (h: Heritage) => void }) {
+  const pts = items.map((h, i) => ({ h, i, pt: heritagePoint(h) })).filter((x): x is { h: Heritage; i: number; pt: { lat: number; lon: number } } => !!x.pt);
+  const use = scope === "nepal" ? pts.filter((x) => inNepal(x.pt)) : pts;
+  if (!use.length) return null;
+  const W = scope === "nepal" ? Math.round(px(88.3)) : WORLD_W, H = scope === "nepal" ? Math.round(py(26.3)) : WORLD_H;
+  const xy = (pt: { lat: number; lon: number }): [number, number] => (scope === "nepal" ? [px(pt.lon), py(pt.lat)] : worldXY(pt.lat, pt.lon));
+  const rad = scope === "nepal" ? 11 : 4.2;
+  return (
+    <div className="card ovc">
+      <h3>{title}</h3>
+      <svg viewBox={`0 0 ${W} ${H}`} className={scope === "nepal" ? "nmap" : "wmap"} style={{ overflow: "hidden" }} role="img" aria-label={title}>
+        {scope === "nepal" ? (
+          <>
+            <path d={NEPAL_PATH} fill="color-mix(in srgb, var(--cy, #313d24) 7%, transparent)" />
+            {Object.values(DISTRICT_PATH).map((d, i) => <path key={i} d={d} fill="none" stroke="var(--cy, #313d24)" strokeOpacity=".28" strokeWidth=".6" />)}
+            <path d={NEPAL_PATH} fill="none" stroke="var(--cy, #313d24)" strokeWidth="1.6" strokeLinejoin="round" />
+          </>
+        ) : (
+          <path d={WORLD_PATH} fill="color-mix(in srgb, var(--cy, #313d24) 9%, transparent)" stroke="var(--cy, #313d24)" strokeWidth=".5" strokeLinejoin="round" />
+        )}
+        {use.slice(1).map((x, k) => {
+          const a = xy(use[k].pt), b = xy(x.pt);
+          return <path key={x.h.id} d={arcPath(a[0], a[1], b[0], b[1], scope === "nepal" ? 0.18 : 0.25)} fill="none" stroke="var(--mg, #c2762b)" strokeWidth={scope === "nepal" ? 2 : 0.9} strokeDasharray={scope === "nepal" ? "5 4" : "2.2 1.8"} strokeLinecap="round" />;
+        })}
+        {use.map((x) => {
+          const [cx, cy] = xy(x.pt);
+          return (
+            <g key={x.h.id} className="ovx" onClick={() => onPick?.(x.h)}>
+              <circle cx={cx} cy={cy} r={rad} fill="var(--mg, #c2762b)" stroke="#fff" strokeWidth={scope === "nepal" ? 1.6 : .7}><title>{x.h.name}{x.h.era ? ` · ${x.h.era}` : ""}</title></circle>
+              <text x={cx} y={cy + (scope === "nepal" ? 4 : 1.6)} textAnchor="middle" fontSize={scope === "nepal" ? 11 : 4.6} fontWeight="700" fill="#fff">{np(x.i + 1)}</text>
             </g>
           );
         })}

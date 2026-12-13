@@ -332,3 +332,13 @@ export function moveArcs(pool: VPerson[], pp?: PersonPlaces): Arc[] {
   });
   return [...m.values()].sort((x, y) => y.ids.length - x.ids.length);
 }
+
+/** मूलथलो — an ancestral place, in route order */
+export interface Heritage { id: string; seq: number; name: string; key: string | null; lat: number | null; lon: number | null; era: string | null; note: string | null }
+/** where it is on the map: the gazetteer place if it has one, otherwise its own coordinates */
+export function heritagePoint(h: Heritage): { lat: number; lon: number } | null {
+  const pl = h.key ? PLACE_BY_KEY[h.key] : undefined;
+  if (pl) return { lat: pl.lat, lon: pl.lon };
+  return h.lat != null && h.lon != null ? { lat: h.lat, lon: h.lon } : null;
+}
+export const inNepal = (pt: { lat: number; lon: number }) => pt.lat > 26.3 && pt.lat < 30.5 && pt.lon > 80 && pt.lon < 88.3;

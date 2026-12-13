@@ -379,3 +379,5 @@ body { margin: 0; background: #f5f0e6; }
 .geo-maps .mut { color: var(--c-mut); font-size: .85rem; margin: .4rem 0 0; }
 .stat-tiles .tile { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: .8rem 1rem; border: 1px solid var(--c-line); border-radius: 14px; background: #fff; }
 @media (min-width: 900px) { .geo-maps { grid-template-columns: 1fr 1fr; align-items: start; } }
+.geo-route { margin: 1rem 0 0; padding-left: 1.4rem; display: grid; gap: .5rem; }
+.geo-route li p { margin: .15rem 0 0; color: var(--c-mut); font-size: .92rem; }

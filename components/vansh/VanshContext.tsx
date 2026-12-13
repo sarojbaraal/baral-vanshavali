@@ -9,7 +9,7 @@ import { printable } from "@/lib/vansh/hidden";
 import { guardDb } from "@/lib/vansh/previewGuard";
 import { generationMap, type GenAnchor } from "@/lib/vansh/generation";
 import { setKinRules, type KinRule } from "@/lib/vansh/kinship";
-import { setCustomPlaces, type CustomPlace, type HistRow, type PersonPlaces, type PlaceKind } from "@/lib/vansh/places";
+import { setCustomPlaces, type CustomPlace, type Heritage, type HistRow, type PersonPlaces, type PlaceKind } from "@/lib/vansh/places";
 import {
   computeAccess, createGraph, hasClaim, hasPos, makePerms, myPos, myRoles,
   type Access, type Graph, type Perms,
@@ -65,6 +65,10 @@ export interface Vansh {
   placesVer: number;
   /** past stays (and "since" years of the current place), BS years */
   placeHistory: HistRow[];
+  /** मूलथलो (ancestral places) in route order; admins edit them */
+  heritage: Heritage[];
+  saveHeritage: (h: { id?: string | null; seq: number; name: string; key: string | null; lat: number | null; lon: number | null; era: string; note: string }) => Promise<string | null>;
+  deleteHeritage: (id: string) => Promise<string | null>;
   addPlaceHistory: (person: string, v: { key?: string | null; label?: string | null; from: number | null; to: number }) => Promise<string | null>;
   deletePlaceHistory: (id: string) => Promise<string | null>;
   setPlaceSince: (person: string, from: number | null) => Promise<string | null>;
@@ -161,6 +165,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   const [placeCfg, setCfg] = useState<{ living: "district" | "city"; birth: "district" | "city" }>({ living: "district", birth: "city" });
   const [placesVer, setPlacesVer] = useState(0);
   const [placeHistory, setPlaceHistory] = useState<HistRow[]>([]);
+  const [heritage, setHeritage] = useState<Heritage[]>([]);
   const [treeId, setTreeIdState] = useState<string | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -272,6 +277,28 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     },
     [db]
   );
+  const loadHeritage = useCallback(async () => {
+    const { data } = await db.rpc("get_heritage_places");
+    setHeritage((data as Heritage[]) || []);
+  }, [db]);
+  const saveHeritage = useCallback(
+    async (h: { id?: string | null; seq: number; name: string; key: string | null; lat: number | null; lon: number | null; era: string; note: string }) => {
+      const { error } = await db.rpc("admin_save_heritage_place", { p_id: h.id ?? null, p_seq: h.seq, p_name: h.name, p_key: h.key, p_lat: h.lat, p_lon: h.lon, p_era: h.era, p_note: h.note });
+      if (error) return error.message;
+      await loadHeritage();
+      return null;
+    },
+    [db, loadHeritage]
+  );
+  const deleteHeritage = useCallback(
+    async (id: string) => {
+      const { error } = await db.rpc("admin_delete_heritage_place", { p_id: id });
+      if (error) return error.message;
+      await loadHeritage();
+      return null;
+    },
+    [db, loadHeritage]
+  );
   const loadHistory = useCallback(async () => {
     const { data } = await db.rpc("get_place_history");
     setPlaceHistory((data as HistRow[]) || []);
@@ -319,12 +346,14 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadHistory();
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadHeritage();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadPlaces();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     reloadKinRules();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadFamLinks();
-  }, [phase, meId, reloadKinRules, loadFamLinks, loadPlaces, loadPlaceMeta, loadHistory]);
+  }, [phase, meId, reloadKinRules, loadFamLinks, loadPlaces, loadPlaceMeta, loadHistory, loadHeritage]);
   useEffect(() => {
     if (phase !== "app" || !meId) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -803,7 +832,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value: Vansh = {
-    db, phase, me, act, setAct, roles, people: treePeople, trees: shownTrees, reloadTrees, genAnchors, setGeneration, kinRules, reloadKinRules, famLinks, setFamilyLink, personPlaces, setPersonPlace, customPlaces, placeCfg, placesVer, placeHistory, addPlaceHistory, deletePlaceHistory, setPlaceSince, addCustomPlace, delCustomPlace, setPlaceCfg, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
+    db, phase, me, act, setAct, roles, people: treePeople, trees: shownTrees, reloadTrees, genAnchors, setGeneration, kinRules, reloadKinRules, famLinks, setFamilyLink, personPlaces, setPersonPlace, customPlaces, placeCfg, placesVer, placeHistory, heritage, saveHeritage, deleteHeritage, addPlaceHistory, deletePlaceHistory, setPlaceSince, addCustomPlace, delCustomPlace, setPlaceCfg, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
     reload, boot, openDialog, closeDialog, dialog, submit, send, treeApi, online, outbox, syncNow, discardOutbox,
     setRecovering: (v) => {
       recovering.current = v;

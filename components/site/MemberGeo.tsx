@@ -7,12 +7,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import StatDrawer, { type DrawerRow } from "./StatDrawer";
-import { NepalMap, WorldMap } from "@/components/vansh/StatCharts";
-import { birthPlaces, livingPlaces, moveArcs, nepalSpots, setCustomPlaces, worldSpots, type CustomPlace, type PersonPlaces, type PlaceKind } from "@/lib/vansh/places";
+import { NepalMap, RouteMap, WorldMap } from "@/components/vansh/StatCharts";
+import { birthPlaces, livingPlaces, moveArcs, nepalSpots, setCustomPlaces, worldSpots, type CustomPlace, type Heritage, type PersonPlaces, type PlaceKind } from "@/lib/vansh/places";
 import { np, yr } from "@/lib/vansh/text";
 import { useMember } from "./useMember";
 
-type Mode = "now" | "birth" | "move";
+type Mode = "now" | "birth" | "move" | "root";
 
 export default function MemberGeo() {
   const { d } = useMember();
@@ -20,6 +20,7 @@ export default function MemberGeo() {
   const [mode, setMode] = useState<Mode>("now");
   const [pp, setPp] = useState<PersonPlaces>({});
   const [ver, setVer] = useState(0);
+  const [heritage, setHeritage] = useState<Heritage[]>([]);
   const [drawer, setDrawer] = useState<{ t: string; l: string; ids: string[]; total: number } | null>(null);
 
   const signedIn = !!d;
@@ -28,8 +29,9 @@ export default function MemberGeo() {
     let off = false;
     const db = createClient();
     (async () => {
-      const [a, c] = await Promise.all([db.rpc("get_person_places"), db.rpc("get_custom_places")]);
+      const [a, c, h] = await Promise.all([db.rpc("get_person_places"), db.rpc("get_custom_places"), db.rpc("get_heritage_places")]);
       if (off) return;
+      setHeritage((h.data as Heritage[]) || []);
       setCustomPlaces((c.data as CustomPlace[]) || []);
       const m: PersonPlaces = {};
       ((a.data as { p: string; k: PlaceKind; key: string | null; label: string | null; hidden: boolean }[]) || []).forEach((r) => ((m[r.p] ||= {})[r.k] = { key: r.key, label: r.label, hidden: r.hidden }));
@@ -55,7 +57,7 @@ export default function MemberGeo() {
   const nep = nepalSpots(st).filter(keep);
   const wor = worldSpots(st).filter(keep);
   const placed = [...nep, ...wor].reduce((a, s) => a + s.ids.length, 0);
-  if (placed === 0 && mode !== "move" && !staff) return null; // nothing to show yet: no empty card on the home page
+  if (placed === 0 && mode !== "move" && !staff && heritage.length === 0) return null; // nothing to show yet: no empty card on the home page
 
   const byId = Object.fromEntries(pool.map((p) => [p.id, p]));
   const rows: DrawerRow[] = drawer
@@ -64,7 +66,7 @@ export default function MemberGeo() {
         sub: [yr(p.birth_bs) ? np(yr(p.birth_bs)) : "", p.is_living === false ? "दिवङ्गत" : ""].filter(Boolean).join(" · "),
       }))
     : [];
-  const tabs: [Mode, string][] = [["now", "हाल बसेको"], ["birth", "जन्मस्थान"], ["move", "बसाइँसराइ"]];
+  const tabs: [Mode, string][] = [["now", "हाल बसेको"], ["birth", "जन्मस्थान"], ["move", "बसाइँसराइ"], ...(heritage.length ? ([["root", "मूलथलो"]] as [Mode, string][]) : [])];
   const pick = (t: string, l: string, ids: string[], total: number) => setDrawer({ t, l, ids, total });
 
   return (
@@ -86,12 +88,22 @@ export default function MemberGeo() {
             ))}
           </div>
           <div className="geo-maps" style={{ ["--cy" as string]: "#2f4a2d", ["--mg" as string]: "#b8732a" }}>
-            <NepalMap title={mode === "birth" ? "जन्मस्थान" : mode === "move" ? "जन्मस्थानबाट अहिलेको ठाउँ" : "जीवित सदस्य कहाँ बस्छन्"} spots={nep} arcs={mode === "move" ? arcs : undefined} onPick={pick}
-              note="नेपालको नयाँ नक्सा (कालापानी–लिपुलेक–लिम्पियाधुरा सहित) र जिल्ला सीमा। बिन्दु जिल्लाको अनुमानित बीच हो; थिच्दा सदस्य खुल्छन्।" />
-            {(wor.length > 0 || (mode === "move" && arcs.some((a) => a.to.level === "country"))) && (
+            {mode === "root" ? (
+              <>
+                <RouteMap title="पुर्खाको बाटो — विश्व" items={heritage} scope="world" />
+                <RouteMap title="पुर्खाको बाटो — नेपाल" items={heritage} scope="nepal" />
+              </>
+            ) : <NepalMap title={mode === "birth" ? "जन्मस्थान" : mode === "move" ? "जन्मस्थानबाट अहिलेको ठाउँ" : "जीवित सदस्य कहाँ बस्छन्"} spots={nep} arcs={mode === "move" ? arcs : undefined} onPick={pick}
+              note="नेपालको नयाँ नक्सा (कालापानी–लिपुलेक–लिम्पियाधुरा सहित) र जिल्ला सीमा। बिन्दु जिल्लाको अनुमानित बीच हो; थिच्दा सदस्य खुल्छन्।" />}
+            {mode !== "root" && (wor.length > 0 || (mode === "move" && arcs.some((a) => a.to.level === "country"))) && (
               <WorldMap title={mode === "birth" ? "विदेशमा जन्मेका" : "विदेशमा बस्ने"} spots={wor} arcs={mode === "move" ? arcs : undefined} onPick={pick} />
             )}
           </div>
+          {mode === "root" && (
+            <ol className="geo-route">
+              {heritage.map((h) => <li key={h.id}><b>{h.name}</b>{h.era ? <small> · {h.era}</small> : null}{h.note ? <p>{h.note}</p> : null}</li>)}
+            </ol>
+          )}
           <p className="mut">ठाउँ जिल्ला/देश स्तरमा मात्र देखिन्छ। हाल बसेको ठाउँमा ३ भन्दा कम भएको ठाउँ र आफैँ नदेखाउन रोजेकाहरू देखाइँदैन।</p>
         </div>
       </div>
