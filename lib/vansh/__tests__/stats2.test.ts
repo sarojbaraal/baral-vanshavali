@@ -86,3 +86,16 @@ describe("place spelling fold", () => {
     expect((placeOf("Biranagar, Hatkhola") as { name: string }).name).toBe("विराटनगर");
   });
 });
+
+import { setCustomPlaces, PLACE_BY_KEY, displayPlace } from "../places";
+describe("custom local places", () => {
+  it("a hand-added local place matches by name/alias and counts in its district", () => {
+    setCustomPlaces([{ id: "1", name: "खोर्साने", parent: "मोरङ", alias: ["khorsane"] }]);
+    const r = placeOf("Kerabari/Khorsane") as { name: string; key: string };
+    expect(r.name).toBe("खोर्साने");
+    expect(displayPlace(PLACE_BY_KEY[r.key]).name).toBe("मोरङ");
+    expect(searchPlaces("khors")[0].name).toBe("खोर्साने");
+    setCustomPlaces([]);
+    expect(placeOf("Khorsane")).toBeNull();
+  });
+});

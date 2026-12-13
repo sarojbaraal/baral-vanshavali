@@ -223,16 +223,23 @@ function TimeTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
 
 function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
   const [mode, setMode] = useState<"now" | "birth">("now");
-  const { personPlaces } = useVansh();
-  const now = useMemo(() => livingPlaces(pool, personPlaces), [pool, personPlaces]);
-  const birth = useMemo(() => birthPlaces(pool, personPlaces), [pool, personPlaces]);
-  const mv = useMemo(() => moves(pool, personPlaces), [pool, personPlaces]);
+  const { personPlaces, placeCfg, placesVer } = useVansh();
+  /* eslint-disable react-hooks/exhaustive-deps -- placesVer: the gazetteer (admin-added places) changed */
+  const now = useMemo(() => livingPlaces(pool, personPlaces), [pool, personPlaces, placesVer]);
+  const birth = useMemo(() => birthPlaces(pool, personPlaces), [pool, personPlaces, placesVer]);
+  const mv = useMemo(() => moves(pool, personPlaces), [pool, personPlaces, placesVer]);
+  /* eslint-enable react-hooks/exhaustive-deps */
   const { perms } = useVansh();
   const raw = mode === "now" ? now : birth;
   // living people's present place: a town with fewer than 3 people is not shown to ordinary members (it could point at one household)
-  const small = mode === "now" && !perms.isStaff ? raw.at.filter((s) => s.ids.length < 3) : [];
-  const st = small.length ? { ...raw, at: raw.at.filter((s) => s.ids.length >= 3) } : raw;
-  const smallN = small.reduce((a, s) => a + s.ids.length, 0);
+  // how finely this viewer sees the list: staff always the finest; others as the admin set (Admin → ठाउँ मिलान)
+  const fine = perms.isStaff || (mode === "now" ? placeCfg.living : placeCfg.birth) === "city";
+  const guard = mode === "now" && !perms.isStaff;
+  const small = guard ? raw.at.filter((s) => s.ids.length < 3) : [];
+  const smallFine = guard ? raw.fine.filter((s) => s.ids.length < 3) : [];
+  const st = guard ? { ...raw, at: raw.at.filter((s) => s.ids.length >= 3), fine: raw.fine.filter((s) => s.ids.length >= 3) } : raw;
+  const smallN = (fine ? smallFine : small).reduce((a, s) => a + s.ids.length, 0);
+  const rowsL = fine ? st.fine : st.at;
   const T = st.at.reduce((a, s) => a + s.ids.length, 0);
   return (
     <>
@@ -244,10 +251,10 @@ function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
         <NepalMap title={mode === "now" ? "जीवित सदस्य कहाँ बस्छन्" : "सदस्यको जन्मस्थान"} spots={st.at} onPick={onPick}
           note="नेपालको सीमा Natural Earth बाट; ठाउँका बिन्दु अनुमानित (सहर/जिल्लाको बीच)। थिच्दा सदस्य खुल्छन्।" />
         <div className="card ovc">
-          <h3>ठाउँको सूची</h3>
-          {st.at.slice(0, 10).map((s, i) => (
+          <h3>ठाउँको सूची{fine ? " (सहर/टोलसम्म)" : " (जिल्ला)"}</h3>
+          {rowsL.slice(0, 10).map((s, i) => (
             <div className="ovb ovx" key={s.place.name} onClick={() => onPick("ठाउँ", s.place.name, s.ids, T || 1)}>
-              <span>{s.place.name}</span><div><i style={{ width: `${(s.ids.length / st.at[0].ids.length) * 100}%`, background: PAL[i % 7] }} /></div><b>{np(s.ids.length)}</b>
+              <span>{s.place.level === "city" ? `${s.place.name}, ${s.place.parent}` : s.place.name}</span><div><i style={{ width: `${(s.ids.length / rowsL[0].ids.length) * 100}%`, background: PAL[i % 7] }} /></div><b>{np(s.ids.length)}</b>
             </div>
           ))}
           {st.abroad.length > 0 && <button type="button" className="lnk" onClick={() => onPick("ठाउँ", "विदेश", st.abroad, T + st.abroad.length)}>🌏 विदेशमा {np(st.abroad.length)} जना</button>}

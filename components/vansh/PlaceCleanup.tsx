@@ -7,8 +7,66 @@ import { dispName } from "@/lib/vansh/text";
 
 type Row = { id: string; kind: PlaceKind; text: string; sug: string | null; abroad: boolean };
 
+/** Admin: how finely ordinary members see places, and the list of local places (villages / toles) added by hand. */
+function PlaceControl() {
+  const { perms, placeCfg, setPlaceCfg, customPlaces, addCustomPlace, delCustomPlace, toast } = useVansh();
+  const [name, setName] = useState("");
+  const [al, setAl] = useState("");
+  const [q, setQ] = useState("");
+  const [parent, setParent] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!perms.isAdm) return null;
+  const cfgSel = (k: "living" | "birth", label: string) => (
+    <label>
+      {label}
+      <select value={placeCfg[k]} onChange={async (e) => { const v = e.target.value as "district" | "city"; const err = await setPlaceCfg(k === "living" ? v : placeCfg.living, k === "birth" ? v : placeCfg.birth); toast(err ? "⚠ " + err : "✅ सुरक्षित भयो"); }}>
+        <option value="district">जिल्लासम्म</option>
+        <option value="city">सहर / टोलसम्म</option>
+      </select>
+    </label>
+  );
+  const add = async () => {
+    if (!name.trim() || !parent) return toast("⚠ नाम र जिल्ला चाहिन्छ");
+    setBusy(true);
+    const e = await addCustomPlace(name.trim(), parent, al.split(/[,،]/).map((x) => x.trim()).filter(Boolean));
+    setBusy(false);
+    if (e) return toast("⚠ " + e);
+    toast("✅ ठाउँ थपियो");
+    setName(""); setAl(""); setParent(""); setQ("");
+  };
+  return (
+    <div className="card">
+      <h3>🎚 कति नजिक देखाउने</h3>
+      <p className="mut">सामान्य सदस्यले तथ्यांकको सूचीमा देख्ने स्तर। पुरा ठेगाना सधैँ सुरक्षित रहन्छ; एडमिन/स्टाफले सधैँ सबैभन्दा नजिकको देख्छन्। हाल बस्ने ठाउँमा ३ भन्दा कम भएको ठाउँ सामान्य सदस्यलाई लुकाइन्छ।</p>
+      {cfgSel("living", "जीवित सदस्यको हाल बसेको ठाउँ")}
+      {cfgSel("birth", "जन्मस्थान")}
+      <h3>🏘 आफ्नै स्थानीय ठाउँ</h3>
+      <p className="mut">गाउँ/टोल/क्षेत्र जुन सूचीमा छैन (जस्तै खोर्साने) — नाम र जिल्ला एक पटक राखेपछि ठेगानामा त्यो नाम लेख्ने सबैको मिल्छ।</p>
+      <label>नाम<input value={name} onChange={(e) => setName(e.target.value)} placeholder="जस्तै: खोर्साने" /></label>
+      <label>अर्को वर्णविन्यास (अल्पविरामले छुट्याउने)<input value={al} onChange={(e) => setAl(e.target.value)} placeholder="Khorsane, खोर्सने" /></label>
+      <label>कुन जिल्लामा
+        <input value={parent ? PLACE_BY_KEY[parent]?.name || "" : q} onChange={(e) => { setParent(""); setQ(e.target.value); }} placeholder="जिल्ला खोज्नुहोस्" />
+      </label>
+      {!parent && q.trim() && (
+        <div className="plc-list">
+          {searchPlaces(q, 6).filter((x) => x.level === "district").map((x) => (
+            <button key={x.key} type="button" className="ghost plc-opt" onClick={() => setParent(x.key)}>{x.name} <small>{x.province} प्रदेश</small></button>
+          ))}
+        </div>
+      )}
+      <div className="row"><button disabled={busy} onClick={add}>ठाउँ थप्ने</button></div>
+      {customPlaces.map((c) => (
+        <div className="plc-row" key={c.id}>
+          <div><b>{c.name}</b> <small>{c.parent}</small>{c.alias.length > 0 && <div className="mut">{c.alias.join(", ")}</div>}</div>
+          <div className="row"><button className="ghost" onClick={async () => { if (!confirm(`"${c.name}" हटाउने? (मानिसका ठेगाना नमेटिने)`)) return; const e = await delCustomPlace(c.id); toast(e ? "⚠ " + e : "✅ हटाइयो"); }}>हटाउने</button></div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function PlaceCleanupPanel() {
-  const { people, personPlaces, setPersonPlace, toast } = useVansh();
+  const { people, personPlaces, setPersonPlace, placesVer, toast } = useVansh();
   const [show, setShow] = useState<"sug" | "none">("sug");
   const [busy, setBusy] = useState(false);
   const [skip, setSkip] = useState<Set<string>>(new Set());
@@ -26,7 +84,8 @@ export function PlaceCleanupPanel() {
       });
     });
     return out;
-  }, [people, personPlaces]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- placesVer: admin-added places change what matches
+  }, [people, personPlaces, placesVer]);
   // rows saved earlier at district level whose own text now names a town inside that district (e.g. "ईटहरी -४, सुनसरी" saved as सुनसरी)
   const upgrades = useMemo(() => {
     const out: { id: string; kind: PlaceKind; key: string; label: string }[] = [];
@@ -79,6 +138,8 @@ export function PlaceCleanupPanel() {
   };
 
   return (
+    <>
+    <PlaceControl />
     <div className="card">
       <h3>📍 ठाउँ मिलान</h3>
       <p className="mut">पुराना लेखिएका जन्मस्थान/ठेगानालाई जिल्ला वा देशसँग जोड्ने। मिलाएपछि मात्र तथ्यांकको नक्सामा सही देखिन्छ। मूल पाठ नमेटिने।</p>
@@ -141,5 +202,6 @@ export function PlaceCleanupPanel() {
       })}
       {(show === "none" ? groups.length : list.length) > 60 && <p className="mut">अझै {(show === "none" ? groups.length : list.length) - 60} बाँकी — यी मिलाएपछि थप देखिन्छन्।</p>}
     </div>
+    </>
   );
 }

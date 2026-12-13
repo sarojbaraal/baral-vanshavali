@@ -167,7 +167,23 @@ export const norm = (s: string) =>
   s.toLowerCase().replace(/[ंँ]/g, "").replace(/[ईऊ]/g, (c) => (c === "ई" ? "इ" : "उ")).replace(/ी/g, "ि").replace(/ू/g, "ु")
     .replace(/[शष]/g, "स").replace(/व/g, "ब").replace(/ण/g, "न").replace(/[ञनङ]्/g, "")
     .replace(/[.,;()\-–/।]/g, " ").replace(/\s+/g, " ").trim();
-const INDEX = PLACES.flatMap((p) => p.alias.map((a) => [norm(a), p] as const)).sort((a, b) => b[0].length - a[0].length || (a[1].level === "city" ? -1 : 0) - (b[1].level === "city" ? -1 : 0));
+let INDEX = PLACES.flatMap((p) => p.alias.map((a) => [norm(a), p] as const)).sort((a, b) => b[0].length - a[0].length || (a[1].level === "city" ? -1 : 0) - (b[1].level === "city" ? -1 : 0));
+
+export interface CustomPlace { id: string; name: string; parent: string; alias: string[] }
+let CUSTOM: Place[] = [];
+const rebuild = () => {
+  INDEX = [...PLACES, ...CUSTOM].flatMap((p) => p.alias.map((a) => [norm(a), p] as const)).sort((a, b) => b[0].length - a[0].length || (a[1].level === "city" ? -1 : 0) - (b[1].level === "city" ? -1 : 0));
+};
+/** admin-added local places (village / tole under a district). They behave like built-in towns: matched by name, counted in their district. */
+export function setCustomPlaces(list: CustomPlace[]) {
+  CUSTOM.forEach((c) => delete PLACE_BY_KEY[c.key]);
+  CUSTOM = list.filter((c) => PLACE_BY_KEY[c.parent]?.level === "district").map((c) => {
+    const d = PLACE_BY_KEY[c.parent];
+    return { key: "स्थान:" + c.name, name: c.name, level: "city" as const, province: d.province, parent: c.parent, lat: d.lat, lon: d.lon, alias: [c.name, ...c.alias] };
+  });
+  CUSTOM.forEach((c) => (PLACE_BY_KEY[c.key] = c));
+  rebuild();
+}
 
 /** the first known place named in a free-text address, or "abroad", or null */
 export function placeOf(text?: string | null): Place | "abroad" | null {
@@ -211,20 +227,25 @@ export interface PlaceStat {
   empty: string[];
   /** chose not to be shown on the map */
   hidden: string[];
+  /** the same people at the finest known place (a town or local place stays itself instead of counting in its district) */
+  fine: { place: Place; ids: string[] }[];
 }
 const tally = (pool: VPerson[], kind: PlaceKind, pp?: PersonPlaces): PlaceStat => {
   const m = new Map<string, { place: Place; ids: string[] }>();
-  const out: PlaceStat = { at: [], abroad: [], unknown: [], empty: [], hidden: [] };
+  const f = new Map<string, { place: Place; ids: string[] }>();
+  const out: PlaceStat = { at: [], abroad: [], unknown: [], empty: [], hidden: [], fine: [] };
   pool.forEach((p) => {
     const r = resolve(p, kind, pp);
     if (r === "empty") return void out.empty.push(p.id);
     if (r === "hidden") return void out.hidden.push(p.id);
     if (r === "abroad") return void out.abroad.push(p.id);
     if (r === "unknown") return void out.unknown.push(p.id);
+    (f.get(r.place.key) || f.set(r.place.key, { place: r.place, ids: [] }).get(r.place.key)!).ids.push(p.id);
     const d = displayPlace(r.place);
     (m.get(d.key) || m.set(d.key, { place: d, ids: [] }).get(d.key)!).ids.push(p.id);
   });
   out.at = [...m.values()].sort((a, b) => b.ids.length - a.ids.length);
+  out.fine = [...f.values()].sort((a, b) => b.ids.length - a.ids.length);
   return out;
 };
 /** where people were born, and where they live now (living people only for "now") */
@@ -255,7 +276,7 @@ export function searchPlaces(q: string, limit = 8): Place[] {
     const best = hits.some((a) => a === t) ? 0 : hits.some((a) => a.startsWith(t)) ? 1 : hits.some((a) => a.includes(t)) ? 2 : 9;
     return best * 3 + (p.level === "city" ? 1 : p.level === "country" ? 0 : 0);
   };
-  return PLACES.map((p) => [p, rank(p)] as const).filter(([, r]) => r < 9 * 3).sort((a, b) => a[1] - b[1]).slice(0, limit).map(([p]) => p);
+  return [...PLACES, ...CUSTOM].map((p) => [p, rank(p)] as const).filter(([, r]) => r < 9 * 3).sort((a, b) => a[1] - b[1]).slice(0, limit).map(([p]) => p);
 }
 
 /** the places nearest to a tapped point on the map (districts only), nearest first */
