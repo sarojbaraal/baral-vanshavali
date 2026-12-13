@@ -85,7 +85,7 @@ export function MineView() {
 const GROUPS: [string, Sec[]][] = [
   ["काम बाँकी", ["req", "msg", "view", "dl", "new"]],
   ["सदस्य र पहुँच", ["mem", "scope", "hid", "act"]],
-  ["डाटा र नियम", ["rev", "hist", "rules", "gen", "kin", "as"]],
+  ["डाटा र नियम", ["rev", "hist", "rules", "gen", "kin", "plc", "as"]],
 ];
 const ATTN: Sec[] = ["req", "msg", "view", "dl", "new", "rev"]; // a count here means something is waiting
 type Sec = "dl" | "kin" | "plc" | "gen" | "req" | "new" | "mem" | "hist" | "rev" | "view" | "as" | "msg" | "hid" | "scope" | "rules" | "act";
@@ -353,7 +353,7 @@ export function AdminView() {
   const groups = groupBatches(reqs);
   const okIds = hist.filter((r) => r.status === "approved").map((r) => r.id);
   const cn = (c: string) => (c === "all" ? groups.length : groups.filter((x) => x.items[0].action === c).length);
-  const keys: Sec[] = adm ? ["req", "msg", "view", "dl", "new", "mem", "scope", "rules", "gen", "kin", "rev", "hid", "as", "act", "hist"] : staff ? ["req", "msg"] : ["req"];
+  const keys: Sec[] = adm ? ["req", "msg", "view", "dl", "new", "mem", "scope", "rules", "gen", "kin", "plc", "rev", "hid", "as", "act", "hist"] : staff ? ["req", "msg"] : ["req"];
   const cur: Sec = keys.includes(sec) ? sec : keys[0];
 
   const approve = async (ids: string[]) => {
@@ -582,7 +582,7 @@ export function AdminView() {
   }
 
   const [ttl, cnt] = sections[cur];
-  const empty = cnt === 0 && cur !== "hist" && cur !== "rev" && cur !== "view" && cur !== "as" && cur !== "act" && cur !== "msg" && cur !== "hid" && cur !== "scope" && cur !== "rules" && cur !== "gen" && cur !== "kin" && cur !== "dl";
+  const empty = cnt === 0 && cur !== "hist" && cur !== "rev" && cur !== "view" && cur !== "as" && cur !== "act" && cur !== "msg" && cur !== "hid" && cur !== "scope" && cur !== "rules" && cur !== "gen" && cur !== "kin" && cur !== "plc" && cur !== "dl";
   return (
     <div className="adm">
       <div className="adm-main">
