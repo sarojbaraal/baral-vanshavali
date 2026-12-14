@@ -131,3 +131,17 @@ describe("heritage points", () => {
     expect(inNepal({ lat: 27.06, lon: 79.92 })).toBe(false);
   });
 });
+
+import { PLACES } from "../places";
+describe("local levels in the gazetteer", () => {
+  it("has ~750 towns/local levels, all reachable by key", () => {
+    const c = PLACES.filter((p) => p.level === "city");
+    expect(c.length).toBeGreaterThan(700);
+    c.forEach((p) => expect(PLACE_BY_KEY[p.key]).toBe(p));
+  });
+  it("matches a local level by its short name; shared names need the district", () => {
+    expect((placeOf("साँगुरीगढी, धनकुटा") as { parent: string }).parent).toBe("धनकुटा");
+    expect((placeOf("मादी नगरपालिका") as { level: string } | null)?.level ?? "none").toBe("none"); // 4 districts share "मादी": ambiguous without a district
+    expect((placeOf("मादी, सङ्खुवासभा") as { parent: string }).parent).toBe("सङ्खुवासभा");
+  });
+});

@@ -1608,3 +1608,14 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
 .plc-no{color:var(--warn,#a1580f)}
 .plc-fs{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:12px;padding:10px 12px;margin:10px 0}
 .plc-fs legend{padding:0 6px;font-weight:700}
+
+/* zoomable place map */
+.pmap{position:relative}
+.pmap-svg{width:100%;height:auto;max-height:58vh;display:block;background:color-mix(in srgb,var(--cy,#313d24) 3%,transparent);border-radius:12px;cursor:crosshair}
+.pmap-btn{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.pmap-btn button{width:44px;height:44px;padding:0;font-size:1.2rem;background:var(--solid,#fff)}
+.adr-field{display:flex;flex-direction:column;gap:6px}
+.adr-chip{margin:2px 0}
+.adr-chip button{min-height:32px;padding:0 8px}
+label.chk{display:flex;align-items:center;gap:8px;flex-direction:row}
+label.chk input{width:auto}

@@ -1,9 +1,10 @@
 // Place names → a rough point on a schematic map of Nepal. Hand-made list: the points are approximate (a town centre, or the
 // district's middle), good for "where do we live / come from" bubbles, not for navigation. Free-text addresses are matched by name.
 import type { VPerson } from "./types";
+import { LOCAL_LEVELS } from "./localLevels";
 
 export type PlaceLevel = "district" | "city" | "country";
-export interface Place { key: string; name: string; level: PlaceLevel; province?: string; /** the district a city belongs to */ parent?: string; lat: number; lon: number; alias: string[] }
+export interface Place { key: string; name: string; level: PlaceLevel; province?: string; /** the district a city belongs to */ parent?: string; lat: number; lon: number; alias: string[]; /** a local level (नगर/गाउँपालिका) from the official list: matched by whole words only */ local?: boolean; /** its own centre point (lat/lon above are the district's) */ pt?: { lat: number; lon: number }; /** म / उ / न / गा */ kind?: string }
 const D = (province: string, name: string, lat: number, lon: number, ...alias: string[]): Place => ({ key: name, name, level: "district", province, lat, lon, alias: [name, ...alias] });
 const C = (name: string, parent: string, ...alias: string[]): Place => ({ key: "नगर:" + name, name, level: "city", parent, lat: 0, lon: 0, alias: [name, ...alias] });
 const W = (name: string, lat: number, lon: number, ...alias: string[]): Place => ({ key: "देश:" + name, name, level: "country", lat, lon, alias: [name, ...alias] });
@@ -154,6 +155,23 @@ export const PLACES: Place[] = [
 ];
 
 export const PLACE_BY_KEY: Record<string, Place> = Object.fromEntries(PLACES.map((p) => [p.key, p]));
+// local levels (the official list) join the gazetteer as towns: one that is already listed above keeps its key (stored data stays valid) and gets its own point
+const SUFFIX = /\s*(उपमहानगरपालिका|महानगरपालिका|नगरपालिका|गाउँपालिका)\s*$/;
+{
+  const foldKey = (x: string) => x.replace(/[ईऊ]/g, (c) => (c === "ई" ? "इ" : "उ")).replace(/ी/g, "ि").replace(/ू/g, "ु").replace(/[ंँ]/g, "").replace(/[शष]/g, "स").replace(/व/g, "ब").replace(/ण/g, "न").replace(/[ञनङ]्/g, "").replace(/\s+/g, " ").trim();
+  const baseCount = new Map<string, number>();
+  LOCAL_LEVELS.forEach(([n]) => { const b = foldKey(n.replace(SUFFIX, "")); baseCount.set(b, (baseCount.get(b) || 0) + 1); });
+  LOCAL_LEVELS.forEach(([full, kind, dist, lat, lon]) => {
+    const base = full.replace(SUFFIX, "").trim();
+    const fb = foldKey(base);
+    const ex = PLACES.find((q) => q.level === "city" && !q.local && q.parent === dist && foldKey(q.name) === fb);
+    if (ex) { ex.local = true; ex.pt = { lat, lon }; ex.kind = kind; ex.alias.push(full); return; }
+    const key = "नगर:" + base + ((baseCount.get(fb) || 0) > 1 ? ` (${dist})` : "");
+    if (PLACES.some((q) => q.key === key)) return;
+    PLACES.push({ key, name: base, level: "city", parent: dist, lat: 0, lon: 0, alias: [base, full], local: true, pt: { lat, lon }, kind });
+  });
+}
+PLACES.forEach((q) => { PLACE_BY_KEY[q.key] = q; });
 // a town takes the point of its district
 PLACES.forEach((p) => { if (p.level === "city") { const d = PLACE_BY_KEY[p.parent!]; p.lat = d.lat; p.lon = d.lon; p.province = d.province; } });
 /** the place shown on a map: a town shows as its district (never finer), a country as itself */
@@ -167,12 +185,13 @@ export const norm = (s: string) =>
   s.toLowerCase().replace(/[ंँ]/g, "").replace(/[ईऊ]/g, (c) => (c === "ई" ? "इ" : "उ")).replace(/ी/g, "ि").replace(/ू/g, "ु")
     .replace(/[शष]/g, "स").replace(/व/g, "ब").replace(/ण/g, "न").replace(/[ञनङ]्/g, "")
     .replace(/[.,;()\-–/।]/g, " ").replace(/\s+/g, " ").trim();
-let INDEX = PLACES.flatMap((p) => p.alias.map((a) => [norm(a), p] as const)).sort((a, b) => b[0].length - a[0].length || (a[1].level === "city" ? -1 : 0) - (b[1].level === "city" ? -1 : 0));
+const ixOf = (all: Place[]) => all.flatMap((p) => p.alias.map((a) => [norm(a), p] as const)).sort((a, b) => b[0].length - a[0].length);
+let INDEX = ixOf(PLACES);
 
 export interface CustomPlace { id: string; name: string; parent: string; alias: string[] }
 let CUSTOM: Place[] = [];
 const rebuild = () => {
-  INDEX = [...PLACES, ...CUSTOM].flatMap((p) => p.alias.map((a) => [norm(a), p] as const)).sort((a, b) => b[0].length - a[0].length || (a[1].level === "city" ? -1 : 0) - (b[1].level === "city" ? -1 : 0));
+  INDEX = ixOf([...PLACES, ...CUSTOM]);
 };
 /** admin-added local places (village / tole under a district). They behave like built-in towns: matched by name, counted in their district. */
 export function setCustomPlaces(list: CustomPlace[]) {
@@ -189,14 +208,27 @@ export function setCustomPlaces(list: CustomPlace[]) {
 export function placeOf(text?: string | null): Place | "abroad" | null {
   const t = norm(text || "");
   if (!t) return null;
-  const hit = INDEX.find(([a]) => t.includes(a));
-  if (hit) return hit[1];
+  const padded = ` ${t} `;
+  const has = (a: string, p: Place) => (p.local ? padded.includes(` ${a} `) : t.includes(a));
+  const hits = INDEX.filter(([a, p]) => a && has(a, p));
+  // a town / local level beats a district: "इटहरी -४, सुनसरी" is इटहरी. A name that several towns share only counts when its district is also written.
+  const towns = hits.filter(([, p]) => p.level === "city");
+  const byAlias = new Map<string, Place[]>();
+  towns.forEach(([a, p]) => (byAlias.get(a) || byAlias.set(a, []).get(a)!).push(p));
+  for (const [, list] of byAlias) {
+    const uniq = [...new Set(list)];
+    if (uniq.length === 1) return uniq[0];
+    const withDist = uniq.filter((p) => t.includes(norm(p.parent || "")));
+    if (withDist.length === 1) return withDist[0];
+  }
+  const rest = hits.filter(([, p]) => p.level !== "city"); // an ambiguous town name is not guessed
+  if (rest.length) return rest[0][1];
   return ABROAD.test(t) ? "abroad" : null;
 }
 
 /** One saved place of a person (table person_places). `key` is a gazetteer key; a row with only a `label` is a hand-written place not matched yet. */
-export interface PRow { key: string | null; label: string | null; hidden: boolean }
-export type PlaceKind = "birth" | "residence" | "origin";
+export interface PRow { key: string | null; label: string | null; hidden: boolean; /** exact point (GPS / map pin) — only sent to the person, their stewards and admins */ lat?: number | null; lon?: number | null }
+export type PlaceKind = "birth" | "residence" | "origin" | "permanent";
 export type PersonPlaces = Record<string, Partial<Record<PlaceKind, PRow>>>;
 
 type Resolved = { place: Place } | "abroad" | "unknown" | "hidden" | "empty";
@@ -251,6 +283,7 @@ const tally = (pool: VPerson[], kind: PlaceKind, pp?: PersonPlaces): PlaceStat =
 /** where people were born, and where they live now (living people only for "now") */
 export const birthPlaces = (pool: VPerson[], pp?: PersonPlaces) => tally(pool, "birth", pp);
 export const livingPlaces = (pool: VPerson[], pp?: PersonPlaces) => tally(pool.filter((p) => p.is_living !== false), "residence", pp);
+export const permanentPlaces = (pool: VPerson[], pp?: PersonPlaces) => tally(pool.filter((p) => p.is_living !== false), "permanent", pp);
 export const originPlaces = (pool: VPerson[], pp?: PersonPlaces) => tally(pool, "origin", pp);
 
 /** people whose birthplace and present place are both known and differ: "अछाम → काठमाडौं" */
