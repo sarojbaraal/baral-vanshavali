@@ -367,7 +367,7 @@ export function moveArcs(pool: VPerson[], pp?: PersonPlaces): Arc[] {
 }
 
 /** मूलथलो — an ancestral place, in route order */
-export interface Heritage { id: string; seq: number; name: string; key: string | null; lat: number | null; lon: number | null; era: string | null; note: string | null }
+export interface Heritage { id: string; seq: number; name: string; key: string | null; lat: number | null; lon: number | null; era: string | null; note: string | null; /** the place this one came from; null = the previous place in order */ parent?: string | null }
 /** where it is on the map: the gazetteer place if it has one, otherwise its own coordinates */
 export function heritagePoint(h: Heritage): { lat: number; lon: number } | null {
   const pl = h.key ? PLACE_BY_KEY[h.key] : undefined;
@@ -375,3 +375,15 @@ export function heritagePoint(h: Heritage): { lat: number; lon: number } | null 
   return h.lat != null && h.lon != null ? { lat: h.lat, lon: h.lon } : null;
 }
 export const inNepal = (pt: { lat: number; lon: number }) => pt.lat > 26.3 && pt.lat < 30.5 && pt.lon > 80 && pt.lon < 88.3;
+
+/** The route as a tree: each place comes from its chosen parent, or (when none is chosen) from the previous place in order. The first place has no parent.
+ *  One place with many children is a fan-out (e.g. सिन्धुली → धनकुटा, तेह्रथुम, तराई), not a chain. */
+export function heritageEdges(items: Heritage[]): { from: Heritage; to: Heritage }[] {
+  const by = new Map(items.map((h) => [h.id, h]));
+  const out: { from: Heritage; to: Heritage }[] = [];
+  items.forEach((h, i) => {
+    const par = (h.parent && h.parent !== h.id ? by.get(h.parent) : undefined) ?? (i > 0 ? items[i - 1] : undefined);
+    if (par) out.push({ from: par, to: h });
+  });
+  return out;
+}

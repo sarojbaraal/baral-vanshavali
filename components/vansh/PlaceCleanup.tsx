@@ -14,6 +14,7 @@ function HeritagePanel() {
   const [id, setId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [seq, setSeq] = useState("");
+  const [parent, setParent] = useState("");
   const [era, setEra] = useState("");
   const [note, setNote] = useState("");
   const [q, setQ] = useState("");
@@ -22,9 +23,9 @@ function HeritagePanel() {
   const [lon, setLon] = useState("");
   const [busy, setBusy] = useState(false);
   if (!perms.isAdm) return null;
-  const reset = () => { setId(null); setName(""); setSeq(""); setEra(""); setNote(""); setQ(""); setKey(null); setLat(""); setLon(""); };
+  const reset = () => { setId(null); setName(""); setSeq(""); setParent(""); setEra(""); setNote(""); setQ(""); setKey(null); setLat(""); setLon(""); };
   const edit = (h: (typeof heritage)[number]) => {
-    setId(h.id); setName(h.name); setSeq(String(h.seq)); setEra(h.era || ""); setNote(h.note || ""); setKey(h.key); setQ(""); setLat(h.lat != null ? String(h.lat) : ""); setLon(h.lon != null ? String(h.lon) : "");
+    setId(h.id); setName(h.name); setSeq(String(h.seq)); setParent(h.parent || ""); setEra(h.era || ""); setNote(h.note || ""); setKey(h.key); setQ(""); setLat(h.lat != null ? String(h.lat) : ""); setLon(h.lon != null ? String(h.lon) : "");
   };
   const save = async () => {
     const la = lat.trim() ? Number(lat) : null, lo = lon.trim() ? Number(lon) : null;
@@ -32,7 +33,7 @@ function HeritagePanel() {
     const n = seq.trim() ? Number(seq) : heritage.length + 1;
     if (!Number.isInteger(n)) return toast("⚠ क्रम पूर्ण सङ्ख्या हुनुपर्छ");
     setBusy(true);
-    const e = await saveHeritage({ id, seq: n, name, key, lat: key ? null : la, lon: key ? null : lo, era, note });
+    const e = await saveHeritage({ id, seq: n, parent: parent || null, name, key, lat: key ? null : la, lon: key ? null : lo, era, note });
     setBusy(false);
     if (e) return toast("⚠ " + e);
     toast("✅ मूलथलो सुरक्षित भयो");
@@ -44,6 +45,13 @@ function HeritagePanel() {
       <p className="mut">पुर्खा जहाँबाट आए/बसे — क्रम अनुसार (१, २, ३…)। नेपालभित्रको भए जिल्ला/देश सूचीबाट छान्नुहोस्; बाहिरको भए अक्षांश/देशान्तर दिनुहोस् (गुगल नक्सामा ठाउँ थिचेर देखिने सङ्ख्या)। सबै सदस्यले होम पेज र तथ्यांकमा देख्छन्।</p>
       <label>ठाउँको नाम<input value={name} onChange={(e) => setName(e.target.value)} placeholder="जस्तै: कन्नौज" /></label>
       <label>क्रम<NumInput inputMode="numeric" value={seq} onChange={setSeq} placeholder={String(heritage.length + 1)} /></label>
+      <label>कहाँबाट आएको (अघिल्लो ठाउँ)
+        <select value={parent} onChange={(e) => setParent(e.target.value)}>
+          <option value="">क्रम अनुसार अघिल्लो ठाउँबाट</option>
+          {heritage.filter((h) => h.id !== id).map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+        </select>
+        <small className="mut">एउटै ठाउँबाट धेरैतिर छरिएको भए (जस्तै सिन्धुलीबाट धनकुटा, तेह्रथुम, तराई) हरेकमा “सिन्धुली” छान्नुहोस्।</small>
+      </label>
       <label>समय / युग (ऐच्छिक)<input value={era} onChange={(e) => setEra(e.target.value)} placeholder="जस्तै: करिब १५औँ शताब्दी" /></label>
       <label>टिप्पणी (ऐच्छिक)<textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></label>
       <label>नक्सामा ठाउँ — सूचीबाट (जिल्ला/देश)
@@ -61,7 +69,7 @@ function HeritagePanel() {
       <div className="row"><button disabled={busy || !name.trim()} onClick={save}>{id ? "सुरक्षित गर्ने" : "थप्ने"}</button>{id && <button className="ghost" onClick={reset}>रद्द</button>}</div>
       {heritage.map((h, i) => (
         <div className="plc-row" key={h.id}>
-          <div><b>{i + 1}. {h.name}</b> <small>क्रम {h.seq}{h.era ? ` · ${h.era}` : ""}</small>{h.note && <div className="mut">{h.note}</div>}</div>
+          <div><b>{i + 1}. {h.name}</b> <small>{h.parent ? `← ${heritage.find((x) => x.id === h.parent)?.name || "?"} · ` : ""}क्रम {h.seq}{h.era ? ` · ${h.era}` : ""}</small>{h.note && <div className="mut">{h.note}</div>}</div>
           <div className="row">
             <button className="ghost" onClick={() => edit(h)}>सच्याउने</button>
             <button className="ghost" onClick={async () => { if (!confirm(`"${h.name}" हटाउने?`)) return; const e = await deleteHeritage(h.id); toast(e ? "⚠ " + e : "✅ हटाइयो"); }}>हटाउने</button>
