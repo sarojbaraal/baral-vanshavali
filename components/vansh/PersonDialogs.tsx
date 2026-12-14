@@ -1,6 +1,7 @@
 "use client";
 // Dialogs for adding / editing / deleting people and relations (ported from the original app.js: form, kidsForm,
 // spouseForm, parentForm, addMenu, inviteForm).
+import { completeness } from "@/lib/vansh/completeness";
 import { PlacesSection, compose, usePlaces, type Val } from "./PlacesSection";
 import PhotoCrop, { type PhotoCropHandle } from "./PhotoCrop";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -277,6 +278,8 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
   const counted = Object.entries(S).filter(([k, x]) => x.total > 0 && (k !== "death" || !living));
   const allDone = counted.reduce((a, [, x]) => a + x.filled, 0), allTotal = counted.reduce((a, [, x]) => a + x.total, 0);
   const allOpen = Object.keys(S).every((k) => open[k]);
+  // the same number the profile and "आजको प्रश्न" show (lib/vansh/completeness), computed on what is typed now
+  const prof = completeness({ id: "form", name, is_living: living, birth_bs: birth, birth_place: compose(placeBirth), address: compose(placeCur), death_bs: death, education, occupation } as VPerson);
   const spn = v.spouse_id && byId[v.spouse_id] ? byId[v.spouse_id].name : "";
   // a man marries a woman and a woman a man: while the gender is not chosen it follows the chosen spouse's
   const spG = spouse.value ? byId[spouse.value]?.gender : "";
@@ -458,8 +461,8 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
         <div className="edb">
           <h2>{title}</h2>
           <div className="fprog">
-            <span>भरिएको <b>{np(allDone)}/{np(allTotal)}</b> <em>— जति थाहा छ त्यति भर्नुहोस्</em></span>
-            <i><u style={{ width: (allTotal ? Math.round((allDone / allTotal) * 100) : 0) + "%" }} /></i>
+            <span>प्रोफाइल पूर्णता <b>{np(prof ? prof.pct : allTotal ? Math.round((allDone / allTotal) * 100) : 0)}%</b> <em>— जति थाहा छ त्यति भर्नुहोस्</em></span>
+            <i><u style={{ width: (prof ? prof.pct : allTotal ? Math.round((allDone / allTotal) * 100) : 0) + "%" }} /></i>
             <button type="button" className="ghost" onClick={() => setOpen(Object.fromEntries(Object.keys(S).map((k) => [k, !allOpen])))}>{allOpen ? "सबै बन्द" : "सबै खोल्ने"}</button>
           </div>
           <Sec {...sp("person")}>

@@ -4,15 +4,16 @@ import type { Graph } from "./graph";
 import { descendantsRoot } from "./descendants";
 import type { VPerson } from "./types";
 
-export type WField = "birth_bs" | "death_bs" | "birth_place" | "education" | "occupation";
+export type WField = "birth_bs" | "death_bs" | "birth_place" | "education" | "occupation" | "address";
 export const WLABEL: Record<WField, string> = {
   birth_bs: "जन्म मिति (वर्ष मात्र भए पनि)",
   death_bs: "मृत्यु मिति (वर्ष मात्र भए पनि)",
   birth_place: "जन्मस्थान",
   education: "शिक्षा",
   occupation: "पेशा",
+  address: "हालको ठेगाना (टोल/नगर, जिल्ला)",
 };
-const ORDER: WField[] = ["birth_bs", "death_bs", "birth_place", "occupation", "education"];
+const ORDER: WField[] = ["birth_bs", "death_bs", "birth_place", "address", "occupation", "education"];
 
 /** current BS year, close enough for "under 18" (the new year starts around 14 April) */
 export function bsYearNow(now = new Date()): number {
@@ -27,6 +28,7 @@ const isMinor = (p: VPerson, nowBs: number) => p.is_living !== false && birthYea
 /** The facts that apply to this person (children are not asked about school or work; living people about death). */
 export function applicable(p: VPerson, nowBs = bsYearNow()): WField[] {
   const out: WField[] = ["birth_bs", "birth_place"];
+  if (p.is_living !== false) out.push("address");
   if (p.is_living === false) out.push("death_bs");
   if (p.is_living === false || (birthYear(p) > 0 && !isMinor(p, nowBs))) out.push("occupation", "education");
   return out;

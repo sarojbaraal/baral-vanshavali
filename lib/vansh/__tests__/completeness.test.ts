@@ -7,18 +7,18 @@ const P = (id: string, o: Partial<VPerson> = {}): VPerson => ({ id, name: id, ge
 
 describe("completeness", () => {
   it("asks adults about work and school, children only birth facts, the deceased about death", () => {
-    expect(applicable(P("a", { birth_bs: "2040" }), 2083)).toEqual(["birth_bs", "birth_place", "occupation", "education"]);
-    expect(applicable(P("k", { birth_bs: "2075" }), 2083)).toEqual(["birth_bs", "birth_place"]);
+    expect(applicable(P("a", { birth_bs: "2040" }), 2083)).toEqual(["birth_bs", "birth_place", "address", "occupation", "education"]);
+    expect(applicable(P("k", { birth_bs: "2075" }), 2083)).toEqual(["birth_bs", "birth_place", "address"]);
     expect(applicable(P("d", { is_living: false }), 2083)).toEqual(["birth_bs", "birth_place", "death_bs", "occupation", "education"]);
-    expect(applicable(P("u"), 2083)).toEqual(["birth_bs", "birth_place"]);
+    expect(applicable(P("u"), 2083)).toEqual(["birth_bs", "birth_place", "address"]);
   });
   it("percentage counts filled applicable fields", () => {
-    expect(completeness(P("a", { birth_bs: "2040", birth_place: "काशी" }), 2083)).toEqual({ pct: 50, done: 2, total: 4 });
+    expect(completeness(P("a", { birth_bs: "2040", birth_place: "काशी" }), 2083)).toEqual({ pct: 40, done: 2, total: 5 });
   });
   it("hidden and locked people or fields are not 'missing'", () => {
     expect(gapsOf(P("a", { name_only: true }), 2083)).toEqual([]);
     expect(gapsOf(P("a", { hidden: true }), 2083)).toEqual([]);
-    expect(gapsOf(P("a", { birth_bs: "2040", locked_fields: ["occupation"] }), 2083)).toEqual(["birth_place", "education"]);
+    expect(gapsOf(P("a", { birth_bs: "2040", locked_fields: ["occupation"] }), 2083)).toEqual(["birth_place", "address", "education"]);
     expect(completeness(P("a", { is_locked: true }), 2083)).toBeNull();
   });
   it("queue: own family first, then branch, then others; skipped ones are left out", () => {
