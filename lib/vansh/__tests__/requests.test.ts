@@ -85,3 +85,18 @@ describe("helpers", () => {
     expect(checkNewDocs(9, [f("a.pdf", "application/pdf", 1), f("b.pdf", "application/pdf", 1)])).toMatch(/बढीमा 10/);
   });
 });
+
+describe("addresses in the payload", () => {
+  const places = { permanent: { key: "district:Sunsari", label: "इटहरी, सुनसरी", from: "2050", hidden: false } };
+  it("an address-only change is a valid update and travels as payload.places", () => {
+    const r = buildPersonPayload({ action: "update", person: person(), married: false, values: values(), places }, fbOk);
+    expect(r.error).toBeUndefined();
+    expect(r.payload).toEqual({ places });
+  });
+  it("is shown to the reviewer as a readable line", () => {
+    const req = { id: "r", requested_by: "u", action: "update", person_id: "p1", payload: { places: { ...places, stays: [{ key: null, label: "भोजपुर", from: "2030", to: "2040" }] } }, status: "pending", created_at: "" } as unknown as ChangeRequest;
+    const d = describeRequest(req, {});
+    expect(d.lines.join(" ")).toContain("स्थायी: इटहरी, सुनसरी");
+    expect(d.lines.join(" ")).toContain("बसाइँसराइ 1 ठाउँ");
+  });
+});

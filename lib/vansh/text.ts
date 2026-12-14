@@ -44,6 +44,7 @@ export const LABEL: Record<string, string> = {
   photo_url: "प्रोफाइल फोटो ",
 };
 export const XL: Record<string, string> = {
+  places: "ठेगाना",
   documents: "कागजात (PDF)",
   highlights: "जीवन-विवरण",
   facebook: "Facebook लिंक",
