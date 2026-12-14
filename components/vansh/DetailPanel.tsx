@@ -1,6 +1,5 @@
 "use client";
 // Profile side panel (FamilySearch-style) — ported from the original app.js detail().
-import { AddressDialog } from "./AddressDialog";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { relMap, relsOf, genNo } from "@/lib/vansh/relations";
 import { ordinalOf } from "@/lib/vansh/kinship";
@@ -435,7 +434,7 @@ export default function DetailPanel({
           <Box c="#8B5CF6" ic="📍" l="ठेगाना" lock={lk("address") && p.is_living !== false} ask={askFn("address")}>{g.addrOf(p)}</Box>
           {(isStaff || p.id === me?.position_person_id) && (
             <div className="ib w plc-edit">
-              <button type="button" className="ghost" onClick={() => openDialog(<AddressDialog p={p} />, true)}>📍 ठेगाना र बसाइँसराइ (स्थायी · हाल · जन्मस्थान)</button>
+              <button type="button" className="ghost" onClick={() => openDialog(<PersonForm action="update" p={p} focus="places" />, true)}>📍 ठेगाना र बसाइँसराइ (स्थायी · हाल · जन्मस्थान)</button>
             </div>
           )}
           {fbOk(p.facebook) && (

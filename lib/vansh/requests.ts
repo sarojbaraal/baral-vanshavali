@@ -21,6 +21,8 @@ export interface FormInput {
   photoUrl?: string; // set when a new profile photo was uploaded
   /** PDFs after the edit (already uploaded); only sent when the list differs from the stored one. */
   documents?: PersonDoc[];
+  /** addresses (permanent / residence / birth + past stays), only the parts that changed — see apply_places_payload */
+  places?: Record<string, unknown>;
   /** life-summary facts after the edit; only sent when different from the stored list. */
   highlights?: Highlight[];
 }
@@ -96,10 +98,12 @@ export function buildPersonPayload(inp: FormInput, fbOkFn: (u: string) => boolea
     if (inp.photoUrl) payload.photo_url = inp.photoUrl;
     if (docsChanged) payload.documents = inp.documents;
     if (hlChanged) payload.highlights = cleanHighlights(inp.highlights);
+    if (inp.places) payload.places = inp.places;
     if (!Object.keys(payload).length && !fbChg) return { error: "कुनै परिवर्तन गरिएको छैन।" };
   } else {
     if (docsChanged) payload.documents = inp.documents;
     if (hlChanged) payload.highlights = cleanHighlights(inp.highlights);
+    if (inp.places) payload.places = inp.places;
   }
   if (fbChg && fb && !fbOkFn(fb)) return { error: "Facebook लिंक https://facebook.com/... जस्तो हुनुपर्छ।" };
   return { payload, facebookChanged: fbChg, facebook: fb };
@@ -188,6 +192,14 @@ export function buildKidRequests(
   };
 }
 
+const PLK: Record<string, string> = { permanent: "स्थायी", residence: "हाल", birth: "जन्मस्थान" };
+const placesLine = (v: Record<string, unknown>) =>
+  Object.entries(v)
+    .map(([k, x]) => k === "stays"
+      ? `बसाइँसराइ ${Array.isArray(x) ? x.length : 0} ठाउँ`
+      : `${PLK[k] || k}: ${(x as { label?: string })?.label || "—"}`)
+    .join("; ");
+
 /** Human-readable lines for a change request. */
 export function describeRequest(
   r: ChangeRequest,
@@ -202,6 +214,8 @@ export function describeRequest(
           ? v.length ? v.map((d: { name?: string }) => d?.name || "PDF").join(", ") : "सबै हटाइयो"
           : k === "highlights" && Array.isArray(v)
             ? v.length ? (v as Highlight[]).map((h) => `${hlLabel(h.k)}: ${h.t}`).join("; ") : "सबै हटाइयो"
+          : k === "places" && v && typeof v === "object"
+            ? placesLine(v as Record<string, unknown>)
           : k === "marital_status"
             ? maritalLabel(String(v)) || "—"
             : k.endsWith("_id") ? byId[String(v)]?.name || "—" : v === true ? "हो" : v === false ? "होइन" : (v as string) || "—";

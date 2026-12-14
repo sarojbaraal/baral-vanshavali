@@ -1,8 +1,7 @@
 "use client";
 // Dialogs for adding / editing / deleting people and relations (ported from the original app.js: form, kidsForm,
 // spouseForm, parentForm, addMenu, inviteForm).
-import { AddressInput } from "./PlacePicker";
-import { AddressDialog } from "./AddressDialog";
+import { PlacesSection, usePlaces } from "./PlacesSection";
 import PhotoCrop, { type PhotoCropHandle } from "./PhotoCrop";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { VPerson, NewRequest, PersonDoc } from "@/lib/vansh/types";
@@ -117,9 +116,11 @@ interface PersonFormProps {
   p?: VPerson | null;
   parent?: VPerson | null;
   pre?: Partial<VPerson> | null;
+  /** scroll to a part of the form when it opens */
+  focus?: "places";
 }
 
-export function PersonForm({ action, p = null, parent = null, pre = null }: PersonFormProps) {
+export function PersonForm({ action, p = null, parent = null, pre = null, focus }: PersonFormProps) {
   const { db, g, perms, me, send, closeDialog, openDialog, toast, reload } = useVansh();
   const [v] = useState<Partial<VPerson>>(() => {
     const v: Partial<VPerson> = p ? { ...p } : { is_living: true };
@@ -155,7 +156,6 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
   const [deathTithi, setDeathTithi] = useState(v.death_tithi || "");
   const [deathReason, setDeathReason] = useState(v.death_reason || "");
   const [birthTime, setBirthTime] = useState(v.birth_time || "");
-  const [birthPlace, setBirthPlace] = useState(v.birth_place || "");
   const [deathPlace, setDeathPlace] = useState(v.death_place || "");
   const [education, setEducation] = useState(v.education || "");
   const [occupation, setOccupation] = useState(v.occupation || "");
@@ -174,7 +174,12 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
   const [marriageBs, setMarriageBs] = useState(v.marriage_bs || "");
   const [phone, setPhone] = useState(v.phone || "");
   const [fb, setFb] = useState(v.facebook || "");
-  const [address, setAddress] = useState(v.address || "");
+  useEffect(() => {
+    if (focus === "places") setTimeout(() => document.getElementById("pls")?.scrollIntoView({ block: "start" }), 120);
+  }, [focus]);
+  const pl = usePlaces(p, v.address || "", v.birth_place || "");
+  const address = pl.address;
+  const birthPlace = pl.birthPlace;
   const [notes, setNotes] = useState(v.notes || "");
   const [nt, setNt] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
@@ -211,7 +216,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
   const curKey = JSON.stringify([
     genderSel, mSel, name, maiden, marriedName, living, birth, death, birthExact, deathExact, marriageExact, divorceBs, divorceExact,
     deathTithi, deathReason, birthTime, birthPlace, deathPlace, education, occupation, organization, hlKey(hl), docs.map((d) => d.path),
-    newDocs.map((f) => f.name + f.size), marriageBs, phone, fb, address, notes, nt, father.text, father.value, mother.text, mother.value,
+    newDocs.map((f) => f.name + f.size), marriageBs, phone, fb, pl.key, notes, nt, father.text, father.value, mother.text, mother.value,
     spouse.text, spouse.value, photo ? photo.size + photo.name : "",
   ]);
   const curRef = useRef(curKey);
@@ -275,6 +280,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
   const submit = async () => {
     if (busy) return;
     if (father.pending || mother.pending || spouse.pending) return setErr(SXMSG);
+    if (pl.error) return setErr(pl.error);
     setBusy(true);
     setErr("");
     try {
@@ -310,6 +316,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
             photoUrl,
             documents,
             highlights: hl,
+            places: pl.payload(),
             values: {
               name: finalName, gender, father_id: father.value, mother_id: mother.value, spouse_id: spouse.value,
               father_name: father.newName, mother_name: mother.newName, spouse_name: spouse.newName,
@@ -444,10 +451,6 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
                 }
               />
             </div>
-            <label>
-              जन्म स्थान
-              <AddressInput value={birthPlace} onChange={setBirthPlace} placeholder="गाउँ / टोल, नगर, जिल्ला" />
-            </label>
           </div>
           <div className="sech">विवाह</div>
           <label>
@@ -552,17 +555,8 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
               </label>
             )}
           </div>
-          <label>
-            हालको ठेगाना
-            <AddressInput value={address} onChange={setAddress} hint="जति थाहा छ त्यति लेख्नुहोस् — घर/टोल, वडा, नगर, जिल्ला। पुरा ठेगाना सुरक्षित रहन्छ; नक्सामा देखिने स्तर एडमिनले तोकेको हुन्छ।" />
-          </label>
-          {action === "update" && p && (perms.isStaff || p.id === me?.position_person_id) ? (
-            <p>
-              <button type="button" className="ghost" onClick={() => openDialog(<AddressDialog p={p} />, true)}>📍 स्थायी ठेगाना, बसाइँसराइ र सही बिन्दु (GPS / नक्सा)</button> <small className="mut">— यो खोल्दा यो फारम बन्द हुन्छ; पहिले यहाँको परिवर्तन सुरक्षित गर्नुहोस्।</small>
-            </p>
-          ) : (
-            <p className="mut">स्थायी ठेगाना र बसाइँसराइको इतिहास व्यक्ति सुरक्षित भएपछि उनको प्रोफाइलमा व्यक्ति आफैँ वा एडमिनले थप्न सक्छन्।</p>
-          )}
+          <div className="sech">ठेगाना र बसाइँसराइ</div>
+          <PlacesSection api={pl} direct={perms.isStaff || action === "update" && !!p && p.id === me?.position_person_id} />
           <label>
             टिप्पणी
             <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
