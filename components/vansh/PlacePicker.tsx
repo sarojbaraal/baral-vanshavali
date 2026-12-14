@@ -16,8 +16,8 @@ const KIND_L: Record<PlaceKind, string> = { birth: "जन्मस्थान"
 const lvl = (p: Place) => (p.level === "district" ? `${p.province} प्रदेश` : p.level === "city" ? `${p.parent} जिल्ला` : "विदेश");
 
 /** Residence history: where the person lived before, with BS years. Only for "हाल बसेको ठाउँ". */
-function HistoryBox({ p }: { p: VPerson }) {
-  const { placeHistory, addPlaceHistory, deletePlaceHistory, setPlaceSince, toast } = useVansh();
+export function HistoryBox({ p }: { p: VPerson }) {
+  const { placeHistory, addPlaceHistory, deletePlaceHistory, setPlaceSince, setPersonPlace, personPlaces, toast } = useVansh();
   const mine = placeHistory.filter((r) => r.p === p.id && r.k === "residence");
   const cur = mine.find((r) => r.cur);
   const past = mine.filter((r) => !r.cur);
@@ -49,16 +49,24 @@ function HistoryBox({ p }: { p: VPerson }) {
   return (
     <div className="plc-hist">
       <h4>🕰 बसोबासको इतिहास</h4>
-      <p className="mut">हालको ठाउँमा कहिलेदेखि (BS वर्ष): </p>
+      <p className="mut">हालको ठाउँमा कहिलेदेखि (BS वर्ष) — अहिलेसम्म बसिरहेको मानिन्छ:</p>
       <div className="row">
         <input className="yr" inputMode="numeric" value={since} onChange={(e) => setSince(e.target.value)} placeholder="२०७०" aria-label="हालको ठाउँमा सुरु वर्ष" />
-        <button className="ghost" disabled={busy} onClick={() => { const v = yr(since); if (v !== null && !Number.isInteger(v)) return toast("⚠ वर्ष अमान्य"); run(() => setPlaceSince(p.id, v), "✅ सुरक्षित भयो"); }}>सुरक्षित</button>
+        <button type="button" className="ghost" disabled={busy} onClick={() => { const v = yr(since); if (v !== null && !Number.isInteger(v)) return toast("⚠ वर्ष अमान्य"); run(async () => {
+            // the "since" year hangs on the current place: make that row first (from the written address) when it does not exist yet
+            if (!personPlaces[p.id]?.residence) {
+              const g = placeOf(p.address);
+              const e0 = await setPersonPlace(p.id, "residence", { key: g && g !== "abroad" ? g.key : null, label: p.address?.trim() || null });
+              if (e0) return e0;
+            }
+            return setPlaceSince(p.id, v);
+          }, "✅ सुरक्षित भयो"); }}>सुरक्षित</button>
       </div>
       {past.length > 0 && <p className="mut">पहिले बसेका:</p>}
       {past.map((r) => (
         <div className="row" key={r.id}>
           <span><b>{nm(r)}</b> <small>{r.from ?? "?"} – {r.to}</small></span>
-          <button className="ghost" disabled={busy} onClick={() => run(() => deletePlaceHistory(r.id), "✅ हटाइयो")}>हटाउने</button>
+          <button type="button" className="ghost" disabled={busy} onClick={() => run(() => deletePlaceHistory(r.id), "✅ हटाइयो")}>हटाउने</button>
         </div>
       ))}
       <p className="mut">पहिले बसेको ठाउँ थप्ने:</p>
@@ -69,7 +77,7 @@ function HistoryBox({ p }: { p: VPerson }) {
       <div className="row">
         <input className="yr" inputMode="numeric" value={from} onChange={(e) => setFrom(e.target.value)} placeholder="देखि" aria-label="सुरु वर्ष (BS)" />
         <input className="yr" inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value)} placeholder="सम्म" aria-label="अन्त्य वर्ष (BS)" />
-        <button disabled={busy} onClick={add}>थप्ने</button>
+        <button type="button" disabled={busy} onClick={add}>थप्ने</button>
       </div>
     </div>
   );
@@ -183,6 +191,32 @@ export function PlaceDialog({ p, kind }: { p: VPerson; kind: PlaceKind }) {
         {cur && <button className="ghost" disabled={busy} onClick={() => save({}, "✅ हटाइयो")}>हटाउने</button>}
         <button className="ghost" onClick={closeDialog}>रद्द</button>
       </div>
+    </>
+  );
+}
+
+/** A text field for a place / address that helps while typing: after a comma the last word is matched against known districts, towns and countries
+ *  (tap one to write its proper name), and a line under it says whether the whole text is recognised on the map — what is not is left for the admin. */
+export function AddressInput({ value, onChange, placeholder, hint }: { value: string; onChange: (v: string) => void; placeholder?: string; hint?: string }) {
+  const parts = value.split(",");
+  const last = parts[parts.length - 1].trim();
+  const sug = last.length >= 2 ? searchPlaces(last, 4).filter((x) => x.name !== last) : [];
+  const hit = value.trim() ? placeOf(value) : null;
+  const pick = (x: Place) => onChange([...parts.slice(0, -1).map((t) => t.trim()), x.name].filter(Boolean).join(", "));
+  return (
+    <>
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder || "टोल / घर, वडा, नगर, जिल्ला"} />
+      {sug.length > 0 && (
+        <span className="plc-sug" role="listbox" aria-label="ठाउँको सुझाव">
+          {sug.map((x) => <button key={x.key} type="button" className="ghost" onClick={() => pick(x)}>{x.name} <small>{x.level === "city" ? x.parent : x.level === "country" ? "विदेश" : "जिल्ला"}</small></button>)}
+        </span>
+      )}
+      {value.trim() && (
+        <small className={hit ? "plc-ok" : "plc-no"}>
+          {hit === "abroad" ? "🌏 विदेश जस्तो देखियो — देशको नाम लेख्नुहोस्" : hit ? `✅ नक्सामा चिनियो: ${displayPlace(hit).name}${hit.level === "city" ? ` (${hit.name})` : ""}` : "⚠ नक्सामा चिनिएन — एडमिनले पछि मिलाउँछन्"}
+        </small>
+      )}
+      {hint && <small className="mut">{hint}</small>}
     </>
   );
 }

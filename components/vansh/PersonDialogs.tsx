@@ -1,6 +1,7 @@
 "use client";
 // Dialogs for adding / editing / deleting people and relations (ported from the original app.js: form, kidsForm,
 // spouseForm, parentForm, addMenu, inviteForm).
+import { AddressInput, HistoryBox } from "./PlacePicker";
 import PhotoCrop, { type PhotoCropHandle } from "./PhotoCrop";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { VPerson, NewRequest, PersonDoc } from "@/lib/vansh/types";
@@ -444,7 +445,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
             </div>
             <label>
               जन्म स्थान
-              <input value={birthPlace} onChange={(e) => setBirthPlace(e.target.value)} />
+              <AddressInput value={birthPlace} onChange={setBirthPlace} placeholder="गाउँ / टोल, नगर, जिल्ला" />
             </label>
           </div>
           <div className="sech">विवाह</div>
@@ -552,8 +553,17 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
           </div>
           <label>
             हालको ठेगाना
-            <input value={address} onChange={(e) => setAddress(e.target.value)} />
+            <AddressInput value={address} onChange={setAddress} hint="जति थाहा छ त्यति लेख्नुहोस् — घर/टोल, वडा, नगर, जिल्ला। पुरा ठेगाना सुरक्षित रहन्छ; नक्सामा देखिने स्तर एडमिनले तोकेको हुन्छ।" />
           </label>
+          {action === "update" && p && (perms.isStaff || p.id === me?.position_person_id) ? (
+            <fieldset className="plc-fs">
+              <legend>बसाइँसराइ — हालको ठाउँमा कहिलेदेखि र पहिले कहाँ-कहाँ बसेको</legend>
+              <p className="mut">यहाँ थपेको तुरुन्तै सुरक्षित हुन्छ (माथिको "सुरक्षित" थिच्न पर्दैन)। हालको ठेगाना बदल्नुभयो भने पहिले यो फारम सुरक्षित गरेर फेरि खोल्नुहोस्।</p>
+              <HistoryBox p={p} />
+            </fieldset>
+          ) : (
+            <p className="mut">बसाइँसराइको इतिहास (पहिले कहाँ-कहाँ, कुन वर्षदेखि कुन वर्षसम्म) व्यक्ति सुरक्षित भएपछि उनको प्रोफाइलमा सम्पादन → "ठाउँ तोक्ने" बाट व्यक्ति आफैँ वा एडमिनले थप्न सक्छन्।</p>
+          )}
           <label>
             टिप्पणी
             <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
