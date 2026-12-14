@@ -55,7 +55,7 @@ describe("work, learning, marriage", () => {
   });
 });
 
-import { searchPlaces, nearestDistricts, type PersonPlaces } from "../places";
+import { searchPlaces, personRoute, nearestDistricts, type PersonPlaces } from "../places";
 describe("places v1", () => {
   it("search finds by Nepali and English alias", () => {
     expect(searchPlaces("kathmandu")[0].name).toBe("काठमाडौं");
@@ -143,5 +143,13 @@ describe("local levels in the gazetteer", () => {
     expect((placeOf("साँगुरीगढी, धनकुटा") as { parent: string }).parent).toBe("धनकुटा");
     expect((placeOf("मादी नगरपालिका") as { level: string } | null)?.level ?? "none").toBe("none"); // 4 districts share "मादी": ambiguous without a district
     expect((placeOf("मादी, सङ्खुवासभा") as { parent: string }).parent).toBe("सङ्खुवासभा");
+  });
+});
+
+describe("personRoute", () => {
+  const r = (k: string, key: string | null, label: string | null, from: number | null, to: number | null, cur = false) => ({ k, key, label, from, to, cur, lat: null, lon: null }) as never;
+  it("orders birth → past stays → permanent → current and drops a repeated place", () => {
+    const rows = [r("permanent", null, "काठमाडौं", 2060, null, true), r("birth", null, "भोजपुर", null, null), r("residence", null, "इटहरी", 2040, 2059), r("residence", null, "काठमाडौं", 2060, null, true)];
+    expect(personRoute(rows).map((x) => x.name)).toEqual(["भोजपुर", "इटहरी", "काठमाण्डौं"]);
   });
 });

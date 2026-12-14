@@ -4,11 +4,11 @@ import { np } from "./text";
 export type Level = "all" | "near" | "family" | "me";
 export type FieldKey =
   | "phone" | "address" | "facebook" | "birth_bs" | "birth_place" | "photo_url"
-  | "marriage_bs" | "divorce_bs" | "education" | "occupation" | "organization" | "highlights";
+  | "marriage_bs" | "divorce_bs" | "education" | "occupation" | "organization" | "highlights" | "places";
 export type Viewer = "family" | "branch" | "far" | "trusted";
 
 /** what a field is when the owner has not chosen: phone and address stay close, the rest is open */
-export const DEFAULT: Partial<Record<FieldKey, Level>> = { phone: "near", address: "near" };
+export const DEFAULT: Partial<Record<FieldKey, Level>> = { phone: "near", address: "near", places: "near" };
 const CONTACT: FieldKey[] = ["phone", "address"];
 
 /** Can this viewer see the field, given what the owner chose (undefined = not chosen)? */

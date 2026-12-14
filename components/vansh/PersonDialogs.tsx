@@ -22,7 +22,7 @@ import { loadPhotos } from "@/lib/vansh/exporters";
 import { DownloadPreview, useStampMaker } from "./DownloadPreview";
 import { useVansh } from "./VanshContext";
 import { pwnedCount, PWNED_MSG } from "@/lib/vansh/pwned";
-import { Avatar, DateField, PasswordField, ProofBox, Sx, SXMSG, personOptions, useSx } from "./ui";
+import { Avatar, DateField, NumInput, PasswordField, ProofBox, Sx, SXMSG, personOptions, useSx } from "./ui";
 
 const siteUrl = () => `${location.origin}${location.pathname}`;
 
@@ -544,7 +544,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
             <label>
               हालको फोन नम्बर
               <span style={{ display: "flex", gap: ".4rem" }}>
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <NumInput value={phone} onChange={setPhone} inputMode="tel" />
                 <button type="button" className="ghost" aria-label="सम्पर्कबाट छान्ने" onClick={pickContact}>📇</button>
               </span>
             </label>

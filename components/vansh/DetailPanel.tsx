@@ -15,6 +15,7 @@ import { openDoc } from "@/lib/vansh/docs";
 import { useVansh } from "./VanshContext";
 import { Avatar, KidCount } from "./ui";
 import { AddMenu, DeleteDialog, HideDialog, InviteDialog, PersonForm } from "./PersonDialogs";
+import { PersonRoute } from "./PersonRoute";
 import { FieldRequestDialog } from "./FieldAccess";
 import { PrivacyDialog } from "./AccountDialogs";
 
@@ -429,9 +430,12 @@ export default function DetailPanel({
             </>
           )}
           <Box c="#F59E0B" ic="📌" l="जन्म स्थान" lock={lk("birth_place")} ask={askFn("birth_place")}>{p.birth_place}</Box>
-          <Box c="#14B8A6" ic="📞" l="फोन" lock={lk("phone")} ask={askFn("phone")}>{p.phone}</Box>
+          <Box c="#14B8A6" ic="📞" l="फोन" lock={lk("phone")} ask={askFn("phone")}>{p.phone ? np(p.phone) : p.phone}</Box>
           {(isStaff || p.id === me?.position_person_id) && <Box c="#3B82F6" ic="✉️" l="इमेल (लगइन)">{p.email}</Box>}
           <Box c="#8B5CF6" ic="📍" l="ठेगाना" lock={lk("address") && p.is_living !== false} ask={askFn("address")}>{g.addrOf(p)}</Box>
+          <div className="ib w plc-edit">
+            <button type="button" className="ghost" onClick={() => openDialog(<PersonRoute p={p} />, true)}>🧭 बसाइँसराइको बाटो (नक्सामा)</button>
+          </div>
           {(isStaff || p.id === me?.position_person_id) && (
             <div className="ib w plc-edit">
               <button type="button" className="ghost" onClick={() => openDialog(<PersonForm action="update" p={p} focus="places" />, true)}>📍 ठेगाना र बसाइँसराइ (स्थायी · हाल · जन्मस्थान)</button>

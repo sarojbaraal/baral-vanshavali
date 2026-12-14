@@ -5,6 +5,7 @@
 import React, { useMemo, useState } from "react";
 import { useVansh } from "./VanshContext";
 import { PlaceMapPicker } from "./PlaceMapPicker";
+import { NumInput } from "./ui";
 import type { VPerson } from "@/lib/vansh/types";
 import { PLACE_BY_KEY, placeOf, searchPlaces, type Place, type PRow } from "@/lib/vansh/places";
 import { districtAt, nearestCountry, nearestLocals } from "@/lib/vansh/geo";
@@ -208,7 +209,7 @@ export function PlacesSection({ api, direct }: { api: PlacesApi; direct: boolean
           <h4>🏠 स्थायी ठेगाना <small>बसाइँ गरेर बसेको घर</small></h4>
           <PlaceField id="pl-perm" v={st.perm} onChange={(v) => set({ perm: v })} />
           <label className="pls-yr">कहिलेदेखि (BS वर्ष)
-            <input inputMode="numeric" maxLength={4} value={st.permSince} onChange={(e) => set({ permSince: e.target.value })} placeholder="२०६०" />
+            <NumInput inputMode="numeric" maxLength={4} digitsOnly value={st.permSince} onChange={(v) => set({ permSince: v })} placeholder="२०६०" />
           </label>
         </div>
         <div className="pls-col">
@@ -220,7 +221,7 @@ export function PlacesSection({ api, direct }: { api: PlacesApi; direct: boolean
             <>
               <PlaceField id="pl-cur" v={st.cur} onChange={(v) => set({ cur: v })} />
               <label className="pls-yr">कहिलेदेखि (BS वर्ष)
-                <input inputMode="numeric" maxLength={4} value={st.curSince} onChange={(e) => set({ curSince: e.target.value })} placeholder="२०८०" />
+                <NumInput inputMode="numeric" maxLength={4} digitsOnly value={st.curSince} onChange={(v) => set({ curSince: v })} placeholder="२०८०" />
               </label>
             </>
           )}
@@ -249,8 +250,8 @@ export function PlacesSection({ api, direct }: { api: PlacesApi; direct: boolean
           </div>
           {hits.length > 0 && <div className="pf-hits">{hits.map((x) => <button key={x.key} type="button" onClick={() => setSp(x)}><b>{x.name}</b> <small>{kindLabel(x)}</small></button>)}</div>}
           <div className="pls-add-r">
-            <input inputMode="numeric" maxLength={4} value={sf} onChange={(e) => setSf(e.target.value)} placeholder="देखि" aria-label="सुरु वर्ष (BS)" />
-            <input inputMode="numeric" maxLength={4} value={sto} onChange={(e) => setSto(e.target.value)} placeholder="सम्म" aria-label="अन्त्य वर्ष (BS)" />
+            <NumInput inputMode="numeric" maxLength={4} digitsOnly value={sf} onChange={setSf} placeholder="देखि" aria-label="सुरु वर्ष (BS)" />
+            <NumInput inputMode="numeric" maxLength={4} digitsOnly value={sto} onChange={setSto} placeholder="सम्म" aria-label="अन्त्य वर्ष (BS)" />
             <button type="button" onClick={addStay}>＋ थप्ने</button>
           </div>
           {serr && <small className="plc-no">{serr}</small>}

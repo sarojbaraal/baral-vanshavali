@@ -2,7 +2,7 @@
 // Locked cards: ask the admin for permission to see a person; admin approves or rejects; admin can also preview the site as a person.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useVansh } from "./VanshContext";
-import { Sx, personOptions, useSx } from "./ui";
+import { NumInput, Sx, personOptions, useSx } from "./ui";
 import { ORDER, ROLE_L } from "@/lib/vansh/graph";
 import type { Role } from "@/lib/vansh/types";
 
@@ -135,7 +135,7 @@ export function ViewRequestsPanel({ onCount }: { onCount?: (n: number) => void }
               <option value="down">यो व्यक्ति र तलका सबै वंशज</option>
             </select>
             {(scope[r.id] || "one") !== "one" && (
-              <input inputMode="numeric" placeholder="म्याद (दिन)" aria-label="म्याद (दिन)" value={days[r.id] || ""} onChange={(e) => setDays({ ...days, [r.id]: e.target.value.replace(/\D/g, "").slice(0, 4) })} style={{ maxWidth: "9rem" }} />
+              <NumInput inputMode="numeric" digitsOnly placeholder="म्याद (दिन)" aria-label="म्याद (दिन)" value={days[r.id] || ""} onChange={(v) => setDays({ ...days, [r.id]: v.slice(0, 4) })} style={{ maxWidth: "9rem" }} />
             )}
           </div>
           <div className="row">
