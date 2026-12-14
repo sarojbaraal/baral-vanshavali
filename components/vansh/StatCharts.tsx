@@ -180,6 +180,10 @@ export function RouteMap({ title, items, scope, note, onPick }: { title: string;
   const k = vw / W;
   const rad = (nep ? 6 : 2.2) * Math.max(k, 0.3) * (k < 1 ? 1.6 : 1);
   const fs = (nep ? 11 : 4.4) * Math.max(k, 0.3) * (k < 1 ? 1.5 : 1);
+  // on the Nepal map, a route that leaves (or enters) Nepal is drawn as an arrow toward the edge, named after the place outside
+  const outPt = new Map(pts.map((x) => [x.h.id, x.pt]));
+  const nameOf = new Map(items.map((h) => [h.id, h.name]));
+  const crossing = nep ? edges.filter(([a, b]) => pos.has(a) !== pos.has(b) && outPt.has(pos.has(a) ? b : a)) : [];
   edges = edges.filter(([a, b]) => pos.has(a) && pos.has(b));
   // siblings of one parent bend to alternating sides, so a fan of routes spreads out instead of lying on one line
   const seen = new Map<string, number>();
@@ -225,6 +229,23 @@ export function RouteMap({ title, items, scope, note, onPick }: { title: string;
           const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
           const bx = b[0] - (dx / L) * (rad + 1), by = b[1] - (dy / L) * (rad + 1);
           return <path key={ta} d={arcPath(a[0], a[1], bx, by, bow)} fill="none" stroke="var(--mg, #c2762b)" strokeWidth={(nep ? 1.8 : 0.8) * Math.max(k, 0.4)} strokeLinecap="round" markerEnd={`url(#${mid})`} />;
+        })}
+        {crossing.map(([a, b], i) => {
+          const leaving = pos.has(a);
+          const inside = pos.get(leaving ? a : b)!;
+          const far = xy(outPt.get(leaving ? b : a)!);
+          const dx = far[0] - inside[0], dy = far[1] - inside[1], L = Math.hypot(dx, dy) || 1;
+          const len = Math.min(L, vw * 0.22);
+          const tip: [number, number] = [inside[0] + (dx / L) * len, inside[1] + (dy / L) * len];
+          const [p0, p1] = leaving ? [inside, tip] : [tip, inside];
+          const q0: [number, number] = [p0[0] + (p1[0] - p0[0]) * 0, p0[1]], q1 = p1;
+          const nm = nameOf.get(leaving ? b : a) || "";
+          return (
+            <g key={"x" + i}>
+              <path d={arcPath(q0[0], q0[1], q1[0], q1[1], 0.1)} fill="none" stroke="var(--mg, #c2762b)" strokeWidth={1.8 * Math.max(k, 0.4)} strokeDasharray={`${5 * Math.max(k, 0.4)} ${3 * Math.max(k, 0.4)}`} markerEnd={`url(#${mid})`} />
+              <text x={tip[0]} y={tip[1] + (dy >= 0 ? fs * 1.2 : -fs * 0.5)} textAnchor={tip[0] > vx + vw * 0.6 ? "end" : "start"} fontSize={fs} fontWeight="700" fill="var(--ink, #1d2417)" stroke="var(--solid, #fff)" strokeWidth={3 * Math.max(k, 0.4)} paintOrder="stroke">{`${leaving ? "नेपाल बाहिर ➜ " : "नेपाल बाहिरबाट ← "}${nm}`}</text>
+            </g>
+          );
         })}
         {use.map((x) => {
           const [cx, cy] = pos.get(x.h.id)!;

@@ -10,6 +10,7 @@ import { canSee, DEFAULT, type FieldKey, type Level, type Viewer } from "@/lib/v
 type Aud = { family?: number; near?: number; members?: number };
 const GROUPS: { t: string; f: { k: FieldKey; l: string }[] }[] = [
   { t: "सम्पर्क", f: [{ k: "phone", l: "फोन नम्बर" }, { k: "address", l: "ठेगाना" }, { k: "facebook", l: "Facebook" }] },
+  { t: "ठेगाना र बसाइँसराइ", f: [{ k: "places", l: "सही ठाउँ (टोल/घर/GPS) र बसाइँसराइको बाटो" }] },
   { t: "व्यक्तिगत", f: [{ k: "birth_bs", l: "जन्ममिति र समय" }, { k: "birth_place", l: "जन्मस्थान" }, { k: "photo_url", l: "फोटो" }] },
   { t: "विवाह", f: [{ k: "marriage_bs", l: "विवाह मिति" }, { k: "divorce_bs", l: "सम्बन्ध विच्छेद मिति" }] },
   { t: "शिक्षा र पेशा", f: [{ k: "education", l: "शिक्षा" }, { k: "occupation", l: "पेशा" }, { k: "organization", l: "कार्यरत संस्था" }] },

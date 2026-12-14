@@ -387,3 +387,34 @@ export function heritageEdges(items: Heritage[]): { from: Heritage; to: Heritage
   });
   return out;
 }
+
+/** One row of a person's route as the server gives it (get_person_route). */
+export interface RouteRow { k: PlaceKind; key: string | null; label: string | null; from: number | null; to: number | null; cur: boolean; lat: number | null; lon: number | null }
+const rowName = (r: RouteRow): string => {
+  const pl = r.key ? PLACE_BY_KEY[r.key] : undefined;
+  if (pl) return pl.name;
+  return (r.label || "").split(",").map((x) => x.trim()).filter(Boolean).pop() || "?";
+};
+/** Birth → past stays → current home as a chain of route points (a repeat of the same place in a row is dropped). The exact GPS point is
+ *  used when the viewer is allowed to have it; otherwise the gazetteer place. Years go in `era`. */
+export function personRoute(rows: RouteRow[]): Heritage[] {
+  const birth = rows.filter((r) => r.k === "birth");
+  const past = rows.filter((r) => r.k === "residence" && !r.cur).sort((a, b) => (a.to ?? 0) - (b.to ?? 0));
+  const home = rows.filter((r) => (r.k === "permanent" || r.k === "residence") && r.cur);
+  // the permanent home is the end of the journey; a different current (temporary) place comes last
+  const perm = home.filter((r) => r.k === "permanent"), cur = home.filter((r) => r.k === "residence");
+  const chain = [...birth, ...past, ...perm, ...cur];
+  const out: Heritage[] = [];
+  chain.forEach((r) => {
+    const g0 = r.key ? null : placeOf(r.label || rowName(r));
+    const k0 = r.key ?? (g0 && g0 !== "abroad" ? g0.key : null);
+    const nm = k0 && PLACE_BY_KEY[k0] ? PLACE_BY_KEY[k0].name : rowName(r);
+    const last = out[out.length - 1];
+    if (last && last.name === nm) return;
+    const years = r.cur ? (r.from ? `${r.from} देखि` : "हाल") : r.from || r.to ? `${r.from ?? "?"} – ${r.to ?? "?"}` : null;
+    const gps = r.lat != null && r.lon != null;
+    const key = k0;
+    out.push({ id: `r${out.length}`, seq: out.length, name: nm, key: gps ? null : key, lat: gps ? r.lat : null, lon: gps ? r.lon : null, era: years, note: r.k === "birth" ? "जन्मस्थान" : r.k === "permanent" ? "स्थायी ठेगाना" : r.cur ? "हालको ठेगाना" : null, parent: null });
+  });
+  return out;
+}
