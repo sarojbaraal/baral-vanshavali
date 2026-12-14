@@ -10,7 +10,7 @@ import { useVansh } from "./VanshContext";
 import StatDrawer, { type DrawerRow } from "@/components/site/StatDrawer";
 import { PersonForm } from "./PersonDialogs";
 import { byGeneration, dataHealth, decadeSeries, educationLevels, generationGap, householdSizes, livingByDecade, marriageAge, notables, summary, topOccupations } from "@/lib/vansh/stats";
-import { birthPlaces, historyMoves, livingPlaces, moveArcs, moves, nepalSpots, worldSpots, type PlaceMove } from "@/lib/vansh/places";
+import { birthPlaces, historyMoves, livingPlaces, moveArcs, moves, nepalSpots, permanentPlaces, worldSpots, type PlaceMove } from "@/lib/vansh/places";
 import { LineChart, NepalMap, RouteMap, WorldMap } from "./StatCharts";
 
 type TabKey = "sum" | "gen" | "time" | "place" | "fam" | "work" | "data";
@@ -245,16 +245,17 @@ function MoveTime({ moves: ms, onPick }: { moves: PlaceMove[]; onPick: Pick }) {
 }
 
 function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
-  const [mode, setMode] = useState<"now" | "birth" | "move" | "root">("now");
+  const [mode, setMode] = useState<"now" | "birth" | "move" | "root" | "perm">("now");
   const { personPlaces, placeCfg, placesVer, placeHistory, perms, heritage } = useVansh();
   /* eslint-disable react-hooks/exhaustive-deps -- placesVer: the gazetteer (admin-added places) changed */
   const now = useMemo(() => livingPlaces(pool, personPlaces), [pool, personPlaces, placesVer]);
   const birth = useMemo(() => birthPlaces(pool, personPlaces), [pool, personPlaces, placesVer]);
+  const perm = useMemo(() => permanentPlaces(pool, personPlaces), [pool, personPlaces, placesVer]);
   const mv = useMemo(() => moves(pool, personPlaces), [pool, personPlaces, placesVer]);
   /* eslint-enable react-hooks/exhaustive-deps */
   const arcs = useMemo(() => (mode === "move" ? moveArcs(pool, personPlaces).filter((a) => perms.isStaff || a.ids.length >= 3) : undefined), [mode, pool, personPlaces, perms.isStaff, placesVer]);
   const hm = useMemo(() => historyMoves(placeHistory, personPlaces, pool), [placeHistory, personPlaces, pool]);
-  const raw = mode === "birth" ? birth : now;
+  const raw = mode === "birth" ? birth : mode === "perm" ? perm : now;
   // living people's present place: a town with fewer than 3 people is not shown to ordinary members (it could point at one household)
   // how finely this viewer sees the list: staff always the finest; others as the admin set (Admin → ठाउँ मिलान)
   const fine = perms.isStaff || (mode === "birth" ? placeCfg.birth : placeCfg.living) === "city";
@@ -268,7 +269,8 @@ function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
   return (
     <>
       <div className="ovseg" role="group" aria-label="नक्सामा के देखाउने">
-        <button className={mode === "now" ? "on" : ""} aria-pressed={mode === "now"} onClick={() => setMode("now")}>हाल बसेको ठाउँ</button>
+        <button className={mode === "now" ? "on" : ""} aria-pressed={mode === "now"} onClick={() => setMode("now")}>हालको (अस्थायी)</button>
+        <button className={mode === "perm" ? "on" : ""} aria-pressed={mode === "perm"} onClick={() => setMode("perm")}>स्थायी ठेगाना</button>
         <button className={mode === "birth" ? "on" : ""} aria-pressed={mode === "birth"} onClick={() => setMode("birth")}>जन्मस्थान</button>
         <button className={mode === "move" ? "on" : ""} aria-pressed={mode === "move"} onClick={() => setMode("move")}>बसाइँसराइ</button>
         {heritage.length > 0 && <button className={mode === "root" ? "on" : ""} aria-pressed={mode === "root"} onClick={() => setMode("root")}>मूलथलो</button>}
@@ -284,7 +286,7 @@ function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
         </div>
       ) : (
       <div className="ovgrid">
-        <NepalMap title={mode === "birth" ? "सदस्यको जन्मस्थान" : mode === "move" ? "जन्मस्थानबाट अहिलेको ठाउँ" : "जीवित सदस्य कहाँ बस्छन्"} spots={nepalSpots(st)} arcs={arcs} onPick={onPick}
+        <NepalMap title={mode === "birth" ? "सदस्यको जन्मस्थान" : mode === "perm" ? "जीवित सदस्यको स्थायी ठेगाना" : mode === "move" ? "जन्मस्थानबाट अहिलेको ठाउँ" : "जीवित सदस्य कहाँ बस्छन्"} spots={nepalSpots(st)} arcs={arcs} onPick={onPick}
           note="नेपालको २०७७ को आधिकारिक नक्सा (कालापानी–लिपुलेक–लिम्पियाधुरा सहित) र जिल्ला सीमा; बिन्दु अनुमानित (जिल्लाको बीच)। थिच्दा सदस्य खुल्छन्।" />
         <div className="card ovc">
           <h3>ठाउँको सूची{fine ? " (सहर/टोलसम्म)" : " (जिल्ला)"}</h3>

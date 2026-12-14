@@ -1,7 +1,8 @@
 "use client";
 // Dialogs for adding / editing / deleting people and relations (ported from the original app.js: form, kidsForm,
 // spouseForm, parentForm, addMenu, inviteForm).
-import { AddressInput, HistoryBox } from "./PlacePicker";
+import { AddressInput } from "./PlacePicker";
+import { AddressDialog } from "./AddressDialog";
 import PhotoCrop, { type PhotoCropHandle } from "./PhotoCrop";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { VPerson, NewRequest, PersonDoc } from "@/lib/vansh/types";
@@ -119,7 +120,7 @@ interface PersonFormProps {
 }
 
 export function PersonForm({ action, p = null, parent = null, pre = null }: PersonFormProps) {
-  const { db, g, perms, me, send, closeDialog, toast, reload } = useVansh();
+  const { db, g, perms, me, send, closeDialog, openDialog, toast, reload } = useVansh();
   const [v] = useState<Partial<VPerson>>(() => {
     const v: Partial<VPerson> = p ? { ...p } : { is_living: true };
     if (pre) Object.assign(v, pre);
@@ -556,13 +557,11 @@ export function PersonForm({ action, p = null, parent = null, pre = null }: Pers
             <AddressInput value={address} onChange={setAddress} hint="जति थाहा छ त्यति लेख्नुहोस् — घर/टोल, वडा, नगर, जिल्ला। पुरा ठेगाना सुरक्षित रहन्छ; नक्सामा देखिने स्तर एडमिनले तोकेको हुन्छ।" />
           </label>
           {action === "update" && p && (perms.isStaff || p.id === me?.position_person_id) ? (
-            <fieldset className="plc-fs">
-              <legend>बसाइँसराइ — हालको ठाउँमा कहिलेदेखि र पहिले कहाँ-कहाँ बसेको</legend>
-              <p className="mut">यहाँ थपेको तुरुन्तै सुरक्षित हुन्छ (माथिको “सुरक्षित” थिच्न पर्दैन)। हालको ठेगाना बदल्नुभयो भने पहिले यो फारम सुरक्षित गरेर फेरि खोल्नुहोस्।</p>
-              <HistoryBox p={p} />
-            </fieldset>
+            <p>
+              <button type="button" className="ghost" onClick={() => openDialog(<AddressDialog p={p} />, true)}>📍 स्थायी ठेगाना, बसाइँसराइ र सही बिन्दु (GPS / नक्सा)</button> <small className="mut">— यो खोल्दा यो फारम बन्द हुन्छ; पहिले यहाँको परिवर्तन सुरक्षित गर्नुहोस्।</small>
+            </p>
           ) : (
-            <p className="mut">बसाइँसराइको इतिहास (पहिले कहाँ-कहाँ, कुन वर्षदेखि कुन वर्षसम्म) व्यक्ति सुरक्षित भएपछि उनको प्रोफाइलमा सम्पादन → “ठाउँ तोक्ने” बाट व्यक्ति आफैँ वा एडमिनले थप्न सक्छन्।</p>
+            <p className="mut">स्थायी ठेगाना र बसाइँसराइको इतिहास व्यक्ति सुरक्षित भएपछि उनको प्रोफाइलमा व्यक्ति आफैँ वा एडमिनले थप्न सक्छन्।</p>
           )}
           <label>
             टिप्पणी

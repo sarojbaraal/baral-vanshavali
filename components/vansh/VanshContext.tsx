@@ -71,11 +71,11 @@ export interface Vansh {
   deleteHeritage: (id: string) => Promise<string | null>;
   addPlaceHistory: (person: string, v: { key?: string | null; label?: string | null; from: number | null; to: number }) => Promise<string | null>;
   deletePlaceHistory: (id: string) => Promise<string | null>;
-  setPlaceSince: (person: string, from: number | null) => Promise<string | null>;
+  setPlaceSince: (person: string, from: number | null, kind?: PlaceKind) => Promise<string | null>;
   addCustomPlace: (name: string, parent: string, aliases: string[]) => Promise<string | null>;
   delCustomPlace: (id: string) => Promise<string | null>;
   setPlaceCfg: (living: "district" | "city", birth: "district" | "city") => Promise<string | null>;
-  setPersonPlace: (person: string, kind: PlaceKind, v: { key?: string | null; label?: string | null; hidden?: boolean }) => Promise<string | null>;
+  setPersonPlace: (person: string, kind: PlaceKind, v: { key?: string | null; label?: string | null; hidden?: boolean; lat?: number | null; lon?: number | null }) => Promise<string | null>;
   setFamilyLink: (person: string, member: string, on: boolean) => Promise<string | null>;
   setGeneration: (id: string, gen: number | null) => Promise<string | null>;
   activeTree: TreeInfo | null;
@@ -236,8 +236,8 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
   const loadPlaces = useCallback(async () => {
     const { data } = await db.rpc("get_person_places");
     const m: PersonPlaces = {};
-    ((data as { p: string; k: PlaceKind; key: string | null; label: string | null; hidden: boolean }[]) || []).forEach((r) => {
-      (m[r.p] ||= {})[r.k] = { key: r.key, label: r.label, hidden: r.hidden };
+    ((data as { p: string; k: PlaceKind; key: string | null; label: string | null; hidden: boolean; lat?: number | null; lon?: number | null }[]) || []).forEach((r) => {
+      (m[r.p] ||= {})[r.k] = { key: r.key, label: r.label, hidden: r.hidden, lat: r.lat ?? null, lon: r.lon ?? null };
     });
     setPersonPlaces(m);
   }, [db]);
@@ -322,8 +322,8 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     [db, loadHistory]
   );
   const setPlaceSince = useCallback(
-    async (person: string, from: number | null) => {
-      const { error } = await db.rpc("set_place_since", { p_person: person, p_kind: "residence", p_from: from });
+    async (person: string, from: number | null, kind: PlaceKind = "residence") => {
+      const { error } = await db.rpc("set_place_since", { p_person: person, p_kind: kind, p_from: from });
       if (error) return error.message;
       await loadHistory();
       return null;
@@ -331,8 +331,8 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     [db, loadHistory]
   );
   const setPersonPlace = useCallback(
-    async (person: string, kind: PlaceKind, v: { key?: string | null; label?: string | null; hidden?: boolean }) => {
-      const { error } = await db.rpc("set_person_place", { p_person: person, p_kind: kind, p_key: v.key ?? null, p_label: v.label ?? null, p_hidden: !!v.hidden });
+    async (person: string, kind: PlaceKind, v: { key?: string | null; label?: string | null; hidden?: boolean; lat?: number | null; lon?: number | null }) => {
+      const { error } = await db.rpc("set_person_place", { p_person: person, p_kind: kind, p_key: v.key ?? null, p_label: v.label ?? null, p_hidden: !!v.hidden, p_lat: v.lat ?? null, p_lon: v.lon ?? null });
       if (error) return error.message;
       await loadPlaces();
       return null;
