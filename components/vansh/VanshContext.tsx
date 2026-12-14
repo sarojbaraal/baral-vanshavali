@@ -67,7 +67,7 @@ export interface Vansh {
   placeHistory: HistRow[];
   /** मूलथलो (ancestral places) in route order; admins edit them */
   heritage: Heritage[];
-  saveHeritage: (h: { id?: string | null; seq: number; name: string; key: string | null; lat: number | null; lon: number | null; era: string; note: string }) => Promise<string | null>;
+  saveHeritage: (h: { id?: string | null; seq: number; name: string; key: string | null; lat: number | null; lon: number | null; era: string; note: string; parent?: string | null }) => Promise<string | null>;
   deleteHeritage: (id: string) => Promise<string | null>;
   addPlaceHistory: (person: string, v: { key?: string | null; label?: string | null; from: number | null; to: number }) => Promise<string | null>;
   deletePlaceHistory: (id: string) => Promise<string | null>;
@@ -282,8 +282,8 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
     setHeritage((data as Heritage[]) || []);
   }, [db]);
   const saveHeritage = useCallback(
-    async (h: { id?: string | null; seq: number; name: string; key: string | null; lat: number | null; lon: number | null; era: string; note: string }) => {
-      const { error } = await db.rpc("admin_save_heritage_place", { p_id: h.id ?? null, p_seq: h.seq, p_name: h.name, p_key: h.key, p_lat: h.lat, p_lon: h.lon, p_era: h.era, p_note: h.note });
+    async (h: { id?: string | null; seq: number; name: string; key: string | null; lat: number | null; lon: number | null; era: string; note: string; parent?: string | null }) => {
+      const { error } = await db.rpc("admin_save_heritage_place", { p_parent: h.parent ?? null, p_id: h.id ?? null, p_seq: h.seq, p_name: h.name, p_key: h.key, p_lat: h.lat, p_lon: h.lon, p_era: h.era, p_note: h.note });
       if (error) return error.message;
       await loadHeritage();
       return null;

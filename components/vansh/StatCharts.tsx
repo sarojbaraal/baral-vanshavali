@@ -2,7 +2,7 @@
 // Two small hand-drawn SVG charts for the family statistics: a line chart over time and a bubble map of Nepal.
 // Everything is tappable (it hands back the people behind the dot), and no chart library is loaded.
 import React from "react";
-import { heritagePoint, inNepal, type Heritage, type Place } from "@/lib/vansh/places";
+import { heritageEdges, heritagePoint, inNepal, type Heritage, type Place } from "@/lib/vansh/places";
 import { DISTRICT_PATH, NEPAL_PATH } from "@/lib/vansh/nepalGeo";
 import { np } from "@/lib/vansh/text";
 import { WORLD_H, WORLD_PATH, WORLD_W, worldXY } from "@/lib/vansh/worldMap";
@@ -147,19 +147,68 @@ export function WorldMap({ title, spots, onPick, note, arcs }: { title: string; 
   );
 }
 
-/** मूलथलो: the family's ancestral places in order, joined by a route. `scope` "nepal" shows the places inside Nepal on the district map, "world" all of them. */
+/** मूलथलो: the family's ancestral places as a tree of routes — one place can send several branches (सिन्धुली → धनकुटा, तेह्रथुम, तराई),
+ *  every place is named on the map and every route has an arrowhead. `scope` "nepal" shows the places inside Nepal on the district map, "world" all of them. */
 export function RouteMap({ title, items, scope, note, onPick }: { title: string; items: Heritage[]; scope: "nepal" | "world"; note?: string; onPick?: (h: Heritage) => void }) {
+  const nep = scope === "nepal";
   const pts = items.map((h, i) => ({ h, i, pt: heritagePoint(h) })).filter((x): x is { h: Heritage; i: number; pt: { lat: number; lon: number } } => !!x.pt);
-  const use = scope === "nepal" ? pts.filter((x) => inNepal(x.pt)) : pts;
+  let use = nep ? pts.filter((x) => inNepal(x.pt)) : pts;
+  const W = nep ? Math.round(px(88.3)) : WORLD_W, H = nep ? Math.round(py(26.3)) : WORLD_H;
+  const xy = (pt: { lat: number; lon: number }): [number, number] => (nep ? [px(pt.lon), py(pt.lat)] : worldXY(pt.lat, pt.lon));
+  let edges = heritageEdges(items).map((e) => [e.from.id, e.to.id] as [string, string]);
+  if (!nep) {
+    // on the world map every place inside Nepal is one point, "नेपाल" (the district detail is on the Nepal map)
+    const NP = "__np";
+    const inside = new Set(use.filter((x) => inNepal(x.pt)).map((x) => x.h.id));
+    if (inside.size) {
+      const first = use.find((x) => inside.has(x.h.id))!;
+      use = [...use.filter((x) => !inside.has(x.h.id)), { h: { ...first.h, id: NP, name: "नेपाल", key: null, lat: 28.4, lon: 84.1, era: null, note: null }, i: first.i, pt: { lat: 28.4, lon: 84.1 } }];
+      const m = (id: string) => (inside.has(id) ? NP : id);
+      const seenE = new Set<string>();
+      edges = edges.map(([a, b]) => [m(a), m(b)] as [string, string]).filter(([a, b]) => a !== b && !seenE.has(a + ">" + b) && !!seenE.add(a + ">" + b));
+    }
+  }
   if (!use.length) return null;
-  const W = scope === "nepal" ? Math.round(px(88.3)) : WORLD_W, H = scope === "nepal" ? Math.round(py(26.3)) : WORLD_H;
-  const xy = (pt: { lat: number; lon: number }): [number, number] => (scope === "nepal" ? [px(pt.lon), py(pt.lat)] : worldXY(pt.lat, pt.lon));
-  const rad = scope === "nepal" ? 11 : 4.2;
+  const pos = new Map(use.map((x) => [x.h.id, xy(x.pt)]));
+  // zoom to where the places are: a handful of eastern districts on the whole-Nepal map would be unreadable
+  const xs = [...pos.values()].map((p) => p[0]), ys = [...pos.values()].map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  let vw = Math.max((x1 - x0) * 1.7, W * (nep ? 0.32 : 0.4), ((y1 - y0) * 1.7 * W) / H);
+  vw = Math.min(vw, W);
+  const vh = (vw * H) / W;
+  const vx = Math.max(0, Math.min(W - vw, (x0 + x1) / 2 - vw / 2)), vy = Math.max(0, Math.min(H - vh, (y0 + y1) / 2 - vh / 2));
+  const k = vw / W;
+  const rad = (nep ? 6 : 2.2) * Math.max(k, 0.3) * (k < 1 ? 1.6 : 1);
+  const fs = (nep ? 11 : 4.4) * Math.max(k, 0.3) * (k < 1 ? 1.5 : 1);
+  edges = edges.filter(([a, b]) => pos.has(a) && pos.has(b));
+  // siblings of one parent bend to alternating sides, so a fan of routes spreads out instead of lying on one line
+  const seen = new Map<string, number>();
+  const mid = `rm${nep ? "n" : "w"}`;
+  // labels: right of the dot (left near the right edge); a label that would land on another is moved down
+  const boxes: { x0: number; x1: number; y: number }[] = [];
+  const labels = use.map((x) => {
+    const [cx, cy] = pos.get(x.h.id)!;
+    const w = x.h.name.length * fs * 0.62;
+    const left = cx + rad + 3 + w > vx + vw - 2;
+    const x0 = left ? cx - rad - 3 - w : cx + rad + 3;
+    let y = cy + fs * 0.35;
+    for (let t = 0; t < 8; t++) {
+      if (!boxes.some((b) => b.x0 < x0 + w && b.x1 > x0 && Math.abs(b.y - y) < fs * 1.05)) break;
+      y += fs * 1.05;
+    }
+    boxes.push({ x0, x1: x0 + w, y });
+    return { x, left, lx: left ? cx - rad - 3 : cx + rad + 3, ly: y };
+  });
   return (
     <div className="card ovc">
       <h3>{title}</h3>
-      <svg viewBox={`0 0 ${W} ${H}`} className={scope === "nepal" ? "nmap" : "wmap"} style={{ overflow: "hidden" }} role="img" aria-label={title}>
-        {scope === "nepal" ? (
+      <svg viewBox={`${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`} className={nep ? "nmap" : "wmap"} style={{ overflow: "hidden" }} role="img" aria-label={title}>
+        <defs>
+          <marker id={mid} viewBox="0 0 10 10" refX="8" refY="5" markerWidth={nep ? 6 : 5} markerHeight={nep ? 6 : 5} orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--mg, #c2762b)" />
+          </marker>
+        </defs>
+        {nep ? (
           <>
             <path d={NEPAL_PATH} fill="color-mix(in srgb, var(--cy, #313d24) 7%, transparent)" />
             {Object.values(DISTRICT_PATH).map((d, i) => <path key={i} d={d} fill="none" stroke="var(--cy, #313d24)" strokeOpacity=".28" strokeWidth=".6" />)}
@@ -168,19 +217,26 @@ export function RouteMap({ title, items, scope, note, onPick }: { title: string;
         ) : (
           <path d={WORLD_PATH} fill="color-mix(in srgb, var(--cy, #313d24) 9%, transparent)" stroke="var(--cy, #313d24)" strokeWidth=".5" strokeLinejoin="round" />
         )}
-        {use.slice(1).map((x, k) => {
-          const a = xy(use[k].pt), b = xy(x.pt);
-          return <path key={x.h.id} d={arcPath(a[0], a[1], b[0], b[1], scope === "nepal" ? 0.18 : 0.25)} fill="none" stroke="var(--mg, #c2762b)" strokeWidth={scope === "nepal" ? 2 : 0.9} strokeDasharray={scope === "nepal" ? "5 4" : "2.2 1.8"} strokeLinecap="round" />;
+        {edges.map(([fa, ta]) => {
+          const a = pos.get(fa)!, b = pos.get(ta)!;
+          const n = seen.get(fa) ?? 0;
+          seen.set(fa, n + 1);
+          const bow = (nep ? 0.16 : 0.22) * (n % 2 ? -1 : 1) * (1 + Math.floor(n / 2) * 0.55);
+          const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+          const bx = b[0] - (dx / L) * (rad + 1), by = b[1] - (dy / L) * (rad + 1);
+          return <path key={ta} d={arcPath(a[0], a[1], bx, by, bow)} fill="none" stroke="var(--mg, #c2762b)" strokeWidth={(nep ? 1.8 : 0.8) * Math.max(k, 0.4)} strokeLinecap="round" markerEnd={`url(#${mid})`} />;
         })}
         {use.map((x) => {
-          const [cx, cy] = xy(x.pt);
+          const [cx, cy] = pos.get(x.h.id)!;
           return (
             <g key={x.h.id} className="ovx" onClick={() => onPick?.(x.h)}>
-              <circle cx={cx} cy={cy} r={rad} fill="var(--mg, #c2762b)" stroke="#fff" strokeWidth={scope === "nepal" ? 1.6 : .7}><title>{x.h.name}{x.h.era ? ` · ${x.h.era}` : ""}</title></circle>
-              <text x={cx} y={cy + (scope === "nepal" ? 4 : 1.6)} textAnchor="middle" fontSize={scope === "nepal" ? 11 : 4.6} fontWeight="700" fill="#fff">{np(x.i + 1)}</text>
+              <circle cx={cx} cy={cy} r={rad} fill="var(--mg, #c2762b)" stroke="#fff" strokeWidth={(nep ? 1.4 : .6) * Math.max(k, 0.4)}><title>{`${x.h.name}${x.h.era ? ` · ${x.h.era}` : ""}`}</title></circle>
             </g>
           );
         })}
+        {labels.map(({ x, left, lx, ly }) => (
+          <text key={x.h.id} x={lx} y={ly} textAnchor={left ? "end" : "start"} fontSize={fs} fontWeight="700" fill="var(--ink, #1d2417)" stroke="var(--solid, #fff)" strokeWidth={(nep ? 3 : 1.2) * Math.max(k, 0.4)} paintOrder="stroke" strokeLinejoin="round" pointerEvents="none">{x.h.name}</text>
+        ))}
       </svg>
       {note && <p className="mut">{note}</p>}
     </div>
