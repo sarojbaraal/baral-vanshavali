@@ -1,7 +1,7 @@
 "use client";
 // Dialogs for adding / editing / deleting people and relations (ported from the original app.js: form, kidsForm,
 // spouseForm, parentForm, addMenu, inviteForm).
-import { PlacesSection, usePlaces } from "./PlacesSection";
+import { PlacesSection, compose, usePlaces, type Val } from "./PlacesSection";
 import PhotoCrop, { type PhotoCropHandle } from "./PhotoCrop";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { VPerson, NewRequest, PersonDoc } from "@/lib/vansh/types";
@@ -25,6 +25,28 @@ import { pwnedCount, PWNED_MSG } from "@/lib/vansh/pwned";
 import { Avatar, DateField, NumInput, PasswordField, ProofBox, Sx, SXMSG, personOptions, useSx } from "./ui";
 
 const siteUrl = () => `${location.origin}${location.pathname}`;
+
+interface SecInfo { icon: string; title: string; filled: number; total: number; sum: string }
+/** One collapsible part of the form: title, how much of it is filled, a one-line summary while closed. The body stays mounted (hidden), so nothing typed is lost. */
+function Sec({ s, open, onToggle, children }: { s: SecInfo; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  const pct = s.total ? Math.round((s.filled / s.total) * 100) : 0;
+  return (
+    <section className={"fsec" + (open ? " open" : "") + (s.total && s.filled >= s.total ? " done" : "")}>
+      <button type="button" className="fsec-h" aria-expanded={open} onClick={onToggle}>
+        <span className="fsec-t"><span aria-hidden>{s.icon}</span> {s.title}</span>
+        {!open && s.sum && <span className="fsec-s">{s.sum}</span>}
+        {s.total > 0 && (
+          <span className="fsec-p" aria-label={`${np(s.filled)} / ${np(s.total)} भरियो`}>
+            <i style={{ width: pct + "%" }} />
+            <b>{s.filled >= s.total ? "✓" : `${np(s.filled)}/${np(s.total)}`}</b>
+          </span>
+        )}
+        <span className="fsec-c" aria-hidden>{open ? "▾" : "▸"}</span>
+      </button>
+      <div className="fsec-b" hidden={!open}>{children}</div>
+    </section>
+  );
+}
 
 function Note({ label = "एडमिनलाई सन्देश", value, onChange }: { label?: string; value: string; onChange: (v: string) => void }) {
   const { perms } = useVansh();
@@ -227,6 +249,34 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
     return () => clearTimeout(t);
   }, []);
   const dirty = baseKey !== null && curKey !== baseKey;
+  // ---- the form in parts: how much of each is filled, a one-line summary, which are open
+  const effPlace = (x: Val) => !!(x.key || x.detail.trim());
+  const placeBirth = pl.st.sameBirth ? pl.st.perm : pl.st.birth;
+  const placeCur = pl.st.sameCur ? pl.st.perm : pl.st.cur;
+  const cnt = (...x: unknown[]) => x.filter(Boolean).length;
+  const S: Record<string, SecInfo> = {
+    person: { icon: "👤", title: "व्यक्तिगत", filled: cnt(name.trim(), genderSel), total: 2, sum: [name.trim(), genderSel === "M" ? "पुरुष" : genderSel === "F" ? "महिला" : ""].filter(Boolean).join(" · ") },
+    birth: { icon: "🎂", title: "जन्म", filled: cnt(birth, effPlace(placeBirth)), total: 2, sum: [birth && np(birth), compose(placeBirth)].filter(Boolean).join(" · ") },
+    marriage: { icon: "💍", title: "विवाह", filled: cnt(married || mSel !== null || (v.marital_status && v.marital_status !== "unknown")) + (married ? cnt(marriageBs) : 0), total: married ? 2 : 1, sum: [married ? "विवाहित" : "", marriageBs && np(marriageBs)].filter(Boolean).join(" · ") },
+    death: { icon: "🕯", title: "मृत्यु", filled: cnt(death, deathPlace.trim()), total: 2, sum: [death && np(death), deathPlace.trim()].filter(Boolean).join(" · ") },
+    edu: { icon: "🎓", title: "शिक्षा र पेशा", filled: cnt(education.trim(), occupation.trim()), total: 2, sum: [education.trim(), occupation.trim()].filter(Boolean).join(" · ") },
+    hl: { icon: "✨", title: "जीवन-विवरण", filled: cnt(hl.length), total: 1, sum: hl.length ? `${np(hl.length)} विवरण` : "" },
+    family: { icon: "👪", title: "परिवार", filled: cnt(father.value || father.newName, mother.value || mother.newName), total: 2, sum: [father.value ? byId[father.value]?.name : father.newName, mother.value ? byId[mother.value]?.name : mother.newName].filter(Boolean).join(" · ") },
+    contact: { icon: "☎️", title: "सम्पर्क", filled: cnt(phone.trim(), fb.trim()), total: 2, sum: [phone.trim() && np(phone.trim()), fb.trim() && "Facebook"].filter(Boolean).join(" · ") },
+    addr: { icon: "📍", title: "ठेगाना र बसाइँसराइ", filled: cnt(effPlace(pl.st.perm), effPlace(placeCur)), total: 2, sum: [compose(pl.st.perm), pl.st.stays.length ? `${np(pl.st.stays.length)} बसाइँसराइ` : ""].filter(Boolean).join(" · ") },
+    notes: { icon: "📝", title: "टिप्पणी", filled: 0, total: 0, sum: notes.trim().slice(0, 40) },
+    docs: { icon: "📎", title: "थप कागजात (PDF)", filled: 0, total: 0, sum: docs.length + newDocs.length ? `${np(docs.length + newDocs.length)} फाइल` : "" },
+  };
+  const [open, setOpen] = useState<Record<string, boolean>>(() => {
+    const o: Record<string, boolean> = { person: true };
+    if (focus === "places") o.addr = true;
+    else { const first = Object.entries(S).find(([k, x]) => k !== "person" && x.total > 0 && x.filled < x.total && (k !== "death" || !living)); if (first) o[first[0]] = true; }
+    return o;
+  });
+  const sp = (k: string) => ({ s: S[k], open: !!open[k], onToggle: () => setOpen((o) => ({ ...o, [k]: !o[k] })) });
+  const counted = Object.entries(S).filter(([k, x]) => x.total > 0 && (k !== "death" || !living));
+  const allDone = counted.reduce((a, [, x]) => a + x.filled, 0), allTotal = counted.reduce((a, [, x]) => a + x.total, 0);
+  const allOpen = Object.keys(S).every((k) => open[k]);
   const spn = v.spouse_id && byId[v.spouse_id] ? byId[v.spouse_id].name : "";
   // a man marries a woman and a woman a man: while the gender is not chosen it follows the chosen spouse's
   const spG = spouse.value ? byId[spouse.value]?.gender : "";
@@ -280,7 +330,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
   const submit = async () => {
     if (busy) return;
     if (father.pending || mother.pending || spouse.pending) return setErr(SXMSG);
-    if (pl.error) return setErr(pl.error);
+    if (pl.error) { setOpen((o) => ({ ...o, addr: true })); return setErr(pl.error); }
     setBusy(true);
     setErr("");
     try {
@@ -407,7 +457,12 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
       <div className="edm">
         <div className="edb">
           <h2>{title}</h2>
-          <div className="sech first">व्यक्तिगत</div>
+          <div className="fprog">
+            <span>भरिएको <b>{np(allDone)}/{np(allTotal)}</b> <em>— जति थाहा छ त्यति भर्नुहोस्</em></span>
+            <i><u style={{ width: (allTotal ? Math.round((allDone / allTotal) * 100) : 0) + "%" }} /></i>
+            <button type="button" className="ghost" onClick={() => setOpen(Object.fromEntries(Object.keys(S).map((k) => [k, !allOpen])))}>{allOpen ? "सबै बन्द" : "सबै खोल्ने"}</button>
+          </div>
+          <Sec {...sp("person")}>
           <div className="nrow">
             <label className="nm">
               नाम
@@ -433,7 +488,8 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
           <div className="pcw">
             <PhotoCrop ref={cropRef} bare onChange={setPhoto} current={v.photo_url} />
           </div>
-          <div className="sech">जन्म</div>
+          </Sec>
+          <Sec {...sp("birth")}>
           <div className="edg">
             <div className="dtf wide">
               <span className="fl">जन्म मिति</span>
@@ -452,7 +508,8 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
               />
             </div>
           </div>
-          <div className="sech">विवाह</div>
+          </Sec>
+          <Sec {...sp("marriage")}>
           <label>
             बैवाहिक स्थिति
             <select value={marital} onChange={(e) => setMSel(e.target.value)}>
@@ -488,8 +545,9 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
               <input value={marriedName} onChange={(e) => onMarriedName(e.target.value)} />
             </label>
           </div>
+          </Sec>
           <div hidden={living}>
-            <div className="sech">मृत्यु</div>
+            <Sec {...sp("death")}>
             <div className="edg">
               <div className="dtf">
                 <span className="fl">मृत्यु मिति</span>
@@ -510,8 +568,9 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
                 <input value={deathReason} maxLength={120} onChange={(e) => setDeathReason(e.target.value)} placeholder="जस्तै: बिरामी, दुर्घटना" />
               </label>
             </div>
+            </Sec>
           </div>
-          <div className="sech">शिक्षा र पेशा</div>
+          <Sec {...sp("edu")}>
           <div className="edg">
             <label>
               शिक्षा
@@ -526,9 +585,11 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
             कार्यरत संस्था
             <input value={organization} onChange={(e) => setOrganization(e.target.value)} placeholder="जस्तै: विद्यालय, बैंक, कार्यालयको नाम" />
           </label>
-          <div className="sech">जीवन-विवरण</div>
+          </Sec>
+          <Sec {...sp("hl")}>
           <HighlightsEditor value={hl} onChange={setHl} />
-          <div className="sech">परिवार</div>
+          </Sec>
+          <Sec {...sp("family")}>
           <div className="edg">
             <label>
               बुबा
@@ -539,7 +600,8 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
               <Sx st={mother} options={opts} allowNew />
             </label>
           </div>
-          <div className="sech">सम्पर्क</div>
+          </Sec>
+          <Sec {...sp("contact")}>
           <div className="edg">
             <label>
               हालको फोन नम्बर
@@ -555,14 +617,17 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
               </label>
             )}
           </div>
-          <div className="sech">ठेगाना र बसाइँसराइ</div>
+          </Sec>
+          <Sec {...sp("addr")}>
           <PlacesSection api={pl} direct={perms.isStaff || action === "update" && !!p && p.id === me?.position_person_id} />
+          </Sec>
+          <Sec {...sp("notes")}>
           <label>
             टिप्पणी
             <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </label>
-          <hr />
-          <div className="sech">थप कागजात (PDF)</div>
+          </Sec>
+          <Sec {...sp("docs")}>
           <p className="mut" style={{ margin: ".3rem 0" }}>नोटभन्दा बढी जानकारी, हस्तलेखन वा कृतिहरू। PDF मात्र, एउटा बढीमा १०MB, बढीमा १० फाइल।</p>
           {(docs.length > 0 || newDocs.length > 0) && (
             <ul className="docs">
@@ -597,6 +662,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
               onChange={(e) => { const fl = Array.from(e.target.files || []); e.target.value = ""; addFiles(fl); }}
             />
           </label>
+          </Sec>
           <Note label="एडमिनलाई सन्देश (स्रोत/प्रमाण)" value={nt} onChange={setNt} />
           <div className="msg" id="fm">{err}</div>
         </div>
