@@ -1,0 +1,2 @@
+-- "आजको प्रश्न" may also ask for the current address (people.address text; the admin's ठाउँ मिलान matches it to a place later).
+-- Patches the live submit_wildcard whitelist: ('birth_bs','death_bs','birth_place','education','occupation') + 'address'.

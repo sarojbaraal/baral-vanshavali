@@ -11,6 +11,7 @@ import { kinshipBetween } from "@/lib/vansh/kinship";
 import { WLABEL, circles, familyOf, groupCompleteness, wildcardQueue, type Circle } from "@/lib/vansh/completeness";
 import { na, np, yr } from "@/lib/vansh/text";
 import { DateField, ProofBox } from "@/components/vansh/ui";
+import { AddressInput } from "@/components/vansh/PlacePicker";
 import type { VPerson } from "@/lib/vansh/types";
 
 const WHO: Record<Circle, string> = { family: "तपाईंको परिवार", branch: "तपाईंको शाखा", other: "वंशका अन्य सदस्य" };
@@ -65,6 +66,7 @@ export default function Wildcard({ people, meId, uid, staff = false, focusId }: 
       ["सन्तान", list(g.kidsOf(p))],
       ["जन्म", [yr(p.birth_bs) && `वि.सं. ${np(yr(p.birth_bs))}`, p.birth_place].filter(Boolean).join(", ")],
       ["पेशा", p.occupation || ""],
+      ["ठेगाना", p.address || ""],
       ["ठेगाना", p.address || ""],
     ];
     return rows.filter(([, v]) => v);
@@ -149,7 +151,11 @@ export default function Wildcard({ people, meId, uid, staff = false, focusId }: 
             {isDate ? (
               <DateField key={`d:${key}:${rev}`} value={val} onChange={setVal} after={<ProofBox checked={exact} onChange={setExact} disabled={!val} />} />
             ) : (
-              <input value={val} maxLength={120} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} aria-label={WLABEL[cur.field]} />
+              cur.field === "address" || cur.field === "birth_place" ? (
+                <AddressInput value={val} onChange={setVal} placeholder={cur.field === "address" ? "जस्तै: इटहरी-४, भेटघाट चौक, सुनसरी" : "जस्तै: भोजपुर"} />
+              ) : (
+                <input value={val} maxLength={120} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} aria-label={WLABEL[cur.field]} />
+              )
             )}
             <div className="wc-act">
               <button type="button" className="wc-go" disabled={busy || !!leave || !na(val).trim()} onClick={send}>{busy ? "पठाउँदै…" : "पठाउने"}</button>
