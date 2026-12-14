@@ -429,7 +429,7 @@ export default function DetailPanel({
             </>
           )}
           <Box c="#F59E0B" ic="📌" l="जन्म स्थान" lock={lk("birth_place")} ask={askFn("birth_place")}>{p.birth_place}</Box>
-          <Box c="#14B8A6" ic="📞" l="फोन" lock={lk("phone")} ask={askFn("phone")}>{p.phone}</Box>
+          <Box c="#14B8A6" ic="📞" l="फोन" lock={lk("phone")} ask={askFn("phone")}>{p.phone ? np(p.phone) : p.phone}</Box>
           {(isStaff || p.id === me?.position_person_id) && <Box c="#3B82F6" ic="✉️" l="इमेल (लगइन)">{p.email}</Box>}
           <Box c="#8B5CF6" ic="📍" l="ठेगाना" lock={lk("address") && p.is_living !== false} ask={askFn("address")}>{g.addrOf(p)}</Box>
           {(isStaff || p.id === me?.position_person_id) && (

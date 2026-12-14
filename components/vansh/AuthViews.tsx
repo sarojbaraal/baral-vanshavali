@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useVansh } from "./VanshContext";
 import { pwnedCount, PWNED_MSG } from "@/lib/vansh/pwned";
-import { DateField, PasswordField } from "./ui";
+import { DateField, NumInput, PasswordField } from "./ui";
 import InvitePreview from "./InvitePreview";
 
 type Mode = "login" | "signup" | "forgot";
@@ -26,7 +26,7 @@ function ContactFields({ v, set, hint }: { v: { bd: string; ph: string; loc: str
       </label>
       <label>
         फोन नम्बर
-        <input type="tel" inputMode="tel" value={v.ph} onChange={(e) => set("ph", e.target.value)} autoComplete="tel" placeholder="९८XXXXXXXX" />
+        <NumInput type="tel" inputMode="tel" value={v.ph} onChange={(x) => set("ph", x)} autoComplete="tel" placeholder="९८XXXXXXXX" />
       </label>
       <label>
         हाल बसोबास गरेको ठाउँ

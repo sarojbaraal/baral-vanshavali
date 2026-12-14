@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { VProfile } from "@/lib/vansh/types";
 import { np } from "@/lib/vansh/text";
 import { useVansh } from "./VanshContext";
-import { Sx, personOptions, useSx } from "./ui";
+import { NumInput, Sx, personOptions, useSx } from "./ui";
 
 interface Scope { id: string; user_id: string; user_name: string; root_id: string; root_name: string; mode: "down" | "couple"; note: string | null; expires_at: string | null; created_at: string; count: number; expired: boolean }
 interface Preview { total: number; new: number; names: string[] }
@@ -148,7 +148,7 @@ export function ScopesPanel({ users }: { users: VProfile[] }) {
         </fieldset>
         <div className="row">
           <label style={{ flex: 1 }}>म्याद (दिन, खाली = सधैँ)
-            <input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 4))} />
+            <NumInput inputMode="numeric" digitsOnly value={days} onChange={(v) => setDays(v.slice(0, 4))} />
           </label>
           <label style={{ flex: 2 }}>टिपोट (कारण)
             <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />

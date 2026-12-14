@@ -223,6 +223,18 @@ export function Sx({
   );
 }
 
+/** A number box that shows Nepali digits whatever is typed (English digits are turned into Nepali as they are typed); `onChange` gets
+ *  plain English digits, which is what is stored and compared. `digitsOnly` drops everything that is not a digit. */
+export function NumInput({ value, onChange, digitsOnly, ...rest }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & { value: string; onChange: (v: string) => void; digitsOnly?: boolean }) {
+  return (
+    <input
+      {...rest}
+      value={np(value)}
+      onChange={(e) => { const v = na(e.target.value); onChange(digitsOnly ? v.replace(/\D/g, "") : v); }}
+    />
+  );
+}
+
 // ---------- BS date field: one box, auto "YYYY-MM-DD" in Nepali digits ----------
 export function DateField({ value, onChange, after }: { value: string; onChange: (v: string) => void; after?: React.ReactNode }) {
   const initial = String(value || "").replace(/(-00)+$/, "");

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { useVansh } from "./VanshContext";
 import { PLACE_BY_KEY, displayPlace, norm, placeOf, searchPlaces, type PlaceKind } from "@/lib/vansh/places";
 import { dispName } from "@/lib/vansh/text";
+import { NumInput } from "./ui";
 
 type Row = { id: string; kind: PlaceKind; text: string; sug: string | null; abroad: boolean };
 
@@ -42,7 +43,7 @@ function HeritagePanel() {
       <h3>🏛 मूलथलो (पुर्खाको बसाइँको बाटो)</h3>
       <p className="mut">पुर्खा जहाँबाट आए/बसे — क्रम अनुसार (१, २, ३…)। नेपालभित्रको भए जिल्ला/देश सूचीबाट छान्नुहोस्; बाहिरको भए अक्षांश/देशान्तर दिनुहोस् (गुगल नक्सामा ठाउँ थिचेर देखिने सङ्ख्या)। सबै सदस्यले होम पेज र तथ्यांकमा देख्छन्।</p>
       <label>ठाउँको नाम<input value={name} onChange={(e) => setName(e.target.value)} placeholder="जस्तै: कन्नौज" /></label>
-      <label>क्रम<input inputMode="numeric" value={seq} onChange={(e) => setSeq(e.target.value)} placeholder={String(heritage.length + 1)} /></label>
+      <label>क्रम<NumInput inputMode="numeric" value={seq} onChange={setSeq} placeholder={String(heritage.length + 1)} /></label>
       <label>समय / युग (ऐच्छिक)<input value={era} onChange={(e) => setEra(e.target.value)} placeholder="जस्तै: करिब १५औँ शताब्दी" /></label>
       <label>टिप्पणी (ऐच्छिक)<textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></label>
       <label>नक्सामा ठाउँ — सूचीबाट (जिल्ला/देश)
@@ -53,8 +54,8 @@ function HeritagePanel() {
       )}
       {!key && (
         <div className="row">
-          <input inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} placeholder="अक्षांश 27.06" aria-label="अक्षांश" />
-          <input inputMode="decimal" value={lon} onChange={(e) => setLon(e.target.value)} placeholder="देशान्तर 79.92" aria-label="देशान्तर" />
+          <NumInput inputMode="decimal" value={lat} onChange={setLat} placeholder="अक्षांश 27.06" aria-label="अक्षांश" />
+          <NumInput inputMode="decimal" value={lon} onChange={setLon} placeholder="देशान्तर 79.92" aria-label="देशान्तर" />
         </div>
       )}
       <div className="row"><button disabled={busy || !name.trim()} onClick={save}>{id ? "सुरक्षित गर्ने" : "थप्ने"}</button>{id && <button className="ghost" onClick={reset}>रद्द</button>}</div>
