@@ -1,8 +1,10 @@
 "use client";
 // Download / import entry (shown in the Family section). The button opens one window that explains every option.
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { exportJSON, exportCSV, exportXLSX, jpgBlob, loadPhotos, svgBlob } from "@/lib/vansh/exporters";
+import { exportJSON, exportCSV, exportXLSX, jpgBlob, loadPhotos, pdfBlob, svgBlob } from "@/lib/vansh/exporters";
 import { bestLayout, posterSvg, svgSize } from "@/lib/vansh/poster";
+import { householdPosterSvg } from "@/lib/vansh/householdPoster";
+import { relMap } from "@/lib/vansh/relations";
 import { mainXlsxBlob, nearGraph } from "@/lib/vansh/exportMain";
 import { allPrint, type Paper } from "@/lib/vansh/branchPrint";
 import { DownloadPreview, useStampMaker, type Prepared } from "./DownloadPreview";
@@ -120,6 +122,22 @@ export function DownloadDialog() {
       ) : (
         acc === null ? <p className="mut">जाँच्दै…</p> : !acc.allowed ? <DownloadGate acc={acc} onSent={() => setAcc({ allowed: false, status: "pending" })} /> : (
         <>
+      {myPosId && g.byId[myPosId] && (
+        <Opt icon="🖼" title="एकाघर वंशवृक्ष पोस्टर" info="हजुरबुबा-हजुरआमा, बुबा-आमा, दाजुभाइ-दिदीबहिनी, तपाईं र सन्तानको मात्र: गोलो फोटो, नाम र नाता सहित, A4 मा छाप्न मिल्ने सुन्दर पोस्टर। काका-काकी र उनका परिवार आउँदैनन्।">
+          {(["pdf", "jpg"] as const).map((fmt) => (
+            <button key={fmt} className={fmt === "jpg" ? "ghost" : undefined} disabled={!!busy} onClick={() => prep("hh-" + fmt, async () => {
+              const me0 = g.byId[myPosId];
+              const people = g.people.filter((p) => can(p.id));
+              const ph = await loadPhotos(people, can);
+              const st = await mkStamp(`hh|${myPosId}`);
+              const P = householdPosterSvg(g, myPosId, { nm, photos: ph, rel: relMap(g, me).R, stamp: st, title: `${me0.name} को एकाघर वंशवृक्ष` });
+              const blob = fmt === "pdf" ? await pdfBlob(P.svg, P.w, P.h) : await jpgBlob(P.svg, P.w, P.h);
+              const jpg = fmt === "pdf" ? await jpgBlob(P.svg, P.w, P.h) : blob;
+              return { blob, fileName: `ekaghar-vanshabriksha-${me0.name}-${stamp()}.${fmt}`, images: [{ src: URL.createObjectURL(jpg) }], note: `${np(P.count)} जना · हस्ताक्षर ID ${st.id}` };
+            })}>{busy === "hh-" + fmt ? "बन्दैछ…" : fmt === "pdf" ? "PDF हेर्ने / डाउनलोड" : "JPG हेर्ने / डाउनलोड"}</button>
+          ))}
+        </Opt>
+      )}
       {wall && (
         <Opt icon="🏞" title="भित्ते वंशवृक्ष" info={<><b>{wall.root.name}</b> को पुस्ताको वंशावली ({np(wall.g.people.length)} जना), फोटो, नाम र मिति सहित, भित्तामा टाँस्न मिल्ने ठूलो चित्र। ठुलो साईजमा छाप्न SVG र फोन/कम्प्युटरमा हेर्न JPG छान्नुहोस्।</>}>
           <button disabled={!!busy} onClick={() => prep("wall-jpg", async () => {
