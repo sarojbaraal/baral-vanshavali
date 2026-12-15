@@ -65,7 +65,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
     if (!p) return null;
     const photos: Record<string, string> = {};
     g.people.forEach((x) => x.photo_url && perms.can(x.id) && !x.name_only && (photos[x.id] = x.photo_url));
-    return householdPosterSvg(g, p.id, { nm: perms.nm, photos, rel: posterRel(g, p.id, other ? "यही व्यक्ति" : "म"), title: `${p.name} को वंशवृक्ष` });
+    return householdPosterSvg(g, p.id, { nm: perms.nm, photos, rel: posterRel(g, p.id, other ? "यही व्यक्ति" : "म"), title: `${p.name} को वंशवृक्ष`, screen: true });
   }, [g, p, perms, other]);
   const desc = useMemo(() => (p ? descendantsSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
   const fan = useMemo(() => (p ? fanSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
@@ -435,7 +435,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
             <>
               <p className="ct-sub">वंशवृक्ष <span>— हजुरबुबा-हजुरआमा, बुबा-आमा, दाजुभाइ-दिदीबहिनी, सन्तान र भतिजा-भतिजी</span></p>
               {royal && royal.count > 1 ? (
-                <FitBox pan svg={royal.svg} label={`${p.name} — हजुरबुबादेखिको वंशवृक्ष`} />
+                <FitBox svg={royal.svg} label={`${p.name} — हजुरबुबादेखिको वंशवृक्ष`} />
               ) : (
                 <FitBox svg={chart?.svg || ""} label={`${p.name} — वंशवृक्ष`} />
               )}
