@@ -2,6 +2,7 @@
 // Two small hand-drawn SVG charts for the family statistics: a line chart over time and a bubble map of Nepal.
 // Everything is tappable (it hands back the people behind the dot), and no chart library is loaded.
 import React from "react";
+import { ZoomSvg } from "./ZoomSvg";
 import { heritageEdges, heritagePoint, inNepal, type Heritage, type Place } from "@/lib/vansh/places";
 import { DISTRICT_PATH, NEPAL_PATH } from "@/lib/vansh/nepalGeo";
 import { np } from "@/lib/vansh/text";
@@ -83,7 +84,7 @@ export function NepalMap({ title, spots, onPick, note, arcs }: { title: string; 
   return (
     <div className="card ovc">
       <h3>{title}</h3>
-      <svg viewBox={`0 0 ${W} ${H}`} className="nmap" role="img" aria-label={title}>
+      <ZoomSvg init={{ x: 0, y: 0, w: W, h: H }} bounds={{ x: 0, y: 0, w: W, h: H }} className="nmap" label={title}>
         <path d={NEPAL_PATH} fill="color-mix(in srgb, var(--cy, #313d24) 7%, transparent)" />
         {Object.entries(DISTRICT_PATH).map(([d, path]) => {
           const n = (byDist.get(d) || 0) / max;
@@ -105,7 +106,7 @@ export function NepalMap({ title, spots, onPick, note, arcs }: { title: string; 
             )}
           </g>
         ))}
-      </svg>
+      </ZoomSvg>
       {note && <p className="mut">{note}</p>}
     </div>
   );
@@ -121,7 +122,7 @@ export function WorldMap({ title, spots, onPick, note, arcs }: { title: string; 
   return (
     <div className="card ovc">
       <h3>{title}</h3>
-      <svg viewBox={`0 0 ${WORLD_W} ${WORLD_H}`} className="wmap" style={{ overflow: "hidden" }} role="img" aria-label={title}>
+      <ZoomSvg init={{ x: 0, y: 0, w: WORLD_W, h: WORLD_H }} bounds={{ x: 0, y: 0, w: WORLD_W, h: WORLD_H }} className="wmap" label={title}>
         <path d={WORLD_PATH} fill="color-mix(in srgb, var(--cy, #313d24) 9%, transparent)" stroke="var(--cy, #313d24)" strokeWidth=".5" strokeLinejoin="round" />
         <circle cx={nx} cy={ny} r="1.8" fill="var(--cy, #313d24)"><title>नेपाल</title></circle>
         {arcs?.filter((a) => a.to.level === "country").map((a) => {
@@ -141,7 +142,7 @@ export function WorldMap({ title, spots, onPick, note, arcs }: { title: string; 
             </g>
           );
         })}
-      </svg>
+      </ZoomSvg>
       {note && <p className="mut">{note}</p>}
     </div>
   );
@@ -170,21 +171,33 @@ export function RouteMap({ title, items, scope, note, onPick }: { title: string;
   }
   if (!use.length) return null;
   const pos = new Map(use.map((x) => [x.h.id, xy(x.pt)]));
-  // zoom to where the places are: a handful of eastern districts on the whole-Nepal map would be unreadable
-  const xs = [...pos.values()].map((p) => p[0]), ys = [...pos.values()].map((p) => p[1]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  let vw = Math.max((x1 - x0) * 1.7, W * (nep ? 0.32 : 0.4), ((y1 - y0) * 1.7 * W) / H);
-  vw = Math.min(vw, W);
-  const vh = (vw * H) / W;
-  const vx = Math.max(0, Math.min(W - vw, (x0 + x1) / 2 - vw / 2)), vy = Math.max(0, Math.min(H - vh, (y0 + y1) / 2 - vh / 2));
-  const k = vw / W;
-  const rad = (nep ? 6 : 2.2) * Math.max(k, 0.3) * (k < 1 ? 1.6 : 1);
-  const fs = (nep ? 11 : 4.4) * Math.max(k, 0.3) * (k < 1 ? 1.5 : 1);
   // on the Nepal map, a route that leaves (or enters) Nepal is drawn as an arrow toward the edge, named after the place outside
   const outPt = new Map(pts.map((x) => [x.h.id, x.pt]));
   const nameOf = new Map(items.map((h) => [h.id, h.name]));
-  const crossing = nep ? edges.filter(([a, b]) => pos.has(a) !== pos.has(b) && outPt.has(pos.has(a) ? b : a)) : [];
+  const crossing0 = nep ? edges.filter(([a, b]) => pos.has(a) !== pos.has(b) && outPt.has(pos.has(a) ? b : a)) : [];
+  // every crossing arrow has a fixed tip, so the zoomed view can be made to include it and the name written beside it
+  const crossing = crossing0.map(([a, b]) => {
+    const leaving = pos.has(a);
+    const inside = pos.get(leaving ? a : b)!;
+    const far = xy(outPt.get(leaving ? b : a)!);
+    const dx = far[0] - inside[0], dy = far[1] - inside[1], L = Math.hypot(dx, dy) || 1;
+    const len = Math.min(L, W * 0.1);
+    return { leaving, inside, tip: [inside[0] + (dx / L) * len, inside[1] + (dy / L) * len] as [number, number], dy, name: nameOf.get(leaving ? b : a) || "" };
+  });
   edges = edges.filter(([a, b]) => pos.has(a) && pos.has(b));
+  // zoom to where the places are: a handful of eastern districts on the whole-Nepal map would be unreadable
+  const allPts = [...pos.values(), ...crossing.flatMap((c) => [c.tip, [c.tip[0] + (c.tip[0] > c.inside[0] ? 1 : -1) * Math.min(c.name.length * 7 + 60, 150), c.tip[1]] as [number, number]])];
+  const xs = allPts.map((p) => p[0]), ys = allPts.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  let vw = Math.max((x1 - x0) * 1.25, W * (nep ? 0.32 : 0.4), ((y1 - y0) * 1.7 * W) / H);
+  vw = Math.min(vw, nep ? W * 1.5 : W);
+  const vh = (vw * H) / W;
+  // room around the map: an arrow that leaves Nepal and the name of the place it goes to are drawn outside the border
+  const B = nep ? { x: -W * 0.2, y: -H * 0.15, w: W * 1.5, h: H * 1.3 } : { x: 0, y: 0, w: W, h: H };
+  const vx = Math.max(B.x, Math.min(B.x + B.w - vw, (x0 + x1) / 2 - vw / 2)), vy = Math.max(B.y, Math.min(B.y + B.h - vh, (y0 + y1) / 2 - vh / 2));
+  const k = vw / W;
+  const rad = (nep ? 6 : 2.2) * Math.max(k, 0.3) * (k < 1 ? 1.6 : 1);
+  const fs = (nep ? 11 : 4.4) * Math.max(k, 0.3) * (k < 1 ? 1.5 : 1);
   // siblings of one parent bend to alternating sides, so a fan of routes spreads out instead of lying on one line
   const seen = new Map<string, number>();
   const mid = `rm${nep ? "n" : "w"}`;
@@ -206,7 +219,7 @@ export function RouteMap({ title, items, scope, note, onPick }: { title: string;
   return (
     <div className="card ovc">
       <h3>{title}</h3>
-      <svg viewBox={`${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`} className={nep ? "nmap" : "wmap"} style={{ overflow: "hidden" }} role="img" aria-label={title}>
+      <ZoomSvg key={`${vx.toFixed(0)}-${vy.toFixed(0)}-${vw.toFixed(0)}-${items.length}`} init={{ x: vx, y: vy, w: vw, h: vh }} bounds={B} className={nep ? "nmap" : "wmap"} label={title}>
         <defs>
           <marker id={mid} viewBox="0 0 10 10" refX="8" refY="5" markerWidth={nep ? 6 : 5} markerHeight={nep ? 6 : 5} orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" fill="var(--mg, #c2762b)" />
@@ -230,23 +243,12 @@ export function RouteMap({ title, items, scope, note, onPick }: { title: string;
           const bx = b[0] - (dx / L) * (rad + 1), by = b[1] - (dy / L) * (rad + 1);
           return <path key={ta} d={arcPath(a[0], a[1], bx, by, bow)} fill="none" stroke="var(--mg, #c2762b)" strokeWidth={(nep ? 1.8 : 0.8) * Math.max(k, 0.4)} strokeLinecap="round" markerEnd={`url(#${mid})`} />;
         })}
-        {crossing.map(([a, b], i) => {
-          const leaving = pos.has(a);
-          const inside = pos.get(leaving ? a : b)!;
-          const far = xy(outPt.get(leaving ? b : a)!);
-          const dx = far[0] - inside[0], dy = far[1] - inside[1], L = Math.hypot(dx, dy) || 1;
-          const len = Math.min(L, vw * 0.22);
-          const tip: [number, number] = [inside[0] + (dx / L) * len, inside[1] + (dy / L) * len];
-          const [p0, p1] = leaving ? [inside, tip] : [tip, inside];
-          const q0: [number, number] = [p0[0] + (p1[0] - p0[0]) * 0, p0[1]], q1 = p1;
-          const nm = nameOf.get(leaving ? b : a) || "";
-          return (
-            <g key={"x" + i}>
-              <path d={arcPath(q0[0], q0[1], q1[0], q1[1], 0.1)} fill="none" stroke="var(--mg, #c2762b)" strokeWidth={1.8 * Math.max(k, 0.4)} strokeDasharray={`${5 * Math.max(k, 0.4)} ${3 * Math.max(k, 0.4)}`} markerEnd={`url(#${mid})`} />
-              <text x={tip[0]} y={tip[1] + (dy >= 0 ? fs * 1.2 : -fs * 0.5)} textAnchor={tip[0] > vx + vw * 0.6 ? "end" : "start"} fontSize={fs} fontWeight="700" fill="var(--ink, #1d2417)" stroke="var(--solid, #fff)" strokeWidth={3 * Math.max(k, 0.4)} paintOrder="stroke">{`${leaving ? "नेपाल बाहिर ➜ " : "नेपाल बाहिरबाट ← "}${nm}`}</text>
-            </g>
-          );
-        })}
+        {crossing.map((c, i) => (
+          <g key={"x" + i}>
+            <path d={c.leaving ? arcPath(c.inside[0], c.inside[1], c.tip[0], c.tip[1], 0.1) : arcPath(c.tip[0], c.tip[1], c.inside[0], c.inside[1], 0.1)} fill="none" stroke="var(--mg, #c2762b)" strokeWidth={1.8 * Math.max(k, 0.4)} strokeDasharray={`${5 * Math.max(k, 0.4)} ${3 * Math.max(k, 0.4)}`} markerEnd={`url(#${mid})`} />
+            <text x={c.tip[0] + (c.tip[0] > c.inside[0] ? 1 : -1) * fs * 0.5} y={c.tip[1] + fs * 0.35} textAnchor={c.tip[0] > c.inside[0] ? "start" : "end"} fontSize={fs} fontWeight="700" fill="var(--ink, #1d2417)" stroke="var(--solid, #fff)" strokeWidth={3 * Math.max(k, 0.4)} paintOrder="stroke">{`${c.leaving ? "➜ " : "← "}${c.name}`}</text>
+          </g>
+        ))}
         {use.map((x) => {
           const [cx, cy] = pos.get(x.h.id)!;
           return (
@@ -258,7 +260,7 @@ export function RouteMap({ title, items, scope, note, onPick }: { title: string;
         {labels.map(({ x, left, lx, ly }) => (
           <text key={x.h.id} x={lx} y={ly} textAnchor={left ? "end" : "start"} fontSize={fs} fontWeight="700" fill="var(--ink, #1d2417)" stroke="var(--solid, #fff)" strokeWidth={(nep ? 3 : 1.2) * Math.max(k, 0.4)} paintOrder="stroke" strokeLinejoin="round" pointerEvents="none">{x.h.name}</text>
         ))}
-      </svg>
+      </ZoomSvg>
       {note && <p className="mut">{note}</p>}
     </div>
   );

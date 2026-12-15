@@ -21,6 +21,7 @@ import { np } from "@/lib/vansh/text";
 import { gnum } from "@/lib/vansh/generation";
 import { completeness } from "@/lib/vansh/completeness";
 import Wildcard from "../site/Wildcard";
+import { PersonRoute } from "./PersonRoute";
 import { ageLabel, deceasedLine } from "@/lib/vansh/bs";
 import PdfViewer from "./PdfViewer";
 import type { PersonDoc, VPerson } from "@/lib/vansh/types";
@@ -280,6 +281,8 @@ export default function ProfileView({ pid }: { pid?: string }) {
         </div>
       </section>
       {me && completeness(p)?.pct !== 100 && <Wildcard people={g.people} meId={ownId || null} uid={me.id} staff={perms.isStaff} focusId={p.id} />}
+
+      {me && <section className="card"><PersonRoute p={p} inline /></section>}
 
       <div className="prof-grid">
         <section className="card">

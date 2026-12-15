@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import StatDrawer, { type DrawerRow } from "./StatDrawer";
 import { NepalMap, RouteMap, WorldMap } from "@/components/vansh/StatCharts";
-import { birthPlaces, livingPlaces, moveArcs, nepalSpots, setCustomPlaces, worldSpots, type CustomPlace, type Heritage, type PersonPlaces, type PlaceKind } from "@/lib/vansh/places";
+import { birthPlaces, heritageSummary, livingPlaces, moveArcs, nepalSpots, setCustomPlaces, worldSpots, type CustomPlace, type Heritage, type PersonPlaces, type PlaceKind } from "@/lib/vansh/places";
 import { np, yr } from "@/lib/vansh/text";
 import { useMember } from "./useMember";
 
@@ -100,9 +100,7 @@ export default function MemberGeo() {
             )}
           </div>
           {mode === "root" && (
-            <ol className="geo-route">
-              {heritage.map((h) => <li key={h.id}><b>{h.name}</b>{h.era ? <small> · {h.era}</small> : null}{h.note ? <p>{h.note}</p> : null}</li>)}
-            </ol>
+            <p className="mut" style={{ lineHeight: 1.7 }}>{heritageSummary(heritage)}</p>
           )}
           <p className="mut">ठाउँ जिल्ला/देश स्तरमा मात्र देखिन्छ। हाल बसेको ठाउँमा ३ भन्दा कम भएको ठाउँ र आफैँ नदेखाउन रोजेकाहरू देखाइँदैन।</p>
         </div>
