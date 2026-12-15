@@ -13,7 +13,7 @@ import { loadPhotos, pdfBlob, stamp as today10, svgBlob } from "@/lib/vansh/expo
 import { faceSrc } from "@/lib/vansh/face";
 import { getSiteAvatars, subscribeSiteAvatars, type SiteAvatars } from "@/lib/vansh/avatars";
 import { lifeSheetHtml, openLifeSheet } from "@/lib/vansh/lifesheet";
-import { muralSvg } from "@/lib/vansh/mural";
+import { householdPosterSvg, posterRel } from "@/lib/vansh/householdPoster";
 import { isBaralByBirth } from "@/lib/vansh/gotra";
 import { fatherLine, profileFacts } from "@/lib/vansh/profileFacts";
 import { genNo, relsOf } from "@/lib/vansh/relations";
@@ -60,7 +60,13 @@ export default function ProfileView({ pid }: { pid?: string }) {
   const site = useSyncExternalStore(subscribeSiteAvatars, getSiteAvatars, () => ({}) as SiteAvatars);
   const chart = useMemo(() => (p ? lineageSvg(g, p, { selfLabel: other ? "यही व्यक्ति" : "म", nm: perms.nm }) : null), [g, p, perms.nm, other]);
 
-  const royal = useMemo(() => (p ? muralSvg(g, p, { nm: perms.nm, avatars: site, compact: true }) : null), [g, p, perms.nm, site]);
+  // the on-screen poster: grandparents, parents, the person with brothers and sisters, children and nephews/nieces
+  const royal = useMemo(() => {
+    if (!p) return null;
+    const photos: Record<string, string> = {};
+    g.people.forEach((x) => x.photo_url && perms.can(x.id) && !x.name_only && (photos[x.id] = x.photo_url));
+    return householdPosterSvg(g, p.id, { nm: perms.nm, photos, rel: posterRel(g, p.id, other ? "यही व्यक्ति" : "म"), title: `${p.name} को वंशवृक्ष` });
+  }, [g, p, perms, other]);
   const desc = useMemo(() => (p ? descendantsSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
   const fan = useMemo(() => (p ? fanSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
   const tabs = useMemo(() => {
@@ -184,10 +190,10 @@ export default function ProfileView({ pid }: { pid?: string }) {
     if (win) win.document.write("<p style='font:16px sans-serif;padding:2rem'>पाना तयार हुँदैछ…</p>");
     // every photo is fetched first and embedded in the page: a photo that fails to load (deleted file, slow network) falls back to
     // the default avatar instead of printing the browser's broken-image icon
-    const first = muralSvg(gPrint, pp, { nm: perms.nm, avatars: site });
-    const shown = [pp, ...(first?.ids || []).map((i) => gPrint.byId[i]).filter(Boolean)];
+    const first = householdPosterSvg(gPrint, pp.id, { nm: perms.nm });
+    const shown = [pp, ...first.ids.map((i) => gPrint.byId[i]).filter(Boolean)];
     const photos = await loadPhotos(shown, perms.can).catch(() => ({} as Record<string, string>));
-    const mural = muralSvg(gPrint, pp, { nm: perms.nm, avatars: site, photos });
+    const mural = householdPosterSvg(gPrint, pp.id, { nm: perms.nm, photos, rel: posterRel(gPrint, pp.id, other ? "यही व्यक्ति" : "म"), title: `${pp.name} को वंशवृक्ष` });
     const html = lifeSheetHtml({
       name: perms.nm(pp),
       photoUrl: faceSrc(pp, { photos, avatars: site }) || "",
@@ -197,7 +203,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
       bio: pp.bio || "",
       bioAi: !!pp.bio_ai,
       chart: lineageSvg(gPrint, pp, { selfLabel: "म", nm: perms.nm }).svg,
-      mural: mural && mural.ids.length > 1 ? mural.svg : undefined,
+      mural: mural.count > 1 ? mural.svg : undefined,
       today,
       baral,
     });
@@ -214,7 +220,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
       const st = await mkStamp(`${kind}|${pp.id}|${fmt}`);
       const photos = await loadPhotos(gPrint.people.filter((x) => x.photo_url), perms.can);
       const o = { nm: perms.nm, photos, avatars: site };
-      const out = kind === "royal" ? muralSvg(gPrint, pp, { ...o, stamp: st }) : kind === "desc" ? descendantsSvg(gPrint, pp, o) : fanSvg(gPrint, pp, { ...o, stamp: st });
+      const out = kind === "royal" ? householdPosterSvg(gPrint, pp.id, { nm: perms.nm, photos, stamp: st, rel: posterRel(gPrint, pp.id, other ? "यही व्यक्ति" : "म"), title: `${pp.name} को वंशवृक्ष` }) : kind === "desc" ? descendantsSvg(gPrint, pp, o) : fanSvg(gPrint, pp, { ...o, stamp: st });
       const n = "ids" in out ? out.ids.length : "count" in out ? out.count : out.known;
       db.rpc("log_print", { p_scope: `${kind}-${fmt}|${perms.act}|${n}` }).then(() => {}, () => {});
       const blob = fmt === "pdf" ? await pdfBlob(out.svg, out.width, out.height) : svgBlob(out.svg);
@@ -419,7 +425,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           </div>
           <span className="chart-tools">
             {tab === "desc" && <ZoomPill zoom={zoom} set={setZoom} />}
-            {perms.act !== "general" && (tab !== "royal" || (royal && royal.ids.length > 1)) && (
+            {perms.act !== "general" && (tab !== "royal" || (royal && royal.count > 1)) && (
               <ChartMenu busy={fanBusy === tab ? tab : ""} onPick={(f) => saveChart(tab, f)} />
             )}
           </span>
@@ -427,8 +433,8 @@ export default function ProfileView({ pid }: { pid?: string }) {
         <div id="ct-panel" role="tabpanel" aria-labelledby={`ct-${tab}`} className="ct-panel">
           {tab === "royal" && (
             <>
-              <p className="ct-sub">हजुरबुबादेखिको वंशवृक्ष <span>— बुबा, काका-काकी, दाजुभाइ र सन्तान एकै चित्रमा</span></p>
-              {royal && royal.ids.length > 1 ? (
+              <p className="ct-sub">वंशवृक्ष <span>— हजुरबुबा-हजुरआमा, बुबा-आमा, दाजुभाइ-दिदीबहिनी, सन्तान र भतिजा-भतिजी</span></p>
+              {royal && royal.count > 1 ? (
                 <FitBox pan svg={royal.svg} label={`${p.name} — हजुरबुबादेखिको वंशवृक्ष`} />
               ) : (
                 <FitBox svg={chart?.svg || ""} label={`${p.name} — वंशवृक्ष`} />
