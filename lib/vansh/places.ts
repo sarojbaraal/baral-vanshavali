@@ -411,7 +411,7 @@ export function personRoute(rows: RouteRow[]): Heritage[] {
     const nm = k0 && PLACE_BY_KEY[k0] ? PLACE_BY_KEY[k0].name : rowName(r);
     const last = out[out.length - 1];
     if (last && last.name === nm) return;
-    const years = r.cur ? (r.from ? `${r.from} देखि` : "हाल") : r.from || r.to ? `${r.from ?? "?"} – ${r.to ?? "?"}` : null;
+    const years = r.k === "birth" ? null : r.cur ? (r.from ? `${r.from} देखि` : "हाल") : r.from || r.to ? `${r.from ?? "?"} – ${r.to ?? "?"}` : null;
     const gps = r.lat != null && r.lon != null;
     const key = k0;
     out.push({ id: `r${out.length}`, seq: out.length, name: nm, key: gps ? null : key, lat: gps ? r.lat : null, lon: gps ? r.lon : null, era: years, note: r.k === "birth" ? "जन्मस्थान" : r.k === "permanent" ? "स्थायी ठेगाना" : r.cur ? "हालको ठेगाना" : null, parent: null });

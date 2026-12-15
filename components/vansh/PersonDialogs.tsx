@@ -10,6 +10,7 @@ import { ORDER, ROLE_L } from "@/lib/vansh/graph";
 import {
   GOT, buildKidRequests, buildPersonPayload, makeRequest, type KidDraft,
 } from "@/lib/vansh/requests";
+import { AudPick, type PvChanges } from "./AudPick";
 import { HighlightsEditor } from "./HighlightsEditor";
 import { hlKey, type Highlight } from "@/lib/vansh/highlights";
 import { MARITAL_OPTIONS, ageN, autoMarital, fbOk, np, oppositeGender, surnameOf, wifeNames, withFatherSurname, yr } from "@/lib/vansh/text";
@@ -200,6 +201,10 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
   useEffect(() => {
     if (focus === "places") setTimeout(() => document.getElementById("pls")?.scrollIntoView({ block: "start" }), 120);
   }, [focus]);
+  const own = action === "update" && !!p && p.id === me?.position_person_id;
+  const [pv, setPv] = useState<PvChanges>({});
+  const pvBase = p?.privacy as Record<string, string> | undefined;
+  const pick = (keys: import("@/lib/vansh/privacy").FieldKey[], label: string) => own && <AudPick keys={keys} label={label} base={pvBase} pv={pv} setPv={setPv} />;
   const pl = usePlaces(p, v.address || "", v.birth_place || "");
   const address = pl.address;
   const birthPlace = pl.birthPlace;
@@ -385,6 +390,19 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
         );
       // validate before any PDF is uploaded, so a typo does not leave orphan files in the bucket
       const probe = mk([...docs, ...newDocs.map((f) => ({ path: "pending", name: f.name, size: f.size }))]);
+      const savePv = async (): Promise<string | null> => {
+        if (!own || !Object.keys(pv).length) return null;
+        const { error } = await db.rpc("set_my_privacy", { p_privacy: { ...(pvBase || {}), ...pv } });
+        return error ? error.message : null;
+      };
+      if (probe.error === "कुनै परिवर्तन गरिएको छैन।" && own && Object.keys(pv).length) {
+        const pe = await savePv();
+        if (pe) return setErr(pe);
+        closeDialog();
+        toast("✅ गोपनीयता सुरक्षित भयो");
+        await reload();
+        return;
+      }
       if (probe.error || !probe.payload) return setErr(probe.error || "");
       let allDocs = docs;
       if (newDocs.length) {
@@ -398,6 +416,8 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
       const res = newDocs.length ? mk(allDocs) : probe;
       if (res.error || !res.payload) return setErr(res.error || "");
       const payload = res.payload;
+      const pe0 = await savePv();
+      if (pe0) return setErr(pe0);
       if (res.facebookChanged && p) {
         if (perms.isAdm) {
           const { error } = await db.rpc("set_facebook", { pid: p.id, url: res.facebook });
@@ -491,6 +511,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
           <div className="pcw">
             <PhotoCrop ref={cropRef} bare onChange={setPhoto} current={v.photo_url} />
           </div>
+          {pick(["photo_url"], "फोटो")}
           </Sec>
           <Sec {...sp("birth")}>
           <div className="edg">
@@ -511,6 +532,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
               />
             </div>
           </div>
+          {pick(["birth_bs"], "जन्म मिति")}
           </Sec>
           <Sec {...sp("marriage")}>
           <label>
@@ -548,6 +570,7 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
               <input value={marriedName} onChange={(e) => onMarriedName(e.target.value)} />
             </label>
           </div>
+          {married && pick(["marriage_bs", "divorce_bs"], "विवाह र सम्बन्ध-विच्छेद मिति")}
           </Sec>
           <div hidden={living}>
             <Sec {...sp("death")}>
@@ -588,9 +611,11 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
             कार्यरत संस्था
             <input value={organization} onChange={(e) => setOrganization(e.target.value)} placeholder="जस्तै: विद्यालय, बैंक, कार्यालयको नाम" />
           </label>
+          {pick(["education", "occupation", "organization"], "शिक्षा र पेशा")}
           </Sec>
           <Sec {...sp("hl")}>
           <HighlightsEditor value={hl} onChange={setHl} />
+          {pick(["highlights"], "जीवन-विवरण")}
           </Sec>
           <Sec {...sp("family")}>
           <div className="edg">
@@ -620,9 +645,13 @@ export function PersonForm({ action, p = null, parent = null, pre = null, focus 
               </label>
             )}
           </div>
+          {pick(["phone"], "फोन नम्बर")}
+          {action === "update" && pick(["facebook"], "Facebook")}
           </Sec>
           <Sec {...sp("addr")}>
           <PlacesSection api={pl} direct={perms.isStaff || action === "update" && !!p && p.id === me?.position_person_id} />
+          {pick(["address", "places"], "ठेगाना र बसाइँसराइको बाटो")}
+          {pick(["birth_place"], "जन्मस्थान")}
           </Sec>
           <Sec {...sp("notes")}>
           <label>

@@ -5,7 +5,7 @@ import { BranchPrintDialog } from "./PersonDialogs";
 import { chartGoto } from "@/lib/vansh/chartGoto";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  CH, CW, GEN, SCREEN_DIMS, compactCollapsed, computeLayout, initialCollapsed, myBranchCollapsed, openUp,
+  CH, CW, GEN, SCREEN_DIMS, compactCollapsed, computeLayout, householdOf, initialCollapsed, openUp,
 } from "@/lib/vansh/layout";
 import { dispName, match, np, yr } from "@/lib/vansh/text";
 import { gnum } from "@/lib/vansh/generation";
@@ -38,7 +38,7 @@ export default function TreeView() {
     if (!store.init && people.length) {
       store.init = true;
       // a member with a place starts on their own branch; everyone else on the usual overview
-      store.collapsed = myPosId && byId[myPosId] ? myBranchCollapsed(g, myPosId) : initialCollapsed(g);
+      store.collapsed = myPosId && byId[myPosId] ? new Set() : initialCollapsed(g);
     }
     return store.collapsed;
   });
@@ -47,11 +47,15 @@ export default function TreeView() {
     setCollapsedState(s);
   }, []);
 
-  const layout = useMemo(() => computeLayout(g, collapsed, SCREEN_DIMS), [g, collapsed]);
+  const [mode, setMode] = useState<"mine" | "all">(myPosId && byId[myPosId] ? "mine" : "all");
+  // "my branch" shows one household only: grandparents, parents, brothers and sisters and their descendants
+  const show = useMemo(() => (mode === "mine" && myPosId && byId[myPosId] ? householdOf(g, myPosId) : null), [mode, g, myPosId, byId]);
+  const layout = useMemo(() => computeLayout(g, collapsed, SCREEN_DIMS, show), [g, collapsed, show]);
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
-
-  const [mode, setMode] = useState<"mine" | "all">(myPosId && byId[myPosId] ? "mine" : "all");
+  const needAll = (id: string) => {
+    if (show && !show.has(id)) setMode("all");
+  };
   const [hlId, setHlId] = useState<string | null>(null);
   const [fs, setFs] = useState(false); // real or simulated (iOS) full screen
   const [more, setMore] = useState(false);
@@ -231,6 +235,7 @@ export default function TreeView() {
   }, [sel]);
 
   const reveal = (id: string) => {
+    needAll(id);
     setCollapsed(openUp(g, collapsed, id));
     afterDraw.current = () => glide(id, 1);
   };
@@ -372,6 +377,7 @@ export default function TreeView() {
   const visible = useMemo(() => people.filter((p) => can(p.id)), [people, can]);
   const choose = (id: string) => {
     const name = byId[id]?.name || "";
+    needAll(id);
     qText.tree = name;
     setQ(name);
     setCollapsed(openUp(g, collapsed, id));
@@ -421,7 +427,7 @@ export default function TreeView() {
     const keep = id && byId[id] ? g.branchOf([id]) : null;
     const c = compactCollapsed(layoutRef.current, keep);
     if (keep && id) {
-      setCollapsed(openUp(g, c, id));
+      setCollapsed(new Set());
       afterDraw.current = () => focusOn(id, 0.8);
     } else {
       setCollapsed(c);
@@ -481,7 +487,7 @@ export default function TreeView() {
           </button>
         </span>
         <span className="seg sm dsk" role="group" aria-label="वृक्षको दृश्य">
-          <button className={mode === "mine" ? "on" : ""} aria-pressed={mode === "mine"} disabled={!road} title={road ? "आफ्नो शाखा मात्र खोलेर बाँकी बन्द" : "प्रोफाइलमा ‘म को हुँ?’ बाट आफ्नो स्थान तोकेपछि"} onClick={() => { setMode("mine"); compact(); }}>
+          <button className={mode === "mine" ? "on" : ""} aria-pressed={mode === "mine"} disabled={!road} title={road ? "आफ्नो एकाघर मात्र: हजुरबुबा-हजुरआमा, बुबा-आमा, दाजुभाइ-दिदीबहिनी र सन्तान" : "प्रोफाइलमा ‘म को हुँ?’ बाट आफ्नो स्थान तोकेपछि"} onClick={() => { setMode("mine"); compact(); }}>
             🌿 मेरो शाखा
           </button>
           <button className={mode === "all" ? "on" : ""} aria-pressed={mode === "all"} onClick={() => { setMode("all"); setCollapsed(new Set()); afterDraw.current = fit; }}>

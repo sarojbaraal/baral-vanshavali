@@ -24,6 +24,8 @@ let D: Dims = DEFAULT_DIMS;
 let HEARTS: { x: number; y: number }[] = [];
 // women who married into the Baral line: they belong to their husband's tree, not to their birth family's
 let AWAY: Set<string> = new Set();
+// household view: when set, only these people are drawn (everyone else, such as uncles, aunts and cousins, is left out)
+let SHOW: Set<string> | null = null;
 
 export interface TreeNode {
   p: VPerson;
@@ -85,7 +87,7 @@ function buildNode(g: Graph, p: VPerson, seen: Set<string>, d: number): TreeNode
   const all: TreeNode[] = [];
   groups.forEach((gr) =>
     gr.ks.forEach((k) => {
-      if (!seen.has(k.id) && !AWAY.has(k.id)) {
+      if (!seen.has(k.id) && !AWAY.has(k.id) && (!SHOW || SHOW.has(k.id))) {
         const c = buildNode(g, k, seen, d + 1);
         c.from = gr.from;
         all.push(c);
@@ -218,7 +220,7 @@ function buildTrees(g: Graph): TreeNode[] {
   const { people, hasParents, isMarriedIn, byBirth } = g;
   AWAY = marriedAway(g);
   const trees = people
-    .filter((p) => !hasParents(p) && !isMarriedIn(p))
+    .filter((p) => !hasParents(p) && !isMarriedIn(p) && (!SHOW || SHOW.has(p.id)))
     .sort(byBirth)
     .map((p) => buildNode(g, p, seen, 0));
   // Anyone not reached from a root (a link the roots above could not follow): start from their topmost known ancestor,
@@ -234,9 +236,9 @@ function buildTrees(g: Graph): TreeNode[] {
     }
   };
   people.forEach((p) => {
-    if (seen.has(p.id)) return;
+    if (seen.has(p.id) || (SHOW && !SHOW.has(p.id))) return;
     const t = top(p);
-    trees.push(buildNode(g, seen.has(t.id) ? p : t, seen, 0));
+    trees.push(buildNode(g, seen.has(t.id) || (SHOW && !SHOW.has(t.id)) ? p : t, seen, 0));
   });
   AWAY = new Set();
   return trees;
@@ -253,8 +255,38 @@ export function initialCollapsed(g: Graph): Set<string> {
   return c;
 }
 
-export function computeLayout(g: Graph, collapsed: Set<string>, dims: Dims = DEFAULT_DIMS): Layout {
+/** The people of one household around `id`: the direct ancestors (grandparents, parents, with their spouses), the person, brothers and sisters,
+ *  and everyone descended from them (with spouses). Uncles, aunts and their families are not included. */
+export function householdOf(g: Graph, id: string): Set<string> {
+  const S = new Set<string>();
+  const addSp = (p: VPerson) => g.spousesOf(p).forEach((x) => S.add(x));
+  const up = (i?: string | null) => {
+    const p = i ? g.byId[i] : undefined;
+    if (!p || S.has(p.id)) return;
+    S.add(p.id);
+    addSp(p);
+    up(p.father_id);
+    up(p.mother_id);
+  };
+  const down = (p: VPerson) => {
+    S.add(p.id);
+    addSp(p);
+    g.kidsOf(p).forEach((c) => !S.has(c.id) && down(c));
+  };
+  const me = g.byId[id];
+  if (!me) return S;
+  up(id);
+  g.sibsOf(me).forEach((s) => {
+    S.add(s.id);
+    addSp(s);
+  });
+  [me, ...g.sibsOf(me)].forEach(down);
+  return S;
+}
+
+export function computeLayout(g: Graph, collapsed: Set<string>, dims: Dims = DEFAULT_DIMS, show: Set<string> | null = null): Layout {
   D = dims;
+  SHOW = show;
   HEARTS = [];
   const cards: Card[] = [];
   const lines: Line[] = [];
@@ -270,6 +302,7 @@ export function computeLayout(g: Graph, collapsed: Set<string>, dims: Dims = DEF
   const H = Math.max(D.ch, ...cards.map((c) => c.y + D.ch)) + 34;
   const out = { cards, lines, units, trees, W, H, cardPos: Object.fromEntries(cards.map((c) => [c.p.id, c])), hearts: HEARTS, dims };
   D = DEFAULT_DIMS;
+  SHOW = null;
   return out;
 }
 

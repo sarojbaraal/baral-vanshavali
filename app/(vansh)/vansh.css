@@ -1691,3 +1691,8 @@ label.chk input{width:auto}
 .zsvg-b{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px}
 .zsvg-b button{min-height:30px;width:30px;padding:0;border-radius:10px;font-size:1.05rem;color:var(--ink,#1d2417);background:color-mix(in srgb,var(--solid,#fff) 92%,transparent);border:1px solid var(--line-2,#d8d8c8);box-shadow:none}
 .zsvg-b button:hover:not(:disabled){transform:none;box-shadow:none}
+
+/* 👁 per-field audience picker inside the profile form */
+.aud{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;margin:.5rem 0 0;padding:.35rem .6rem;border-radius:.6rem;background:rgba(0,0,0,.035);font-size:.85rem;color:var(--ink,#1d2417)}
+.aud>span{flex:1 1 12rem;min-width:0}
+.aud select{flex:0 1 11rem;min-width:0;max-width:100%;font-size:.85rem;padding:.25rem .4rem;color:var(--ink,#1d2417)}

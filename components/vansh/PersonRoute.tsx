@@ -5,14 +5,13 @@ import React, { useEffect, useState } from "react";
 import type { VPerson } from "@/lib/vansh/types";
 import { useVansh } from "./VanshContext";
 import { RouteMap } from "./StatCharts";
-import { PrivacyDialog } from "./AccountDialogs";
 import { heritagePoint, inNepal, personRoute, type RouteRow } from "@/lib/vansh/places";
 import { np } from "@/lib/vansh/text";
 
 const LEVEL: Record<string, string> = { all: "सबै सदस्य", near: "शाखा र परिवार", family: "परिवार मात्र", me: "आफू र एडमिन मात्र" };
 
 export function PersonRoute({ p, inline = false }: { p: VPerson; inline?: boolean }) {
-  const { db, me, perms, closeDialog, openDialog } = useVansh();
+  const { db, me, closeDialog } = useVansh();
   const [res, setRes] = useState<{ allowed: boolean; rows?: RouteRow[]; level?: string } | null>(null);
   useEffect(() => {
     let off = false;
@@ -20,7 +19,6 @@ export function PersonRoute({ p, inline = false }: { p: VPerson; inline?: boolea
     return () => { off = true; };
   }, [db, p.id]);
   const mine = !!me?.position_person_id && me.position_person_id === p.id;
-  const mayEditAudience = mine || perms.isAdm;
   const route = res?.allowed ? personRoute(res.rows || []) : [];
   const pts = route.map(heritagePoint);
   const abroad = route.filter((_, i) => pts[i] && !inNepal(pts[i]!));
@@ -49,13 +47,7 @@ export function PersonRoute({ p, inline = false }: { p: VPerson; inline?: boolea
         </>
       )}
       {audience && (
-        <p className="mut">
-          👁 यो बाटो हेर्न सक्ने: <b>{LEVEL[audience]}</b>.{" "}
-          <button className="ghost" onClick={() => openDialog(<PrivacyDialog />)}>कसले देख्ने बदल्ने</button>
-        </p>
-      )}
-      {!audience && mayEditAudience && (
-        <p className="mut"><button className="ghost" onClick={() => openDialog(<PrivacyDialog personId={p.id} />)}>🔒 कसले देख्ने तोक्ने</button></p>
+        <p className="mut">👁 यो बाटो हेर्न सक्ने: <b>{LEVEL[audience]}</b> — “प्रोफाइल सच्याउने” मा ठेगाना भएको ठाउँमै बदल्न सकिन्छ।</p>
       )}
       {!inline && <div className="row"><button className="ghost" onClick={closeDialog}>बन्द</button></div>}
     </>
