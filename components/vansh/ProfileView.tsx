@@ -29,7 +29,7 @@ import { useVansh } from "./VanshContext";
 import { Avatar, FactValue, VerifiedBadge } from "./ui";
 import { MineView } from "./RequestViews";
 import { kinshipBetween } from "@/lib/vansh/kinship";
-import { AnchorDialog, LinkFamilyDialog, PersonForm } from "./PersonDialogs";
+import { AnchorDialog, LinkFamilyDialog, MissingDialog, PersonForm, SlotDialog, type SlotKey } from "./PersonDialogs";
 import { useTodayLabel } from "./HeroAi";
 import { DownloadPreview, useStampMaker, type Prepared } from "./DownloadPreview";
 import { ChartMenu, ZoomPill } from "./ChartMenu";
@@ -65,7 +65,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
     if (!p) return null;
     const photos: Record<string, string> = {};
     g.people.forEach((x) => x.photo_url && perms.can(x.id) && !x.name_only && (photos[x.id] = x.photo_url));
-    return householdPosterSvg(g, p.id, { nm: perms.nm, photos, rel: posterRel(g, p.id, other ? "यही व्यक्ति" : "म"), title: `${p.name} को वंशवृक्ष`, screen: true });
+    return householdPosterSvg(g, p.id, { nm: perms.nm, photos, rel: posterRel(g, p.id, other ? "यही व्यक्ति" : "म"), title: `${p.name} को वंशवृक्ष`, screen: true, slots: !other || perms.canEdit(p.id) });
   }, [g, p, perms, other]);
   const desc = useMemo(() => (p ? descendantsSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
   const fan = useMemo(() => (p ? fanSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
@@ -435,14 +435,14 @@ export default function ProfileView({ pid }: { pid?: string }) {
             <>
               <p className="ct-sub">वंशवृक्ष <span>— हजुरबुबा-हजुरआमा, बुबा-आमा, दाजुभाइ-दिदीबहिनी, सन्तान र भतिजा-भतिजी</span></p>
               {royal && royal.count > 1 ? (
-                <FitBox svg={royal.svg} label={`${p.name} — हजुरबुबादेखिको वंशवृक्ष`} />
+                <FitBox svg={royal.svg} label={`${p.name} — हजुरबुबादेखिको वंशवृक्ष`} openBtn={false} onSlot={(k) => p && openDialog(<SlotDialog me={p} slot={k.replace(/^x-/, "") as SlotKey} />)} />
               ) : (
                 <FitBox svg={chart?.svg || ""} label={`${p.name} — वंशवृक्ष`} />
               )}
               <p className="ct-note">
                 बुबा-आमाको नाम रेकर्डमा भए मात्र माथिल्ला पुस्ता देखिन्छन्।{" "}
                 {(!other || perms.canEdit(p.id)) && (
-                  <button type="button" className="lnk" onClick={() => openDialog(<PersonForm action="update" p={p} />, true)}>+ नपुगेको विवरण थप्नुहोस्</button>
+                  <button type="button" className="lnk" onClick={() => openDialog(<MissingDialog p={p} />)}>+ नपुगेको विवरण थप्नुहोस्</button>
                 )}
               </p>
             </>

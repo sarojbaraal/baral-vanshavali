@@ -498,9 +498,9 @@ export default function TreeView() {
         {/* zoom is done with two fingers on the chart, so no − / + here; the icons that were behind ⋯ sit in the bar */}
         <button aria-label="पूरै देखाउने" onClick={() => fit()}><i>⤢</i><small>पूरै</small></button>
         <button aria-label="मेरो स्थान" disabled={!myPosId} onClick={() => goMe()}><i>📍</i><small>म</small></button>
-        <button aria-label={mode === "mine" ? "पूरा रुख खोल्ने" : "आफ्नो शाखा मात्र देखाउने"} disabled={mode === "all" && !road} onClick={toggleMode}>
-          <i>{mode === "mine" ? "🌳" : "🌿"}</i><small>{mode === "mine" ? "पूरा रुख" : "मेरो शाखा"}</small>
-        </button>
+        {/* two separate buttons: the one that is lit is the view you are in */}
+        <button aria-label="आफ्नो शाखा मात्र" aria-pressed={mode === "mine"} disabled={!road} onClick={() => mode !== "mine" && toggleMode()}><i>🌿</i><small>मेरो शाखा</small></button>
+        <button aria-label="पूरा रुख" aria-pressed={mode === "all"} onClick={() => mode !== "all" && toggleMode()}><i>🌳</i><small>पूरा रुख</small></button>
         <button aria-label="वंशावली डाउनलोड" onClick={() => openDialog(<DownloadDialog />)}><i>⬇</i><small>डाउनलोड</small></button>
         <button aria-label="पूरा स्क्रिन" aria-pressed={fs} onClick={toggleFs}><i>{fs ? "🗗" : "⛶"}</i><small>{fs ? "बाहिर" : "फुल"}</small></button>
       </nav>

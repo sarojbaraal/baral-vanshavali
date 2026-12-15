@@ -17,7 +17,7 @@ const onPhone = (cb: () => void) => {
 };
 
 /** `pan`: on a phone the chart is drawn at a readable size and moved sideways with a finger; elsewhere it fits the box. */
-export function FitBox({ svg, label, className = "", pan = false }: { svg: string; label: string; className?: string; pan?: boolean }) {
+export function FitBox({ svg, label, className = "", pan = false, openBtn = true, onSlot }: { svg: string; label: string; className?: string; pan?: boolean; openBtn?: boolean; onSlot?: (key: string) => void }) {
   const phone = useSyncExternalStore(onPhone, () => window.matchMedia(phoneQ).matches, () => false);
   const panning = pan && phone;
   const scroller = useRef<HTMLDivElement>(null);
@@ -39,6 +39,15 @@ export function FitBox({ svg, label, className = "", pan = false }: { svg: strin
   const show = () => {
     setZoom(1);
     setOpen(true);
+  };
+  // a tap on an empty "+ थप्नुहोस्" place of the chart is handed to the page; any other tap opens the chart full screen
+  const tap = (e: React.MouseEvent, thenOpen: boolean) => {
+    const slot = onSlot && (e.target as Element).closest?.("[data-slot]")?.getAttribute("data-slot");
+    if (slot) {
+      e.stopPropagation();
+      close();
+      onSlot!(slot);
+    } else if (thenOpen) show();
   };
 
   useEffect(() => {
@@ -83,14 +92,14 @@ export function FitBox({ svg, label, className = "", pan = false }: { svg: strin
         role="button"
         tabIndex={0}
         aria-label={`${label} — पूरा स्क्रिनमा हेर्न थिच्नुहोस्`}
-        onClick={show}
+        onClick={(e) => tap(e, true)}
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), show())}
       >
         <div className="fitbox-svg" dangerouslySetInnerHTML={{ __html: svg }} />
       </div>
       )}
       {panning && <p className="pan-hint" aria-hidden="true">← औँलाले दायाँ-बायाँ सार्नुहोस् →</p>}
-      <button type="button" className="fitbox-open" onClick={show}>⛶ पूरै पर्दामा हेर्नुहोस् <small>(जुम गर्न मिल्छ)</small></button>
+      {openBtn && <button type="button" className="fitbox-open" onClick={show}>⛶ पूरै पर्दामा हेर्नुहोस् <small>(जुम गर्न मिल्छ)</small></button>}
       {open && (
         <div className="fs-view" ref={full} role="dialog" aria-modal="true" aria-label={label}>
           <div className="fs-bar">
@@ -100,7 +109,7 @@ export function FitBox({ svg, label, className = "", pan = false }: { svg: strin
             <button type="button" className="fs-x" onClick={close} aria-label="बन्द गर्नुहोस्">✕</button>
           </div>
           <div className="fs-body">
-            <div className="fs-svg" style={{ width: w * fit * zoom, height: h * fit * zoom }} dangerouslySetInnerHTML={{ __html: svg }} />
+            <div className="fs-svg" onClick={(e) => tap(e, false)} style={{ width: w * fit * zoom, height: h * fit * zoom }} dangerouslySetInnerHTML={{ __html: svg }} />
           </div>
         </div>
       )}

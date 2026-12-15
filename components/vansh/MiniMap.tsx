@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import type { Layout } from "@/lib/vansh/layout";
 
 interface View { x: number; y: number; k: number }
-const MAXW = 168, MAXH = 116;
+const MAXW = 168, MAXH = 96; // the box is always this size; the drawing is centred in it
 const LW = 168, LH = 112, LZ = 3.2; // the magnifier shown beside the map while a finger is on it
 
 export default function MiniMap({ layout, cardH, view, size, centerAt, register }: {
@@ -18,6 +18,8 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
 }) {
   const { W, H, cards, dims } = layout;
   const s = Math.min(MAXW / W, MAXH / H);
+  const ox = (MAXW - W * s) / 2, oy = (MAXH - H * s) / 2;
+  const box = useRef<SVGSVGElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const frame = useRef<SVGRectElement>(null);
   const down = useRef(false);
@@ -43,8 +45,8 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
 
   if (cards.length < 12 || !isFinite(s)) return null;
   const go = (e: React.PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
+    const r = (box.current ?? e.currentTarget).getBoundingClientRect();
+    const x = Math.min(W, Math.max(0, (e.clientX - r.left - ox) / s)), y = Math.min(H, Math.max(0, (e.clientY - r.top - oy) / s));
     setLens({ x, y });
     centerAt(x, y);
   };
@@ -58,7 +60,7 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
       role="img"
       aria-label="वृक्षको सानो नक्सा — थिचेर वा तानेर त्यहाँ जानुहोस्"
       title="सानो नक्सा: थिच्नुहोस् वा तान्नुहोस्"
-      style={{ width: W * s, height: H * s }}
+      style={{ width: MAXW, height: MAXH }}
       onPointerDown={(e) => {
         e.stopPropagation();
         down.current = true;
@@ -70,7 +72,7 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
       onPointerCancel={() => { down.current = false; setLens(null); }}
       onClick={(e) => e.stopPropagation()}
     >
-      <svg width={W * s} height={H * s} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <svg ref={box} width={MAXW} height={MAXH} viewBox={`${-ox / s} ${-oy / s} ${MAXW / s} ${MAXH / s}`} aria-hidden="true">
         {cards.map((c) => (
           <rect key={c.p.id} x={c.x} y={c.y} width={dims.cw} height={cardH} className={c.p.gender === "F" ? "f" : c.p.gender === "M" ? "m" : "o"} />
         ))}
