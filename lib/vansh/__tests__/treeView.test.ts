@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { family } from "./fixtures";
 import { createGraph } from "../graph";
-import { computeLayout, DEFAULT_DIMS, myBranchCollapsed, SCREEN_DIMS } from "../layout";
+import { computeLayout, DEFAULT_DIMS, householdOf, myBranchCollapsed, SCREEN_DIMS } from "../layout";
 
 describe("on-screen chart", () => {
   const g = createGraph(family());
@@ -30,5 +30,17 @@ describe("on-screen chart", () => {
     expect(ids).toContain("kiran");
     expect(ids).not.toContain("pooja");
     expect(ids).not.toContain("anil");
+  });
+
+  it("household view: own line, brothers/sisters and descendants stay; the uncle and his family are left out", () => {
+    const hh = householdOf(g, "ram");
+    const L = computeLayout(g, new Set(), SCREEN_DIMS, hh);
+    const ids = L.cards.map((x) => x.p.id);
+    expect(ids).toContain("ram");
+    expect(ids).toContain("hari");
+    expect(ids).toContain("kiran");
+    const all = computeLayout(g, new Set(), SCREEN_DIMS).cards.map((x) => x.p.id);
+    expect(ids.length).toBeLessThan(all.length);
+    ["dev", "pooja"].forEach((x) => expect(ids).not.toContain(x));
   });
 });
