@@ -1265,9 +1265,9 @@ function ancestorsOf(byId: Record<string, VPerson>, id: string): Set<string> {
   return seen;
 }
 
-export function LinkRelationDialog({ p }: { p: VPerson }) {
+export function LinkRelationDialog({ p, initRel, said }: { p: VPerson; initRel?: Rel; /** wording of the place that was tapped, e.g. "हजुरबुबा" */ said?: string }) {
   const { g, perms, send, openDialog, closeDialog } = useVansh();
-  const [rel, setRel] = useState<Rel | "">("");
+  const [rel, setRel] = useState<Rel | "">(initRel || "");
   const sx = useSx({});
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
@@ -1277,7 +1277,14 @@ export function LinkRelationDialog({ p }: { p: VPerson }) {
     const f = x.father_id ? g.byId[x.father_id]?.name : "";
     const by = yr(x.birth_bs);
     return f || by ? ` — ${[f && `${f} का सन्तान`, by && `जन्म ${np(by)}`].filter(Boolean).join(", ")}` : "";
-  }).filter((o) => o.v !== p.id);
+  }).filter((o) => o.v !== p.id && (rel !== "father" || g.byId[o.v]?.gender !== "F") && (rel !== "mother" || g.byId[o.v]?.gender !== "M"));
+  const addNew = () => {
+    if (rel === "father" || rel === "mother") openDialog(<ParentDialog p={p} k={rel} />);
+    else if (rel === "spouse") openDialog(<SpouseDialog p={p} />);
+    else if (rel === "kid") openDialog(<KidsDialog parent={p} />);
+    else if (rel === "sib") openDialog(<PersonForm action="add" pre={{ father_id: p.father_id || "", mother_id: p.mother_id || "" }} />, true);
+    else openDialog(<AddMenu p={p} />);
+  };
 
   const link = async () => {
     if (!rel) return setErr("पहिले नाता छान्नुहोस्।");
@@ -1321,7 +1328,7 @@ export function LinkRelationDialog({ p }: { p: VPerson }) {
 
   return (
     <>
-      <h3>&quot;{p.name}&quot; सँग वंश-सम्बन्ध जोड्ने</h3>
+      <h3>{initRel ? <>&quot;{p.name}&quot; का {said || REL_L[initRel]} थप्ने</> : <>&quot;{p.name}&quot; सँग वंश-सम्बन्ध जोड्ने</>}</h3>
       <p className="mut">वंशावलीमा पहिल्यै भएको व्यक्तिलाई बुबा/आमा/पति-पत्नी/सन्तान/दाजुभाइको रूपमा जोड्ने। कुन नाता हो छान्नुहोस्, अनि नाम लेखेर खोज्नुहोस्।</p>
       <div className="relg" role="group" aria-label="नाता">
         {(Object.keys(REL_L) as Rel[]).map((r) => (
@@ -1339,7 +1346,7 @@ export function LinkRelationDialog({ p }: { p: VPerson }) {
       <div className="msg" id="fm">{err}</div>
       <div className="row">
         <button data-save disabled={busy} onClick={link}>{busy ? "पठाउँदै…" : GOT(perms.isAdm)}</button>
-        <button className="ghost" onClick={() => openDialog(<AddMenu p={p} />)}>सूचीमा छैन? नयाँ व्यक्ति थप्ने</button>
+        <button className="ghost" onClick={addNew}>सूचीमा छैन? नयाँ व्यक्ति थप्ने</button>
         <button className="ghost" onClick={closeDialog}>रद्द</button>
       </div>
     </>
@@ -1386,6 +1393,85 @@ export function LinkFamilyDialog({ p }: { p: VPerson }) {
         <button className="ghost" onClick={() => openDialog(<LinkRelationDialog p={p} />)}>बुबा/आमा/सन्तान जस्तो वंश-सम्बन्ध जोड्ने</button>
         <button className="ghost" onClick={() => openDialog(<AddMenu p={p} />)}>सूचीमा छैन? नयाँ व्यक्ति थप्ने</button>
         <button className="ghost" onClick={closeDialog}>रद्द</button>
+      </div>
+    </>
+  );
+}
+
+
+// ---------------- the empty "+ थप्नुहोस्" places of the family chart, and the "नपुगेको विवरण" list ----------------
+export type SlotKey = "father" | "mother" | "gf" | "gm" | "spouse" | "kid" | "sib";
+const SLOT_L: Record<SlotKey, string> = { father: "बुबा", mother: "आमा", gf: "हजुरबुबा", gm: "हजुरआमा", spouse: "पति/पत्नी", kid: "छोरा/छोरी", sib: "दाजुभाइ/दिदीबहिनी" };
+
+/** whom the new relative hangs from, and which relation it is. `broken`: the branch above is missing, so this one cannot be attached yet. */
+function slotTarget(g: ReturnType<typeof useVansh>["g"], me: VPerson, k: SlotKey): { anchor: VPerson; rel: Rel } | { broken: string; fix: { anchor: VPerson; rel: Rel } | null } {
+  const at = (i?: string | null) => (i ? g.byId[i] : undefined);
+  if (k === "father" || k === "mother") return { anchor: me, rel: k };
+  if (k === "spouse" || k === "kid") return { anchor: me, rel: k };
+  if (k === "sib") {
+    if (me.father_id || me.mother_id) return { anchor: me, rel: "sib" };
+    return { broken: `${me.name} को बुबा वा आमा रेकर्डमा छैन, त्यसैले दाजुभाइ-दिदीबहिनी जोड्न मिल्दैन — हाँगा टुटेको छ। पहिले बुबा वा आमा थप्नुहोस्।`, fix: { anchor: me, rel: "father" } };
+  }
+  const par = at(me.father_id) ?? at(me.mother_id);
+  if (!par) return { broken: `${me.name} को बुबा-आमा रेकर्डमा छैनन्, त्यसैले ${SLOT_L[k]} जोड्न मिल्दैन — हाँगा टुटेको छ। पहिले बुबा वा आमा थप्नुहोस्।`, fix: { anchor: me, rel: "father" } };
+  return { anchor: par, rel: k === "gf" ? "father" : "mother" };
+}
+
+export function SlotDialog({ me: who, slot }: { me: VPerson; slot: SlotKey }) {
+  const { g, openDialog, closeDialog } = useVansh();
+  const t = slotTarget(g, who, slot);
+  if ("broken" in t) {
+    return (
+      <>
+        <h3>🌿 हाँगा टुटेको छ</h3>
+        <p>{t.broken}</p>
+        <div className="row">
+          {t.fix && <button onClick={() => openDialog(<LinkRelationDialog p={t.fix!.anchor} initRel={t.fix!.rel} />)}>पहिले बुबा थप्ने</button>}
+          {t.fix && <button className="ghost" onClick={() => openDialog(<LinkRelationDialog p={t.fix!.anchor} initRel="mother" />)}>वा आमा थप्ने</button>}
+          <button className="ghost" onClick={closeDialog}>बन्द</button>
+        </div>
+      </>
+    );
+  }
+  return <LinkRelationDialog p={t.anchor} initRel={t.rel} said={SLOT_L[slot]} />;
+}
+
+/** "+ नपुगेको विवरण थप्नुहोस्": who is already recorded around this person (by name), and what can still be added */
+export function MissingDialog({ p }: { p: VPerson }) {
+  const { g, perms, openDialog, closeDialog } = useVansh();
+  const at = (i?: string | null) => (i ? g.byId[i] : undefined);
+  const par = at(p.father_id) ?? at(p.mother_id);
+  const nm = (x?: VPerson) => (x ? perms.nm(x) : "");
+  const kids = g.kidsOf(p);
+  const sibs = g.sibsOf(p);
+  const sps = g.spousesOf(p).map((i) => g.byId[i]).filter(Boolean);
+  const rows: { k: SlotKey; have: string[]; need: boolean }[] = [
+    { k: "gf", have: [nm(at(par?.father_id))].filter(Boolean), need: !at(par?.father_id) },
+    { k: "gm", have: [nm(at(par?.mother_id))].filter(Boolean), need: !at(par?.mother_id) },
+    { k: "father", have: [nm(at(p.father_id))].filter(Boolean), need: !at(p.father_id) },
+    { k: "mother", have: [nm(at(p.mother_id))].filter(Boolean), need: !at(p.mother_id) },
+    { k: "spouse", have: sps.map(nm), need: sps.length === 0 },
+    { k: "sib", have: sibs.map(nm), need: false },
+    { k: "kid", have: kids.map(nm), need: false },
+  ];
+  return (
+    <>
+      <h3>&quot;{p.name}&quot; — नपुगेको विवरण</h3>
+      <p className="mut">रेकर्डमा भएका व्यक्ति नामसहित देखिन्छन्। खाली ठाउँमा पहिल्यै वंशावलीमा भएको व्यक्ति जोड्न वा नयाँ थप्न सकिन्छ।</p>
+      <ul className="miss">
+        {rows.map((r) => (
+          <li key={r.k}>
+            <b>{SLOT_L[r.k]}</b>
+            <span>{r.have.length ? r.have.join(", ") : <em className="mut">रेकर्डमा छैन</em>}</span>
+            {(r.need || r.k === "sib" || r.k === "kid") && (
+              <button className="ghost" onClick={() => openDialog(<SlotDialog me={p} slot={r.k} />)}>+ थप्ने</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="row">
+        <button className="ghost" onClick={() => openDialog(<PersonForm action="update" p={p} />, true)}>✏ अरू विवरण सच्याउने</button>
+        <button className="ghost" onClick={closeDialog}>बन्द</button>
       </div>
     </>
   );

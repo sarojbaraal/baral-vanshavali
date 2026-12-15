@@ -4,6 +4,7 @@
 // Daughters of the house are drawn alone (no husband, no children); the person's own spouse and children always are.
 import type { Graph } from "./graph";
 import type { VPerson } from "./types";
+import { np, yr } from "./text";
 import type { Stamp } from "./notice";
 
 const CW = 150; // slot of one person (frame 116 wide)
@@ -17,11 +18,16 @@ const F = 'font-family="Noto Sans Devanagari, sans-serif"';
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 const cut = (s: string, n: number) => (Array.from(s).length > n ? Array.from(s).slice(0, n - 1).join("") + "…" : s);
 
+/** an empty place on the chart: tapping it adds (or links) that relative. `off`: the branch above is missing, so it cannot be filled yet. */
+export interface Slot { slot: string; label: string; off?: boolean }
+type Item = VPerson | Slot;
+const isSlot = (x: Item): x is Slot => "slot" in x;
+
 interface Unit {
-  people: VPerson[];
+  people: Item[];
   /** index of the person who is the child of the row above (where the incoming line lands) */
   blood: number;
-  kids: VPerson[];
+  kids: Item[];
   /** left edge and width, set while laying out */
   x: number;
   w: number;
@@ -61,7 +67,7 @@ const fitTitle = (t: string) => Math.max(34, Math.min(52, Math.floor(560 / Math.
 export function householdPosterSvg(
   g: Graph,
   meId: string,
-  o: { nm: (p: VPerson) => string; photos?: Record<string, string>; rel?: Record<string, string>; stamp?: Stamp; title?: string; /** on-screen: no page, title or stamp */ screen?: boolean }
+  o: { nm: (p: VPerson) => string; photos?: Record<string, string>; rel?: Record<string, string>; stamp?: Stamp; title?: string; /** on-screen: no page, title or stamp */ screen?: boolean; /** draw "+ थप्नुहोस्" places for missing relatives */ slots?: boolean }
 ): HouseholdPoster {
   const me = g.byId[meId];
   const photos = o.photos || {};
@@ -72,20 +78,34 @@ export function householdPosterSvg(
   if (!me) return empty();
 
   // ---- who goes in which row ----
+  const sl = !!o.slots;
+  const slot = (k: string, label: string, off = false): Slot => ({ slot: k, label, off });
   const father = at(me.father_id), mother = at(me.mother_id);
   const par = father ?? mother;
-  const gpU = par ? [at(par.father_id), at(par.mother_id)].filter((x): x is VPerson => !!x) : [];
-  const parU = father ? [father, ...(mother ? [mother] : [])] : mother ? [mother] : [];
-  const unitOf = (p: VPerson, sps: VPerson[], kids: VPerson[]): Unit => {
+  const gpU: Item[] = par
+    ? [at(par.father_id) ?? (sl ? slot("gf", "हजुरबुबा") : null), at(par.mother_id) ?? (sl ? slot("gm", "हजुरआमा") : null)].filter((x): x is Item => !!x)
+    : sl ? [slot("gf", "हजुरबुबा", true), slot("gm", "हजुरआमा", true)] : [];
+  const parU: Item[] = [father ?? (sl ? slot("father", "बुबा") : null), mother ?? (sl ? slot("mother", "आमा") : null)].filter((x): x is Item => !!x);
+  const unitOf = (p: VPerson, sps: VPerson[], kids: Item[], extra: Item[] = []): Unit => {
     const left = p.gender === "F" && sps.length > 0;
-    return { people: left ? [sps[0], p, ...sps.slice(1)] : [p, ...sps], blood: left ? 1 : 0, kids, x: 0, w: 0 };
+    return { people: left ? [sps[0], p, ...sps.slice(1)] : [p, ...sps, ...extra], blood: left ? 1 : 0, kids, x: 0, w: 0 };
   };
   const sibs = g.sibsOf(me).slice().sort(g.byBirth);
+  const kidsOf = (p: VPerson): Item[] => g.kidsOf(p).slice().sort(g.byBirth);
   const row3: Unit[] = [me, ...sibs]
     .sort(g.byBirth)
-    .map((p) => (p.id === me.id ? unitOf(p, spousesOf(p), g.kidsOf(p).slice().sort(g.byBirth)) : p.gender === "F" ? unitOf(p, [], []) : unitOf(p, spousesOf(p), g.kidsOf(p).slice().sort(g.byBirth))));
+    .map((p) => {
+      if (p.id === me.id) {
+        const sps = spousesOf(p);
+        const k = kidsOf(p);
+        return unitOf(p, sps, k.length || !sl ? k : [slot("kid", "छोराछोरी")], !sps.length && sl && p.is_living !== false ? [slot("spouse", "पति/पत्नी")] : []);
+      }
+      return p.gender === "F" ? unitOf(p, [], []) : unitOf(p, spousesOf(p), kidsOf(p));
+    });
+  if (sl) row3.push({ people: [slot("sib", "दाजुभाइ-बहिनी", !par)], blood: 0, kids: [], x: 0, w: 0 });
   const row1: Unit | null = gpU.length ? { people: gpU, blood: -1, kids: [], x: 0, w: 0 } : null;
-  const row2: Unit | null = parU.length ? { people: parU, blood: parU[0].id === par?.id ? 0 : parU.findIndex((p) => p.id === par?.id), kids: [], x: 0, w: 0 } : null;
+  const bi = par ? parU.findIndex((x) => !isSlot(x) && x.id === par.id) : 0;
+  const row2: Unit | null = parU.length ? { people: parU, blood: Math.max(0, bi), kids: [], x: 0, w: 0 } : null;
   [row1, row2].forEach((u) => u && ((u.w = unitW(u.people.length)), (u.blood = Math.max(0, u.blood))));
 
   // ---- horizontal layout: row 3 centred on 0, children under their parent, pushed apart when they would touch ----
@@ -123,7 +143,17 @@ export function householdPosterSvg(
   let body = "";
   const line = (d: string) => `<path d="${d}" fill="none" stroke="${LINE}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
   const heart = (x: number, y: number) => `<g transform="translate(${x} ${y})"><circle r="17" fill="${PAPER}" stroke="${GOLD}" stroke-width="3"/><path d="M0 8 C-14 -2 -8 -13 0 -6 C8 -13 14 -2 0 8Z" fill="#b5483a"/></g>`;
-  const card = (p: VPerson, x: number, y: number) => {
+  const slotCard = (sk: Slot, x: number, y: number) => {
+    const fx = x + (CW - FW) / 2, mx = x + CW / 2;
+    const c = sk.off ? "#b9b2a0" : GOLD;
+    return `<g data-slot="${sk.off ? "x-" : ""}${sk.slot}" style="cursor:pointer"><rect x="${fx}" y="${y}" width="${FW}" height="${FH}" rx="10" fill="${sk.off ? "#f3efe3" : "#fffaf0"}" stroke="${c}" stroke-width="3.5" stroke-dasharray="9 7"/>` +
+      `<circle cx="${mx}" cy="${y + 52}" r="23" fill="none" stroke="${c}" stroke-width="3"/><path d="M${mx - 11} ${y + 52}H${mx + 11}M${mx} ${y + 41}V${y + 63}" stroke="${c}" stroke-width="4" stroke-linecap="round"/>` +
+      `<text x="${mx}" y="${y + 102}" text-anchor="middle" ${F} font-size="15" font-weight="700" fill="${sk.off ? "#a79f8a" : "#7a5a1c"}">${sk.off ? "टुटेको हाँगा" : "थप्नुहोस्"}</text>` +
+      `<text x="${mx}" y="${y + FH + 30}" text-anchor="middle" ${F} font-size="15" font-weight="700" fill="${sk.off ? "#a79f8a" : "#7a5a1c"}">${esc(cut(sk.label, 16))}</text></g>`;
+  };
+  const card = (it: Item, x: number, y: number) => {
+    if (isSlot(it)) return slotCard(it, x, y);
+    const p = it;
     ids.push(p.id);
     const self = p.id === me.id;
     const col = self ? SELF : p.is_living === false ? BRONZE : GOLD;
@@ -132,12 +162,14 @@ export function householdPosterSvg(
     const face = ph
       ? `<clipPath id="c${ids.length}"><rect x="${fx}" y="${y}" width="${FW}" height="${FH}" rx="10"/></clipPath><image href="${ph}" x="${fx}" y="${y}" width="${FW}" height="${FH}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${ids.length})"/>`
       : `<circle cx="${mx}" cy="${y + 52}" r="22" fill="${col}" fill-opacity=".45"/><path d="M${mx - 44} ${y + FH - 4} Q${mx} ${y + 62} ${mx + 44} ${y + FH - 4}Z" fill="${col}" fill-opacity=".45"/>`;
-    const name = o.nm(p), r = rel[p.id];
+    const name = o.nm(p);
+    const by = yr(p.birth_bs), dy = yr(p.death_bs);
+    const r = [rel[p.id], by ? `${np(by)}${p.is_living === false ? `–${dy ? np(dy) : "…"}` : ""}` : p.is_living === false ? "दिवंगत" : ""].filter(Boolean).join(" · ");
     return `<rect x="${fx - 6}" y="${y - 6}" width="${FW + 12}" height="${FH + 12}" rx="14" fill="none" stroke="${GOLD2}" stroke-width="2"/>` +
-      `<rect x="${fx}" y="${y}" width="${FW}" height="${FH}" rx="10" fill="#f3ead2"/>${face}<rect x="${fx}" y="${y}" width="${FW}" height="${FH}" rx="10" fill="none" stroke="${col}" stroke-width="${self ? 6 : 5}"/>` +
+      `<rect x="${fx}" y="${y}" width="${FW}" height="${FH}" rx="10" fill="#f3ead2" filter="url(#sh)"/>${face}<rect x="${fx}" y="${y}" width="${FW}" height="${FH}" rx="10" fill="none" stroke="${col}" stroke-width="${self ? 6 : 5}"/>` +
       `<rect x="${fx - 4}" y="${y + FH - 10}" width="${FW + 8}" height="30" rx="7" fill="${INK}"/>` +
       `<text x="${mx}" y="${y + FH + 11}" text-anchor="middle" ${F} font-size="${Array.from(name).length > 11 ? 14.5 : 17}" font-weight="700" fill="#fbf1d2">${esc(cut(name, 15))}</text>` +
-      (r ? `<text x="${mx}" y="${y + FH + 42}" text-anchor="middle" ${F} font-size="14" fill="#7a5a1c">${esc(cut(r, 16))}</text>` : "");
+      (r ? `<text x="${mx}" y="${y + FH + 42}" text-anchor="middle" ${F} font-size="14" fill="#7a5a1c">${esc(cut(r, 20))}</text>` : "");
   };
   const drawUnit = (u: Unit, y: number) => {
     u.people.forEach((p, i) => (body += card(p, u.x + i * (CW + GAPC), y)));
@@ -160,9 +192,10 @@ export function householdPosterSvg(
   if (row2) drawUnit(row2, y2);
   row3.forEach((u) => drawUnit(u, y3));
   kidGroups.forEach((k) => k.u.kids.forEach((p, i) => (body += card(p, k.x + i * (CW + GAPC), y4))));
-  if (row1 && row2) body += bus(out(row1, y1), [cx(row2, row2.blood)], y2 - 8, y1 + CH + 55);
-  if (row2) body += bus(out(row2, y2), row3.map((u) => cx(u, u.blood)), y3 - 8, y2 + CH + 55);
-  kidGroups.forEach((k) => (body += bus(out(k.u, y3), k.u.kids.map((_, i) => k.x + i * (CW + GAPC) + CW / 2), y4 - 8, y3 + CH + 55)));
+  const real = (u: Unit | null) => !!u && u.people.some((x) => !isSlot(x));
+  if (row1 && row2 && par) body += bus(out(row1, y1), [cx(row2, row2.blood)], y2 - 8, y1 + CH + 55);
+  if (row2 && real(row2)) body += bus(out(row2, y2), row3.map((u) => cx(u, u.blood)), y3 - 8, y2 + CH + 55);
+  kidGroups.forEach((k) => real(k.u) && (body += bus(out(k.u, y3), k.u.kids.map((_, i) => k.x + i * (CW + GAPC) + CW / 2), y4 - 8, y3 + CH + 55)));
 
   const hasKids = kidGroups.length > 0;
   const bodyH = (hasKids ? y4 : y3) + CH + 20;
@@ -171,7 +204,7 @@ export function householdPosterSvg(
   if (o.screen) {
     const m = 30;
     const Wd = Math.round(W + m * 2), Hd = Math.round(bodyH + m * 2);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wd} ${Hd}" width="${Wd}" height="${Hd}"><rect width="${Wd}" height="${Hd}" rx="18" fill="${PAPER}"/><rect x="8" y="8" width="${Wd - 16}" height="${Hd - 16}" rx="14" fill="none" stroke="${GOLD2}" stroke-width="3"/><g transform="translate(${m - lo} ${m + 8})">${body}</g></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wd} ${Hd}" width="${Wd}" height="${Hd}"><defs><filter id="sh" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#8a6d3b" flood-opacity=".28"/></filter></defs><rect width="${Wd}" height="${Hd}" rx="18" fill="${PAPER}"/><rect x="8" y="8" width="${Wd - 16}" height="${Hd - 16}" rx="14" fill="none" stroke="${GOLD2}" stroke-width="3"/><g transform="translate(${m - lo} ${m + 8})">${body}</g></svg>`;
     return { svg, w: Wd, h: Hd, width: Wd, height: Hd, count: ids.length, ids };
   }
   const PW = 1240;
@@ -185,6 +218,7 @@ export function householdPosterSvg(
     .map(([x, y, a, b]) => `<path d="M${x} ${y + b * 70}Q${x} ${y} ${x + a * 70} ${y}" fill="none" stroke="${GOLD}" stroke-width="4"/><circle cx="${x + a * 14}" cy="${y + b * 14}" r="6" fill="${GOLD}"/>`)
     .join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${H}" width="${PW}" height="${H}">
+<defs><filter id="sh" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#8a6d3b" flood-opacity=".28"/></filter></defs>
 <rect width="${PW}" height="${H}" fill="${PAPER}"/>
 <rect x="22" y="22" width="${PW - 44}" height="${H - 44}" rx="22" fill="none" stroke="${GOLD}" stroke-width="5"/><rect x="40" y="40" width="${PW - 80}" height="${H - 80}" rx="14" fill="none" stroke="${GOLD2}" stroke-width="2"/>${orn}
 <rect x="${PW / 2 - 330}" y="90" width="660" height="92" rx="16" fill="${INK}"/>

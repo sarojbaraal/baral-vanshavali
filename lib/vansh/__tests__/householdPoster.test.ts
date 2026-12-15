@@ -19,4 +19,15 @@ describe("household poster", () => {
     expect(householdPosterSvg(g, "ram", { nm: (p) => p.name, screen: true }).ids).toEqual(P.ids);
     expect(P.h / P.w).toBeGreaterThanOrEqual(1.41);
   });
+
+  it("slots: missing relatives become tappable places, and a missing branch above is marked broken", () => {
+    const lone = createGraph([{ ...g.byId["ram"], id: "x", father_id: null, mother_id: null, spouse_id: null, name: "एक्लो" }] as never);
+    const A = householdPosterSvg(lone, "x", { nm: (p) => p.name, screen: true, slots: true }).svg;
+    ["father", "mother", "spouse", "kid", "x-sib", "x-gf", "x-gm"].forEach((k) => expect(A).toContain(`data-slot="${k}"`));
+    expect(A).toContain("टुटेको हाँगा");
+    const full = householdPosterSvg(g, "ram", { nm: (p) => p.name, screen: true, slots: true }).svg;
+    expect(full).not.toContain('data-slot="father"');
+    expect(full).toContain('data-slot="sib"');
+    expect(householdPosterSvg(g, "ram", { nm: (p) => p.name, screen: true }).svg).not.toContain("data-slot");
+  });
 });

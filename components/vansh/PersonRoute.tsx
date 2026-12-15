@@ -24,7 +24,6 @@ export function PersonRoute({ p, inline = false }: { p: VPerson; inline?: boolea
   const abroad = route.filter((_, i) => pts[i] && !inNepal(pts[i]!));
   const inside = route.filter((_, i) => pts[i] && inNepal(pts[i]!));
   if (inline && res?.allowed && route.length === 0 && !mine) return null;
-  const audience = mine ? (p.privacy as Record<string, string> | undefined)?.places || "near" : null;
   return (
     <>
       <h3>🧭 {inline ? "बसाइँसराइको बाटो" : `${p.name} — बसाइँसराइको बाटो`}</h3>
@@ -45,9 +44,6 @@ export function PersonRoute({ p, inline = false }: { p: VPerson; inline?: boolea
           {inside.length > 0 && <RouteMap title="नेपालमा" items={route} scope="nepal" />}
           {abroad.length > 0 && <RouteMap title="नेपाल बाहिर" items={route} scope="world" note={`नेपाल बाहिर: ${abroad.map((a) => a.name).join(", ")}`} />}
         </>
-      )}
-      {audience && (
-        <p className="mut">👁 यो बाटो हेर्न सक्ने: <b>{LEVEL[audience]}</b> — “प्रोफाइल सच्याउने” मा ठेगाना भएको ठाउँमै बदल्न सकिन्छ।</p>
       )}
       {!inline && <div className="row"><button className="ghost" onClick={closeDialog}>बन्द</button></div>}
     </>
