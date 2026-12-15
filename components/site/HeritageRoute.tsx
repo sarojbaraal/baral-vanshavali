@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { RouteMap } from "@/components/vansh/StatCharts";
-import type { Heritage } from "@/lib/vansh/places";
+import { heritageSummary, type Heritage } from "@/lib/vansh/places";
 import { useMember } from "./useMember";
 
 export default function HeritageRoute() {
@@ -23,7 +23,7 @@ export default function HeritageRoute() {
         <h2>पुर्खाको बाटो</h2>
         <RouteMap title="विश्व" items={items} scope="world" />
         <RouteMap title="नेपाल" items={items} scope="nepal" note="एउटै ठाउँबाट धेरैतिर छरिएको भए हरेक शाखा आफ्नै तीरले देखिन्छ।" />
-        <ol className="mut">{items.map((h) => <li key={h.id}><b>{h.name}</b>{h.era ? <small> · {h.era}</small> : null}{h.note ? <p>{h.note}</p> : null}</li>)}</ol>
+        <p className="mut" style={{ lineHeight: 1.7 }}>{heritageSummary(items)}</p>
       </div>
     </section>
   );

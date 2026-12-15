@@ -10,7 +10,7 @@ import { useVansh } from "./VanshContext";
 import StatDrawer, { type DrawerRow } from "@/components/site/StatDrawer";
 import { PersonForm } from "./PersonDialogs";
 import { byGeneration, dataHealth, decadeSeries, educationLevels, generationGap, householdSizes, livingByDecade, marriageAge, notables, summary, topOccupations } from "@/lib/vansh/stats";
-import { birthPlaces, historyMoves, livingPlaces, moveArcs, moves, nepalSpots, permanentPlaces, worldSpots, type PlaceMove } from "@/lib/vansh/places";
+import { birthPlaces, heritageSummary, historyMoves, livingPlaces, moveArcs, moves, nepalSpots, permanentPlaces, worldSpots, type PlaceMove } from "@/lib/vansh/places";
 import { LineChart, NepalMap, RouteMap, WorldMap } from "./StatCharts";
 
 type TabKey = "sum" | "gen" | "time" | "place" | "fam" | "work" | "data";
@@ -281,7 +281,7 @@ function PlaceTab({ pool, onPick }: { pool: VPerson[]; onPick: Pick }) {
           <RouteMap title="पुर्खाको बाटो — नेपाल" items={heritage} scope="nepal" />
           <div className="card ovc">
             <h3>मूलथलोको क्रम</h3>
-            {heritage.map((h, i) => <div className="ovb" key={h.id}><span><b>{np(i + 1)}.</b> {h.name}</span><small>{h.era || ""}</small></div>)}
+            <p className="mut" style={{ lineHeight: 1.7 }}>{heritageSummary(heritage)}</p>
           </div>
         </div>
       ) : (

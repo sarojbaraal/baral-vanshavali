@@ -11,7 +11,7 @@ import { np } from "@/lib/vansh/text";
 
 const LEVEL: Record<string, string> = { all: "सबै सदस्य", near: "शाखा र परिवार", family: "परिवार मात्र", me: "आफू र एडमिन मात्र" };
 
-export function PersonRoute({ p }: { p: VPerson }) {
+export function PersonRoute({ p, inline = false }: { p: VPerson; inline?: boolean }) {
   const { db, me, perms, closeDialog, openDialog } = useVansh();
   const [res, setRes] = useState<{ allowed: boolean; rows?: RouteRow[]; level?: string } | null>(null);
   useEffect(() => {
@@ -25,10 +25,11 @@ export function PersonRoute({ p }: { p: VPerson }) {
   const pts = route.map(heritagePoint);
   const abroad = route.filter((_, i) => pts[i] && !inNepal(pts[i]!));
   const inside = route.filter((_, i) => pts[i] && inNepal(pts[i]!));
+  if (inline && res?.allowed && route.length === 0 && !mine) return null;
   const audience = mine ? (p.privacy as Record<string, string> | undefined)?.places || "near" : null;
   return (
     <>
-      <h3>🧭 {p.name} — बसाइँसराइको बाटो</h3>
+      <h3>🧭 {inline ? "बसाइँसराइको बाटो" : `${p.name} — बसाइँसराइको बाटो`}</h3>
       {!res && <p className="mut">लोड हुँदैछ…</p>}
       {res && !res.allowed && (
         <p className="mut">🔒 यो सदस्यले आफ्नो सही ठाउँ र बसाइँसराइको बाटो {LEVEL[res.level || "near"] || "सीमित व्यक्ति"}लाई मात्र देखाउने गरी राख्नुभएको छ।</p>
@@ -56,7 +57,7 @@ export function PersonRoute({ p }: { p: VPerson }) {
       {!audience && mayEditAudience && (
         <p className="mut"><button className="ghost" onClick={() => openDialog(<PrivacyDialog personId={p.id} />)}>🔒 कसले देख्ने तोक्ने</button></p>
       )}
-      <div className="row"><button className="ghost" onClick={closeDialog}>बन्द</button></div>
+      {!inline && <div className="row"><button className="ghost" onClick={closeDialog}>बन्द</button></div>}
     </>
   );
 }

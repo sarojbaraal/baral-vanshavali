@@ -418,3 +418,20 @@ export function personRoute(rows: RouteRow[]): Heritage[] {
   });
   return out;
 }
+
+/** The ancestral route in one line: "भारत → सिन्धुली → (धनकुटा · तेह्रथुम · सुनसरी)" — a branch is written inside brackets. */
+export function heritageSummary(items: Heritage[]): string {
+  if (!items.length) return "";
+  const edges = heritageEdges(items);
+  const kids = new Map<string, Heritage[]>();
+  const hasParent = new Set<string>();
+  edges.forEach((e) => { kids.set(e.from.id, [...(kids.get(e.from.id) || []), e.to]); hasParent.add(e.to.id); });
+  const seen = new Set<string>();
+  const fmt = (h: Heritage): string => {
+    if (seen.has(h.id)) return h.name;
+    seen.add(h.id);
+    const k = kids.get(h.id) || [];
+    return k.length === 0 ? h.name : k.length === 1 ? `${h.name} → ${fmt(k[0])}` : `${h.name} → (${k.map(fmt).join(" · ")})`;
+  };
+  return items.filter((h) => !hasParent.has(h.id)).map(fmt).join("  |  ");
+}

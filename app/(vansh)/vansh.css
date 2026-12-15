@@ -1625,8 +1625,8 @@ label.chk input{width:auto}
 .pls-lead{margin:.2rem 0 .8rem;font-size:.9rem;color:var(--mut)}
 .pls h4{margin:0 0 .5rem;font:700 .98rem var(--f-disp);display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .6rem}
 .pls h4 small{font-weight:500;font-size:.78rem;color:var(--mut)}
-.pls-cols{display:grid;grid-template-columns:1fr;gap:.8rem}
-@media (min-width:760px){.pls-cols{grid-template-columns:1fr 1fr}}
+.pls-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
+@media (min-width:760px){.pls-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .pls-col,.pls-birth,.pls-hist{border:1px solid var(--line-2,#d8d8c8);border-radius:14px;padding:.8rem .9rem;background:var(--surface,transparent)}
 .pls-birth,.pls-hist{margin-top:.8rem}
 .pls-same{margin:.1rem 0 .6rem!important;font-size:.88rem}
@@ -1640,7 +1640,7 @@ label.chk input{width:auto}
 .pf-sbox input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;margin:0!important;padding:.55rem 0!important}
 .pf-sbox:focus-within{outline:2px solid var(--mg,#2f7d4f);outline-offset:1px}
 .pf-hits{display:flex;flex-direction:column;gap:4px;margin-top:.4rem}
-.pf-hits>button{display:flex;justify-content:space-between;align-items:center;text-align:left;min-height:42px;padding:.3rem .7rem;border-radius:10px;border:1px solid var(--line-2,#d8d8c8);background:var(--solid,#fff);font-weight:500}
+.pf-hits>button{color:var(--ink,#1d2417);box-shadow:none;display:flex;justify-content:space-between;align-items:center;text-align:left;min-height:42px;padding:.3rem .7rem;border-radius:10px;border:1px solid var(--line-2,#d8d8c8);background:var(--solid,#fff);font-weight:500}
 .pf-hits small{opacity:.7}
 .pf-chip{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.45rem .5rem .45rem .8rem;border-radius:999px;background:color-mix(in srgb,var(--mg,#2f7d4f) 12%,transparent)}
 .pf-chip button{min-height:32px;padding:0 .8rem;border-radius:999px}
@@ -1676,3 +1676,18 @@ label.chk input{width:auto}
 .fsec-c{width:1rem;text-align:center;color:var(--mut)}
 .fsec-b{padding:0 .9rem .9rem}
 .fsec-b[hidden]{display:none}
+
+/* never cut off on the right: nothing inside the edit window may be wider than the window */
+.edb{overflow-x:hidden}
+.edm,.edb,.fsec,.fsec-b,.pls,.pls-col,.pls-birth,.pls-hist,.pf,.pf-find,.pf-fill,.pls-add{min-width:0;max-width:100%}
+.edb input,.edb select,.edb textarea{max-width:100%;box-sizing:border-box}
+.pf-hits>button>*{min-width:0}
+.pf-hits>button b,.pf-chip b{overflow-wrap:anywhere}
+.fsec-h{flex-wrap:nowrap}
+@media (max-width:480px){.fsec-t{white-space:normal}}
+/* zoomable maps */
+.zsvg{position:relative}
+.zsvg>svg{display:block;width:100%;height:auto}
+.zsvg-b{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px}
+.zsvg-b button{min-height:30px;width:30px;padding:0;border-radius:10px;font-size:1.05rem;color:var(--ink,#1d2417);background:color-mix(in srgb,var(--solid,#fff) 92%,transparent);border:1px solid var(--line-2,#d8d8c8);box-shadow:none}
+.zsvg-b button:hover:not(:disabled){transform:none;box-shadow:none}

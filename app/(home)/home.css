@@ -381,3 +381,10 @@ body { margin: 0; background: #f5f0e6; }
 @media (min-width: 900px) { .geo-maps { grid-template-columns: 1fr 1fr; align-items: start; } }
 .geo-route { margin: 1rem 0 0; padding-left: 1.4rem; display: grid; gap: .5rem; }
 .geo-route li p { margin: .15rem 0 0; color: var(--c-mut); font-size: .92rem; }
+
+/* zoomable maps (ZoomSvg) on the home / history pages */
+.geo-maps .zsvg{position:relative}
+.geo-maps .zsvg>svg{display:block;width:100%;height:auto}
+.geo-maps .zsvg-b{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px}
+.geo-maps .zsvg-b button{min-height:34px;width:34px;padding:0;border-radius:10px;font:600 1.05rem inherit;cursor:pointer;color:#1d2417;background:rgba(255,255,255,.92);border:1px solid #d8d8c8}
+.geo-maps .zsvg-b button:disabled{opacity:.4;cursor:default}
