@@ -17,7 +17,7 @@ import { useVansh } from "./VanshContext";
 import { Avatar } from "./ui";
 import PersonSearch from "./PersonSearch";
 import { PersonForm } from "./PersonDialogs";
-import DownloadMenu from "./DownloadMenu";
+import DownloadMenu, { DownloadDialog } from "./DownloadMenu";
 import { qText } from "./ListViews";
 
 // folded branches survive tab switches (like the original's module-level state)
@@ -58,7 +58,6 @@ export default function TreeView() {
   };
   const [hlId, setHlId] = useState<string | null>(null);
   const [fs, setFs] = useState(false); // real or simulated (iOS) full screen
-  const [more, setMore] = useState(false);
   const hlRef = useRef<string | null>(null);
   hlRef.current = hlId;
   const hl = useMemo(() => (hlId ? g.branchOf([hlId]) : null), [g, hlId]);
@@ -397,7 +396,6 @@ export default function TreeView() {
   // iOS Safari cannot fullscreen a page element, so fall back to a fixed full-viewport layout
   const toggleFs = async () => {
     const el = cwRef.current;
-    setMore(false);
     if (!el) return;
     if (document.fullscreenElement) return void document.exitFullscreen();
     if (fs) {
@@ -497,20 +495,14 @@ export default function TreeView() {
         <span className="dsk"><DownloadMenu /></span>
       </div>
       <nav className="dock" aria-label="वृक्ष नियन्त्रण" onPointerDown={(e) => e.stopPropagation()}>
-        <button aria-label="सानो" onClick={() => mid(0.9)}><i>−</i><small>सानो</small></button>
-        <button aria-label="ठूलो" onClick={() => mid(1.1)}><i>+</i><small>ठूलो</small></button>
+        {/* zoom is done with two fingers on the chart, so no − / + here; the icons that were behind ⋯ sit in the bar */}
         <button aria-label="पूरै देखाउने" onClick={() => fit()}><i>⤢</i><small>पूरै</small></button>
         <button aria-label="मेरो स्थान" disabled={!myPosId} onClick={() => goMe()}><i>📍</i><small>म</small></button>
+        <button aria-label={mode === "mine" ? "पूरा रुख खोल्ने" : "आफ्नो शाखा मात्र देखाउने"} disabled={mode === "all" && !road} onClick={toggleMode}>
+          <i>{mode === "mine" ? "🌳" : "🌿"}</i><small>{mode === "mine" ? "पूरा रुख" : "मेरो शाखा"}</small>
+        </button>
+        <button aria-label="वंशावली डाउनलोड" onClick={() => openDialog(<DownloadDialog />)}><i>⬇</i><small>डाउनलोड</small></button>
         <button aria-label="पूरा स्क्रिन" aria-pressed={fs} onClick={toggleFs}><i>{fs ? "🗗" : "⛶"}</i><small>{fs ? "बाहिर" : "फुल"}</small></button>
-        <button aria-label="थप" aria-expanded={more} onClick={() => setMore((v) => !v)}><i>⋯</i><small>थप</small></button>
-        {more && (
-          <div className="dockmore" onClick={() => setMore(false)}>
-            <button className="ghost" disabled={mode === "all" && !road} onClick={toggleMode}>
-              {mode === "mine" ? "🌳 पूरा रुख खोल्ने" : "🌿 आफ्नो शाखा मात्र देखाउने"}
-            </button>
-            <div onClick={(e) => e.stopPropagation()}><DownloadMenu /></div>
-          </div>
-        )}
       </nav>
       <div id="chart" ref={chartRef} onPointerDown={onChartDown} onClick={onChartClick} onKeyDown={(e) => {
         const id = (e.target as HTMLElement).dataset?.id;

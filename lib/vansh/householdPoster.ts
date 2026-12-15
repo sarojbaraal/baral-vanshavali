@@ -1,57 +1,38 @@
-// "एकाघर वंशवृक्ष" — a printable one-page poster of one household: grandparents, parents, the person with brothers and sisters,
-// and their children. Round portraits in a colour per generation, name and kinship under each, thin grey connectors.
-// Structure only is inspired by common family-tree posters; the drawing (shapes, colours, leaves) is our own.
+// "एकाघर वंशवृक्ष" — one household drawn as a real tree, royal style (cream paper, gold frames, ♥ seal on each couple).
+// Rows: grandparents → parents → the person, brothers and sisters → their children and the brothers' children (nephews, nieces).
+// Every branch leaves from the ♥ seal of the couple (never from one card) and joins its children with one bus line.
+// Daughters of the house are drawn alone (no husband, no children); the person's own spouse and children always are.
 import type { Graph } from "./graph";
 import type { VPerson } from "./types";
 import type { Stamp } from "./notice";
-import { computeLayout, type Dims } from "./layout";
 
-const DIMS: Dims = { cw: 132, ch: 150, gap: 22, hg: 26, vg: 64 };
-const RING = ["#d4a63a", "#9bb56a", "#c08a5a", "#c58fc0", "#5d9fc9", "#8fb7a5", "#a57fc0", "#d38a6e"];
-const PW = 1240;
-const MIN_H = 1754; // A4 portrait at 150 dpi
+const CW = 150; // slot of one person (frame 116 wide)
+const FW = 116, FH = 136;
+const CH = 190; // frame + name band + kinship word
+const GAPC = 64; // between the two people of a couple (the seal sits here)
+const SP = 56; // between units
+const PITCH = 300;
+const GOLD = "#b8892f", GOLD2 = "#e6cf8f", INK = "#2f3b25", PAPER = "#fbf5e6", LINE = "#c9a24a", SELF = "#c4552f", BRONZE = "#8a6d3b";
+const F = 'font-family="Noto Sans Devanagari, sans-serif"';
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 const cut = (s: string, n: number) => (Array.from(s).length > n ? Array.from(s).slice(0, n - 1).join("") + "…" : s);
-const F = 'font-family="Noto Sans Devanagari, sans-serif"';
 
-/** one watercolour-like leaf spray, drawn from simple curves */
-function leaves(x: number, y: number, rot: number, s: number, col: string): string {
-  const leaf = (a: number, l: number) => `<path d="M0 0 C ${l * 0.3} ${-l * 0.32}, ${l * 0.75} ${-l * 0.3}, ${l} 0 C ${l * 0.75} ${l * 0.3}, ${l * 0.3} ${l * 0.32}, 0 0Z" transform="rotate(${a}) translate(28 0)" />`;
-  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" fill="${col}" fill-opacity=".55"><path d="M0 0 C 90 -20 170 -10 250 30" stroke="${col}" stroke-opacity=".7" stroke-width="3" fill="none"/>${[
-    [-35, 70], [30, 80], [-20, 90], [45, 70], [-50, 60], [20, 100],
-  ].map(([a, l], i) => `<g transform="translate(${i * 38} ${i * 5})">${leaf(a, l)}</g>`).join("")}</g>`;
+interface Unit {
+  people: VPerson[];
+  /** index of the person who is the child of the row above (where the incoming line lands) */
+  blood: number;
+  kids: VPerson[];
+  /** left edge and width, set while laying out */
+  x: number;
+  w: number;
 }
+const unitW = (n: number) => n * CW + (n - 1) * GAPC;
+const cx = (u: Unit, i: number) => u.x + i * (CW + GAPC) + CW / 2;
+const anchor = (u: Unit) => u.x + u.w / 2;
 
-/** Who is on the poster: grandparents (father's parents), parents, the person with their spouse, brothers and sisters (with spouses),
- *  the person's children and the brothers' and sisters' children. Uncles, aunts, cousins and older ancestors are not drawn. */
-export function posterFolk(g: Graph, id: string): Set<string> {
-  const S = new Set<string>();
-  const me = g.byId[id];
-  if (!me) return S;
-  const add = (p?: VPerson | null, sp = true) => {
-    if (!p) return;
-    S.add(p.id);
-    if (sp) g.spousesOf(p).forEach((x) => S.add(x));
-  };
-  const at = (i?: string | null) => (i ? g.byId[i] : undefined);
-  const father = at(me.father_id), mother = at(me.mother_id);
-  add(me);
-  add(father);
-  add(mother);
-  const gp = father ?? mother;
-  if (gp) {
-    add(at(gp.father_id));
-    add(at(gp.mother_id));
-  }
-  const sibs = g.sibsOf(me);
-  sibs.forEach((x) => add(x));
-  [me, ...sibs].forEach((x) => g.kidsOf(x).forEach((k) => add(k, false)));
-  return S;
-}
+export interface HouseholdPoster { svg: string; w: number; h: number; width: number; height: number; count: number; ids: string[] }
 
-const fitTitle = (t: string) => Math.max(40, Math.min(84, Math.floor(1000 / Math.max(1, Array.from(t).length * 0.62))));
-
-/** short kinship words for each person on the poster, as seen from the person the poster is about */
+/** short kinship words for each person, as seen from the person the poster is about */
 export function posterRel(g: Graph, id: string, selfLabel = "म"): Record<string, string> {
   const me = g.byId[id];
   const R: Record<string, string> = {};
@@ -65,59 +46,152 @@ export function posterRel(g: Graph, id: string, selfLabel = "म"): Record<strin
   const gp = father ?? mother;
   [at(gp?.father_id), at(gp?.mother_id)].forEach((x) => x && (R[x.id] = F(x) ? "हजुरआमा" : "हजुरबुबा"));
   g.spousesOf(me).forEach((s) => g.byId[s] && (R[s] = F(g.byId[s]) ? "श्रीमती" : "श्रीमान"));
-  const sibs = g.sibsOf(me);
-  sibs.forEach((x) => {
+  g.sibsOf(me).forEach((x) => {
     const older = me.birth_bs && x.birth_bs ? x.birth_bs < me.birth_bs : null;
     R[x.id] = F(x) ? (older === null ? "दिदीबहिनी" : older ? "दिदी" : "बहिनी") : older === null ? "दाजुभाइ" : older ? "दाजु" : "भाइ";
     g.spousesOf(x).forEach((s) => g.byId[s] && !R[s] && (R[s] = "जीवनसाथी"));
-    g.kidsOf(x).forEach((k) => (R[k.id] = F(x) ? (F(k) ? "भान्जी" : "भान्जा") : F(k) ? "भतिजी" : "भतिजो"));
+    g.kidsOf(x).forEach((k) => (R[k.id] = F(k) ? "भतिजी" : "भतिजो"));
   });
   g.kidsOf(me).forEach((k) => (R[k.id] = F(k) ? "छोरी" : "छोरा"));
   return R;
 }
 
-export interface HouseholdPoster { svg: string; w: number; h: number; width: number; height: number; count: number; ids: string[] }
+const fitTitle = (t: string) => Math.max(34, Math.min(52, Math.floor(560 / Math.max(1, Array.from(t).length * 0.6))));
 
 export function householdPosterSvg(
   g: Graph,
   meId: string,
-  o: { nm: (p: VPerson) => string; photos?: Record<string, string>; rel?: Record<string, string>; stamp?: Stamp; title?: string }
+  o: { nm: (p: VPerson) => string; photos?: Record<string, string>; rel?: Record<string, string>; stamp?: Stamp; title?: string; /** on-screen: no page, title or stamp */ screen?: boolean }
 ): HouseholdPoster {
+  const me = g.byId[meId];
   const photos = o.photos || {};
-  const L = computeLayout(g, new Set(), DIMS, posterFolk(g, meId));
-  const top = 330;
-  const avail = PW - 160;
-  const sc = Math.min(1.25, avail / Math.max(L.W, 1));
-  const bodyH = L.H * sc;
-  const H = Math.max(MIN_H, Math.round(top + bodyH + 150));
-  const ox = (PW - L.W * sc) / 2;
-  const oy = top + Math.max(0, (H - top - 150 - bodyH) / 2.2);
-  const card = (c: (typeof L.cards)[number], i: number) => {
-    const p = c.p;
-    const cx = c.x + DIMS.cw / 2, cy = c.y + 48, r = 44;
-    const col = RING[c.d % RING.length];
+  const rel = o.rel ?? posterRel(g, meId);
+  const at = (i?: string | null) => (i ? g.byId[i] : undefined);
+  const spousesOf = (p: VPerson) => g.spousesOf(p).map((i) => g.byId[i]).filter(Boolean) as VPerson[];
+  const empty = (): HouseholdPoster => ({ svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"/>`, w: 10, h: 10, width: 10, height: 10, count: 0, ids: [] });
+  if (!me) return empty();
+
+  // ---- who goes in which row ----
+  const father = at(me.father_id), mother = at(me.mother_id);
+  const par = father ?? mother;
+  const gpU = par ? [at(par.father_id), at(par.mother_id)].filter((x): x is VPerson => !!x) : [];
+  const parU = father ? [father, ...(mother ? [mother] : [])] : mother ? [mother] : [];
+  const unitOf = (p: VPerson, sps: VPerson[], kids: VPerson[]): Unit => {
+    const left = p.gender === "F" && sps.length > 0;
+    return { people: left ? [sps[0], p, ...sps.slice(1)] : [p, ...sps], blood: left ? 1 : 0, kids, x: 0, w: 0 };
+  };
+  const sibs = g.sibsOf(me).slice().sort(g.byBirth);
+  const row3: Unit[] = [me, ...sibs]
+    .sort(g.byBirth)
+    .map((p) => (p.id === me.id ? unitOf(p, spousesOf(p), g.kidsOf(p).slice().sort(g.byBirth)) : p.gender === "F" ? unitOf(p, [], []) : unitOf(p, spousesOf(p), g.kidsOf(p).slice().sort(g.byBirth))));
+  const row1: Unit | null = gpU.length ? { people: gpU, blood: -1, kids: [], x: 0, w: 0 } : null;
+  const row2: Unit | null = parU.length ? { people: parU, blood: parU[0].id === par?.id ? 0 : parU.findIndex((p) => p.id === par?.id), kids: [], x: 0, w: 0 } : null;
+  [row1, row2].forEach((u) => u && ((u.w = unitW(u.people.length)), (u.blood = Math.max(0, u.blood))));
+
+  // ---- horizontal layout: row 3 centred on 0, children under their parent, pushed apart when they would touch ----
+  let x0 = 0;
+  row3.forEach((u) => {
+    u.w = unitW(u.people.length);
+    u.x = x0;
+    x0 += u.w + SP;
+  });
+  const span3 = x0 - SP;
+  row3.forEach((u) => (u.x -= span3 / 2));
+  const kidGroups = row3.filter((u) => u.kids.length).map((u) => ({ u, x: 0, w: unitW(u.kids.length) }));
+  let edge = -Infinity;
+  kidGroups.forEach((k) => {
+    k.x = Math.max(anchor(k.u) - k.w / 2, edge === -Infinity ? -Infinity : edge + SP);
+    edge = k.x + k.w;
+  });
+  // keep the bus above them centred on the parent: shift groups left together when the last one was pushed right
+  const over = kidGroups.length ? kidGroups.reduce((a, k) => a + (k.x + k.w / 2 - anchor(k.u)), 0) / kidGroups.length : 0;
+  kidGroups.forEach((k) => (k.x -= over));
+  // the blood-line of row 3 lands under the parents; they sit above the middle of the row
+  const mid3 = (Math.min(...row3.map((u) => cx(u, u.blood))) + Math.max(...row3.map((u) => cx(u, u.blood)))) / 2;
+  [row1, row2].forEach((u) => u && (u.x = mid3 - u.w / 2));
+  // the grandparents sit above the person that carries the line (the father), so the line down is straight
+  if (row1 && row2) row1.x = cx(row2, row2.blood) - row1.w / 2;
+  if (row1 && row2 && row1.people.length === 1) row1.x = cx(row2, row2.blood) - CW / 2;
+
+  const lo = Math.min(...[row1, row2, ...row3].filter((u): u is Unit => !!u).map((u) => u.x), ...kidGroups.map((k) => k.x));
+  const hi = Math.max(...[row1, row2, ...row3].filter((u): u is Unit => !!u).map((u) => u.x + u.w), ...kidGroups.map((k) => k.x + k.w));
+  const W = hi - lo;
+
+  // ---- rows ----
+  const y1 = 0, y2 = row1 ? PITCH : 0, y3 = row2 ? y2 + PITCH : row1 ? PITCH : 0, y4 = y3 + PITCH;
+  const ids: string[] = [];
+  let body = "";
+  const line = (d: string) => `<path d="${d}" fill="none" stroke="${LINE}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const heart = (x: number, y: number) => `<g transform="translate(${x} ${y})"><circle r="17" fill="${PAPER}" stroke="${GOLD}" stroke-width="3"/><path d="M0 8 C-14 -2 -8 -13 0 -6 C8 -13 14 -2 0 8Z" fill="#b5483a"/></g>`;
+  const card = (p: VPerson, x: number, y: number) => {
+    ids.push(p.id);
+    const self = p.id === me.id;
+    const col = self ? SELF : p.is_living === false ? BRONZE : GOLD;
+    const fx = x + (CW - FW) / 2, mx = x + CW / 2;
     const ph = photos[p.id];
     const face = ph
-      ? `<clipPath id="pc${i}"><circle cx="${cx}" cy="${cy}" r="${r - 3}"/></clipPath><image href="${ph}" x="${cx - r + 3}" y="${cy - r + 3}" width="${(r - 3) * 2}" height="${(r - 3) * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#pc${i})"/>`
-      : `<circle cx="${cx}" cy="${cy}" r="${r - 3}" fill="${col}" fill-opacity=".14"/><circle cx="${cx}" cy="${cy - 9}" r="13" fill="${col}" fill-opacity=".55"/><path d="M${cx - 24} ${cy + 33} Q${cx} ${cy + 4} ${cx + 24} ${cy + 33}Z" fill="${col}" fill-opacity=".55"/>`;
-    const rl = rel[p.id];
-    return `${face}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="4"/>` +
-      `<text x="${cx}" y="${c.y + 116}" text-anchor="middle" ${F} font-size="16" font-weight="700" fill="#4a4f55">${esc(cut(o.nm(p), 15))}</text>` +
-      (rl ? `<text x="${cx}" y="${c.y + 137}" text-anchor="middle" ${F} font-size="12.5" fill="#7b8189">${esc(cut(rl, 18))}</text>` : "");
+      ? `<clipPath id="c${ids.length}"><rect x="${fx}" y="${y}" width="${FW}" height="${FH}" rx="10"/></clipPath><image href="${ph}" x="${fx}" y="${y}" width="${FW}" height="${FH}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${ids.length})"/>`
+      : `<circle cx="${mx}" cy="${y + 52}" r="22" fill="${col}" fill-opacity=".45"/><path d="M${mx - 44} ${y + FH - 4} Q${mx} ${y + 62} ${mx + 44} ${y + FH - 4}Z" fill="${col}" fill-opacity=".45"/>`;
+    const name = o.nm(p), r = rel[p.id];
+    return `<rect x="${fx - 6}" y="${y - 6}" width="${FW + 12}" height="${FH + 12}" rx="14" fill="none" stroke="${GOLD2}" stroke-width="2"/>` +
+      `<rect x="${fx}" y="${y}" width="${FW}" height="${FH}" rx="10" fill="#f3ead2"/>${face}<rect x="${fx}" y="${y}" width="${FW}" height="${FH}" rx="10" fill="none" stroke="${col}" stroke-width="${self ? 6 : 5}"/>` +
+      `<rect x="${fx - 4}" y="${y + FH - 10}" width="${FW + 8}" height="30" rx="7" fill="${INK}"/>` +
+      `<text x="${mx}" y="${y + FH + 11}" text-anchor="middle" ${F} font-size="${Array.from(name).length > 11 ? 14.5 : 17}" font-weight="700" fill="#fbf1d2">${esc(cut(name, 15))}</text>` +
+      (r ? `<text x="${mx}" y="${y + FH + 42}" text-anchor="middle" ${F} font-size="14" fill="#7a5a1c">${esc(cut(r, 16))}</text>` : "");
   };
-  const lines = L.lines.map((l) => `<path d="${l.d}" fill="none" stroke="#8d9299" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+  const drawUnit = (u: Unit, y: number) => {
+    u.people.forEach((p, i) => (body += card(p, u.x + i * (CW + GAPC), y)));
+    for (let i = 1; i < u.people.length; i++) {
+      const hx = u.x + i * (CW + GAPC) - GAPC / 2;
+      body += line(`M${hx - GAPC / 2 + 24} ${y + 68}H${hx + GAPC / 2 - 24}`) + heart(hx, y + 68);
+    }
+  };
+  /** where a branch leaves the unit: from the ♥ seal for a couple, under the name for one person */
+  const out = (u: Unit, y: number) => (u.people.length > 1 ? { x: u.x + CW + GAPC / 2, y: y + 68 + 17 } : { x: u.x + CW / 2, y: y + CH });
+  /** one bus from a parent point down to children at `ty` */
+  const bus = (from: { x: number; y: number }, xs: number[], ty: number, by: number) => {
+    const lo2 = Math.min(from.x, ...xs), hi2 = Math.max(from.x, ...xs);
+    let d = `M${from.x} ${from.y}V${by}`;
+    if (hi2 > lo2) d += `M${lo2} ${by}H${hi2}`;
+    xs.forEach((x) => (d += `M${x} ${by}V${ty}`));
+    return line(d);
+  };
+  if (row1) drawUnit(row1, y1);
+  if (row2) drawUnit(row2, y2);
+  row3.forEach((u) => drawUnit(u, y3));
+  kidGroups.forEach((k) => k.u.kids.forEach((p, i) => (body += card(p, k.x + i * (CW + GAPC), y4))));
+  if (row1 && row2) body += bus(out(row1, y1), [cx(row2, row2.blood)], y2 - 8, y1 + CH + 55);
+  if (row2) body += bus(out(row2, y2), row3.map((u) => cx(u, u.blood)), y3 - 8, y2 + CH + 55);
+  kidGroups.forEach((k) => (body += bus(out(k.u, y3), k.u.kids.map((_, i) => k.x + i * (CW + GAPC) + CW / 2), y4 - 8, y3 + CH + 55)));
+
+  const hasKids = kidGroups.length > 0;
+  const bodyH = (hasKids ? y4 : y3) + CH + 20;
+
+  // ---- the page ----
+  if (o.screen) {
+    const m = 30;
+    const Wd = Math.round(W + m * 2), Hd = Math.round(bodyH + m * 2);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Wd} ${Hd}" width="${Wd}" height="${Hd}"><rect width="${Wd}" height="${Hd}" rx="18" fill="${PAPER}"/><rect x="8" y="8" width="${Wd - 16}" height="${Hd - 16}" rx="14" fill="none" stroke="${GOLD2}" stroke-width="3"/><g transform="translate(${m - lo} ${m + 8})">${body}</g></svg>`;
+    return { svg, w: Wd, h: Hd, width: Wd, height: Hd, count: ids.length, ids };
+  }
+  const PW = 1240;
+  const top = 270;
+  const sc = Math.min(1.1, (PW - 220) / Math.max(W, 1));
+  const H = Math.max(1754, Math.round(top + bodyH * sc + 170));
+  const oy = top + Math.max(0, (H - top - 170 - bodyH * sc) / 2.5);
+  const ox = PW / 2 - ((lo + hi) / 2) * sc;
   const title = o.title || "वंशवृक्ष";
-  const rel = o.rel ?? posterRel(g, meId);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${H}" viewBox="0 0 ${PW} ${H}">
-<defs><radialGradient id="hb1" cx="0" cy="0" r="1"><stop offset="0" stop-color="#bfe6e6"/><stop offset="1" stop-color="#bfe6e6" stop-opacity="0"/></radialGradient>
-<linearGradient id="hbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1fafa"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>
-<rect width="${PW}" height="${H}" fill="url(#hbg)"/>
-<circle cx="0" cy="0" r="380" fill="url(#hb1)"/><circle cx="${PW}" cy="${H}" r="400" fill="url(#hb1)"/>
-${leaves(-10, 40, 22, 1, "#5fb3b3")}${leaves(40, 150, 55, 0.8, "#7cc4c0")}${leaves(PW + 10, H - 40, 200, 1, "#5fb3b3")}${leaves(PW - 40, H - 170, 232, 0.8, "#7cc4c0")}
-<text x="${PW / 2}" y="190" text-anchor="middle" ${F} font-size="${fitTitle(title)}" font-weight="800" fill="#5fb3b3">${esc(title)}</text>
-<line x1="${PW / 2 - 90}" x2="${PW / 2 + 90}" y1="225" y2="225" stroke="#5fb3b3" stroke-width="4" stroke-linecap="round"/>
-<g transform="translate(${ox.toFixed(1)} ${oy.toFixed(1)}) scale(${sc.toFixed(4)})">${lines}${L.cards.map(card).join("")}</g>
-${o.stamp ? `<text x="${PW / 2}" y="${H - 46}" text-anchor="middle" ${F} font-size="14" fill="#8d9299">${esc(o.stamp.line)}</text>` : ""}
+  const orn = [[60, 60, 1, 1], [PW - 60, 60, -1, 1], [60, H - 60, 1, -1], [PW - 60, H - 60, -1, -1]]
+    .map(([x, y, a, b]) => `<path d="M${x} ${y + b * 70}Q${x} ${y} ${x + a * 70} ${y}" fill="none" stroke="${GOLD}" stroke-width="4"/><circle cx="${x + a * 14}" cy="${y + b * 14}" r="6" fill="${GOLD}"/>`)
+    .join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${H}" width="${PW}" height="${H}">
+<rect width="${PW}" height="${H}" fill="${PAPER}"/>
+<rect x="22" y="22" width="${PW - 44}" height="${H - 44}" rx="22" fill="none" stroke="${GOLD}" stroke-width="5"/><rect x="40" y="40" width="${PW - 80}" height="${H - 80}" rx="14" fill="none" stroke="${GOLD2}" stroke-width="2"/>${orn}
+<rect x="${PW / 2 - 330}" y="90" width="660" height="92" rx="16" fill="${INK}"/>
+<text x="${PW / 2}" y="${90 + 46 + fitTitle(title) * 0.35}" text-anchor="middle" ${F} font-size="${fitTitle(title)}" font-weight="800" fill="#f6e2a4">${esc(title)}</text>
+<text x="${PW / 2}" y="222" text-anchor="middle" ${F} font-size="20" fill="#7a5a1c">हजुरबुबा-हजुरआमादेखि भतिजा-भतिजीसम्म · एकाघर</text>
+<g transform="translate(${ox.toFixed(1)} ${oy.toFixed(1)}) scale(${sc.toFixed(4)})">${body}</g>
+${o.stamp ? `<text x="${PW / 2}" y="${H - 62}" text-anchor="middle" ${F} font-size="15" fill="#9a8a62">${esc(o.stamp.line)}</text>` : ""}
 </svg>`;
-  return { svg, w: PW, h: H, width: PW, height: H, count: L.cards.length, ids: L.cards.flatMap((c) => [c.p.id]) };
+  return { svg, w: PW, h: H, width: PW, height: H, count: ids.length, ids };
 }
