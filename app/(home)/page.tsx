@@ -2,9 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import PageShell from "@/components/site/PageShell";
 import MemberHero from "@/components/site/MemberHero";
-import MemberDash from "@/components/site/MemberDash";
 import MemberGeo from "@/components/site/MemberGeo";
-import Faq from "@/components/site/Faq";
 import { tornPath } from "./torn";
 import { BASIS, GOTRA_SURNAMES, IDENTITY } from "@/lib/vansh/intro";
 
@@ -53,7 +51,7 @@ const PROMISES: { h: string; p: string; icon: React.ReactNode }[] = [
     ),
   },
   {
-    h: "जहाँ भए पनि, सधैँ संगै",
+    h: "जहाँ भए पनि, सधैँ सँगै",
     p: "देश-विदेशमा रहेका बराल परिवार एकै ठाउँमा।",
     icon: (
       <>
@@ -137,7 +135,6 @@ export default function HomePage() {
         <Band cls="band-top" />
       </section>
 
-      <MemberDash />
       <MemberGeo />
 
       <section className="sec glimpse" aria-labelledby="g-h">
@@ -209,12 +206,12 @@ export default function HomePage() {
           <div className="row">
             <Link className="btn" href="/app?mode=signup">नयाँ खाता बनाउनुहोस्</Link>
             <Link className="btn ghost" href="/app">पहिले नै खाता छ? लगइन</Link>
-            <Link className="btn ghost" href="#faq">प्रश्न छ?</Link>
+            <Link className="btn ghost" href="/faq">प्रश्न छ?</Link>
           </div>
         </div>
       </section>
 
-      <Faq />
+      <p className="faq-hint">कुनै प्रश्न छ? <Link href="/faq">प्रश्नोत्तर हेर्नुहोस्</Link></p>
     </PageShell>
   );
 }

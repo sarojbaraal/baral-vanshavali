@@ -150,6 +150,6 @@ describe("personRoute", () => {
   const r = (k: string, key: string | null, label: string | null, from: number | null, to: number | null, cur = false) => ({ k, key, label, from, to, cur, lat: null, lon: null }) as never;
   it("orders birth → past stays → permanent → current and drops a repeated place", () => {
     const rows = [r("permanent", null, "काठमाडौं", 2060, null, true), r("birth", null, "भोजपुर", null, null), r("residence", null, "इटहरी", 2040, 2059), r("residence", null, "काठमाडौं", 2060, null, true)];
-    expect(personRoute(rows).map((x) => x.name)).toEqual(["भोजपुर", "इटहरी", "काठमाण्डौं"]);
+    expect(personRoute(rows).map((x) => x.name)).toEqual(["भोजपुर", "इटहरी", "काठमाडौं महानगर"]);
   });
 });

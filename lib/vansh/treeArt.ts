@@ -29,6 +29,21 @@ const FONT = 'font-family="Noto Serif Devanagari, Tiro Devanagari Hindi, serif"'
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 const cut = (s: string, n: number) => (Array.from(s).length > n ? Array.from(s).slice(0, n - 1).join("") + "…" : s);
 
+/** Long names wrap onto two lines at the space nearest the middle instead of being cut with "…". */
+export function wrapName(s: string, max: number): string[] {
+  const t = s.trim();
+  if (Array.from(t).length <= max) return [t];
+  const words = t.split(/\s+/);
+  if (words.length < 2) return [cut(t, max + 4)];
+  let best = 1, gap = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = Array.from(words.slice(0, i).join(" ")).length;
+    const b = Array.from(words.slice(i).join(" ")).length;
+    if (Math.abs(a - b) < gap) { gap = Math.abs(a - b); best = i; }
+  }
+  return [words.slice(0, best).join(" "), words.slice(best).join(" ")].map((x) => cut(x, max + 6));
+}
+
 export function rng(seed: string) {
   let h = 1779033703 ^ seed.length;
   for (let i = 0; i < seed.length; i++) {
@@ -193,8 +208,11 @@ export function treeArtSvg(g: Graph, me: VPerson, o: TreeArtOpts = {}): TreeArt 
 
   // ---------------------------------------------------------------- people
   const accent = (p: VPerson) => (p.gender === "F" ? "#a4506a" : p.gender === "M" ? "#44563a" : "#6b6a5c");
-  const label = (x: number, y: number, text: string, size: number, o2: { anchor?: string; weight?: number } = {}) =>
-    `<text x="${x}" y="${y}" text-anchor="${o2.anchor || "middle"}" font-size="${size}" font-weight="${o2.weight || 700}" fill="#2b2a20" stroke="#fffdf8" stroke-width="4" stroke-linejoin="round" paint-order="stroke" ${FONT}>${esc(text)}</text>`;
+  const label = (x: number, y: number, text: string, size: number, o2: { anchor?: string; weight?: number } = {}) => {
+    const lines = wrapName(text, 13);
+    const tsp = lines.map((l, i) => `<tspan x="${x}" dy="${i ? (size * 1.25).toFixed(1) : 0}">${esc(l)}</tspan>`).join("");
+    return `<text x="${x}" y="${lines.length > 1 && o2.anchor ? y - size * 0.6 : y}" text-anchor="${o2.anchor || "middle"}" font-size="${size}" font-weight="${o2.weight || 700}" fill="#2b2a20" stroke="#fffdf8" stroke-width="4" stroke-linejoin="round" paint-order="stroke" ${FONT}>${tsp}</text>`;
+  };
   const medal = (p: VPerson, x: number, y: number, r: number, o2: { focus?: boolean; tag?: string; side?: "l" | "r" } = {}) => {
     const i = idx++;
     const gone = p.is_living === false;
@@ -205,7 +223,7 @@ export function treeArtSvg(g: Graph, me: VPerson, o: TreeArtOpts = {}): TreeArt 
     } else {
       face = `<circle cx="${x}" cy="${y}" r="${r}" fill="${accent(p)}"/><text x="${x}" y="${y + r * 0.34}" text-anchor="middle" font-size="${(r * 0.95).toFixed(0)}" font-weight="700" fill="#fff" ${FONT}>${esc(Array.from(nm(p).trim())[0] || "•")}</text>`;
     }
-    const name = (gone ? "स्व. " : "") + cut(nm(p), o2.focus ? 14 : 13);
+    const name = (gone ? "स्व. " : "") + nm(p);
     let out =
       (o2.focus ? `<circle cx="${x}" cy="${y}" r="${r + 16}" fill="url(#thalo)"/>` : "") +
       `<circle cx="${x}" cy="${y + 2}" r="${r + 4}" fill="#3b2d16" opacity=".22"/>` +

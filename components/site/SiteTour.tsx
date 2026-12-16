@@ -29,8 +29,8 @@ export default function SiteTour() {
   useEffect(() => {
     let off = false;
     try { off = localStorage.getItem(KEY) === "1"; } catch {}
-    // signed-in members have their own checklist; the tour is for visitors
-    const t = !off && document.documentElement.dataset.auth !== "1" ? setTimeout(() => setOpen(true), 1200) : undefined;
+    // signed-in members have their own checklist; the tour is for visitors, and pops up by itself only on the home page (the footer link opens it anywhere)
+    const t = !off && location.pathname === "/" && document.documentElement.dataset.auth !== "1" ? setTimeout(() => setOpen(true), 1200) : undefined;
     const again = () => { setI(0); setOpen(true); };
     window.addEventListener(EVT, again);
     return () => {

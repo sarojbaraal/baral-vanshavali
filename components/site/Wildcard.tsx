@@ -67,7 +67,6 @@ export default function Wildcard({ people, meId, uid, staff = false, focusId }: 
       ["जन्म", [yr(p.birth_bs) && `वि.सं. ${np(yr(p.birth_bs))}`, p.birth_place].filter(Boolean).join(", ")],
       ["पेशा", p.occupation || ""],
       ["ठेगाना", p.address || ""],
-      ["ठेगाना", p.address || ""],
     ];
     return rows.filter(([, v]) => v);
   }, [g, p]);
