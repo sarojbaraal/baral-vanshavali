@@ -61,7 +61,7 @@ function DownloadGate({ acc, onSent }: { acc: DlAccess; onSent: () => void }) {
 
 export function DownloadDialog() {
   // everything printed or downloaded here is built from the graph without hidden people
-  const { gPrint: gAll, me, db, perms, myPosId, closeDialog, openDialog, toast } = useVansh();
+  const { gPrint: gAll, me, db, perms, myPosId, openDialog, toast } = useVansh();
   const { can, nm, isAdm, isStaff } = perms;
   // one basis for printing: बंशज print what lies below their own grandfather; moderators and admin print what they can see
   const g = useMemo(() => {
@@ -190,9 +190,6 @@ export function DownloadDialog() {
       <Opt icon="🔁" title="आयात / निर्यात" info={isAdm ? "Excel टेम्प्लेट डाउनलोड, भरेर अपलोड (नयाँ व्यक्ति थप्न), तथा पूर्ण ब्याकअपको लागि।" : "Excel टेम्प्लेट डाउनलोड गरी नयाँ व्यक्ति भरेर अपलोड गर्ने — एडमिनको स्वीकृतिका लागि अनुरोध बन्छ।"}>
         <button className="ghost" onClick={() => openDialog(<ImportExportDialog />)}>विन्डो खोल्ने</button>
       </Opt>
-      <div className="row" style={{ marginTop: ".6rem" }}>
-        <button className="ghost" onClick={closeDialog}>बन्द</button>
-      </div>
     </div>
   );
 }
@@ -341,7 +338,6 @@ export function ImportExportDialog() {
           </div>
         </div>
       )}
-      <div className="row"><button className="ghost" onClick={closeDialog}>बन्द गर्नुहोस्</button></div>
     </div>
   );
 }

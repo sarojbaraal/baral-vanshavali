@@ -170,3 +170,14 @@ export function deceasedLine(p: { birth_bs?: string | null; death_bs?: string | 
   })();
   return [atDeath, ago && `(${ago})`].filter(Boolean).join(" ");
 }
+
+/** A timestamp (ISO / Date) as a Nepali date: "पौष १, २०८३"; with `time` also "· १४:३०". Outside the converter's years: the AD date in Nepali digits. */
+export function neStamp(at: string | number | Date | null | undefined, time = false): string {
+  if (at == null || at === "") return "";
+  const d = new Date(at);
+  if (isNaN(d.getTime())) return "";
+  const bs = adToBsStr(`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`);
+  const [y, m, dd] = bs ? bs.split("-").map(Number) : [0, 0, 0];
+  const day = bs && m >= 1 && m <= 12 ? `${MONTHS_NE[m - 1]} ${np(dd)}, ${np(y)}` : np(`${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`);
+  return time ? `${day} · ${np(`${z(d.getHours())}:${z(d.getMinutes())}`)}` : day;
+}

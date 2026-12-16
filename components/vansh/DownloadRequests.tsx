@@ -3,9 +3,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useVansh } from "./VanshContext";
 import { np } from "@/lib/vansh/text";
+import { neStamp } from "@/lib/vansh/bs";
 
 interface DReq { id: string; status: string; reason: string | null; created_at: string; expires_at: string | null; user_name: string }
-const D = (s: string) => new Date(s).toLocaleDateString("ne-NP");
+const D = (s: string) => neStamp(s);
 
 export function DownloadRequestsPanel({ onCount }: { onCount?: (n: number) => void }) {
   const { db, toast } = useVansh();

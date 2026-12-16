@@ -6,6 +6,7 @@ import { useVansh } from "./VanshContext";
 import { mailMessage } from "@/lib/vansh/notify";
 import { np } from "@/lib/vansh/text";
 import { canSee, DEFAULT, type FieldKey, type Level, type Viewer } from "@/lib/vansh/privacy";
+import { neStamp } from "@/lib/vansh/bs";
 
 type Aud = { family?: number; near?: number; members?: number };
 const GROUPS: { t: string; f: { k: FieldKey; l: string }[] }[] = [
@@ -25,6 +26,7 @@ const VIEWERS = [
 ] as const;
 type LogRow = { kind: string; at: string; by: string | null };
 const LOG_KIND: Record<string, string> = {
+  owner_set: "तपाईंले आफैँ सेटिङ बदल्नुभयो",
   steward_set: "सेटिङ बदल्नुभयो",
   steward_grant: "कसैलाई अनुमति दिनुभयो",
   steward_revoke: "कसैको अनुमति फिर्ता लिनुभयो",
@@ -43,6 +45,7 @@ export function PrivacyDialog({ personId }: { personId?: string } = {}) {
   const [busy, setBusy] = useState(false);
   const [aud, setAud] = useState<Aud>({});
   const [viewer, setViewer] = useState<Viewer>("far");
+  const [tab, setTab] = useState<"vis" | "see" | "rem">("vis");
   useEffect(() => {
     let alive = true;
     if (steward) {
@@ -76,7 +79,6 @@ export function PrivacyDialog({ personId }: { personId?: string } = {}) {
       <>
         <h3>🔒 गोपनीयता सेटिङ</h3>
         <p className="mut">यो सेटिङ आफ्नो विवरणमा लाग्छ। पहिले वंशवृक्षमा आफ्नो स्थान छान्नुहोस्।</p>
-        <div className="row"><button className="ghost" onClick={closeDialog}>बन्द</button></div>
       </>
     );
   if (steward && st !== "ok")
@@ -86,7 +88,6 @@ export function PrivacyDialog({ personId }: { personId?: string } = {}) {
         <p className="mut">
           {st === "loading" ? "लोड हुँदैछ…" : st === "claimed" ? "यो सदस्यले आफ्नै खाता लिइसकेका छन्, त्यसैले उनले आफैँ नियन्त्रण गर्छन्।" : "यो व्यक्तिको गोपनीयता बदल्ने अधिकार तपाईंलाई छैन (एडमिन, वा आफ्नै शाखाको मोडरेटरले मात्र)।"}
         </p>
-        <div className="row"><button className="ghost" onClick={closeDialog}>बन्द</button></div>
       </>
     );
   const n = (x?: number) => (typeof x === "number" ? ` · ${np(String(x))} जना` : "");
@@ -101,6 +102,12 @@ export function PrivacyDialog({ personId }: { personId?: string } = {}) {
   return (
     <>
       <h3 className={steward ? "pvt" : undefined}>{steward ? `🔒 ${p.name} को गोपनीयता` : "🔒 गोपनीयता सेटिङ"}</h3>
+      <div className="pvtabs" role="tablist" aria-label="गोपनीयता सेटिङका खण्ड">
+        <button type="button" role="tab" id="pvt-vis" aria-selected={tab === "vis"} aria-controls="pvp-vis" className={tab === "vis" ? "on" : ""} onClick={() => setTab("vis")}>👁 दृश्यता सेटिङ</button>
+        <button type="button" role="tab" id="pvt-see" aria-selected={tab === "see"} aria-controls="pvp-see" className={tab === "see" ? "on" : ""} onClick={() => setTab("see")}>🔍 कसले के देख्छ</button>
+        {!steward && <button type="button" role="tab" id="pvt-rem" aria-selected={tab === "rem"} aria-controls="pvp-rem" className={tab === "rem" ? "on" : ""} onClick={() => setTab("rem")}>📧 अनुस्मारक</button>}
+      </div>
+      <div role="tabpanel" id="pvp-vis" aria-labelledby="pvt-vis" hidden={tab !== "vis"}>
       {steward && (
         <p className="mut" role="note">
           यो सदस्यको आफ्नै लगइन छैन, त्यसैले तपाईंले कार्यकारीका रूपमा सेटिङ राख्दै हुनुहुन्छ। वहाँको खातामा बनेपछि वहाँले यो परिवर्तन देख्नुहुनेछ र बदल्न सक्नुहुनेछ।
@@ -110,7 +117,7 @@ export function PrivacyDialog({ personId }: { personId?: string } = {}) {
         <div className="fa-card" role="note">
           <b>तपाईंको तर्फबाट अरूले गरेका परिवर्तन</b>
           {log.slice(0, 5).map((l, i) => (
-            <div key={i} className="mut">{l.by || "एडमिन"} — {LOG_KIND[l.kind] || l.kind} · {new Date(l.at).toLocaleDateString("ne-NP")}</div>
+            <div key={i} className="mut">{l.by || "एडमिन"} — {LOG_KIND[l.kind] || l.kind} · {neStamp(l.at)}</div>
           ))}
         </div>
       )}
@@ -140,8 +147,11 @@ export function PrivacyDialog({ personId }: { personId?: string } = {}) {
       <p className="mut" style={{ fontSize: ".85rem" }}>
         फोन र ठेगाना नछान्दा साधारण सदस्यले देख्दैनन्; छानेपछि छानिएको घेराभित्रका सबै सदस्यले देख्छन्। १८ वर्षमुनिकाको जन्ममिति/फोटो नजिकका नाताले मात्र देख्ने बनाईएको छ।
       </p>
+      </div>
+      <div role="tabpanel" id="pvp-see" aria-labelledby="pvt-see" hidden={tab !== "see"}>
       <div className="pvv" aria-live="polite">
         <b>कसले के के देख्छ</b>
+        <p className="mut" style={{ fontSize: ".85rem", margin: ".2rem 0 .5rem" }}>एक पटकमा एउटा सदस्यको नजरबाट हेर्नुहोस्। यो नमूना हो — तपाईंले अहिले छानेको (नसुरक्षित) सेटिङ अनुसार देखिन्छ।</p>
         <div className="pvseg" role="tablist">
           {VIEWERS.map((x) => (
             <button key={x.k} type="button" role="tab" aria-selected={viewer === x.k} className={viewer === x.k ? "on" : ""} onClick={() => setViewer(x.k)}>{x.l}</button>
@@ -153,20 +163,23 @@ export function PrivacyDialog({ personId }: { personId?: string } = {}) {
             return (
               <li key={f.k} className={ok ? "" : "lockd"}>
                 <span>{f.l}</span>
-                <em>{ok ? "देखिन्छ" : "🔒 गोप्य"}</em>
+                <em className={ok ? "pvb yes" : "pvb no"}>{ok ? "✓ देखिन्छ" : "🔒 गोप्य"}</em>
               </li>
             );
           })}
         </ul>
       </div>
-      {!steward && <label className="chk">
+      </div>
+      {!steward && <div role="tabpanel" id="pvp-rem" aria-labelledby="pvt-rem" hidden={tab !== "rem"}><label className="chk">
         <input type="checkbox" checked={rem} onChange={(e) => setRem(e.target.checked)} />
         <span>📧 जन्मदिन/वर्षगाँठ अनुस्मारक {me?.email ? `(${me.email})` : ""} मा पठाउनुहोस्<small className="mut" style={{ display: "block" }}>तपाईं, जीवनसाथी, बुबाआमा, दाजुभाइ-दिदीबहिनी र सन्तानका मात्र; बिहान ७ बजे, आजको र भोलिको।</small></span>
-      </label>}
-      <div className="msg">{err}</div>
-      <div className="row">
-        <button disabled={busy} onClick={save}>सुरक्षित गर्ने</button>
-        <button className="ghost" onClick={closeDialog}>रद्द</button>
+      </label></div>}
+      <div className="pvfoot">
+        <div className="msg">{err}</div>
+        <div className="row">
+          <button data-save disabled={busy} onClick={save}>सुरक्षित गर्ने</button>
+          <button className="ghost" onClick={closeDialog}>रद्द</button>
+        </div>
       </div>
     </>
   );

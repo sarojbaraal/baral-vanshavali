@@ -1712,3 +1712,13 @@ label.chk input{width:auto}
 .miss li button { min-height: 34px; padding: 0 .7rem; }
 /* the chart's empty places */
 .fitbox [data-slot]:hover rect { fill: #fff3d6; }
+
+/* privacy dialog: tabs, colour+icon badges, save bar that stays in view */
+.pvtabs { display: flex; gap: .3rem; margin: .4rem 0 .8rem; border-bottom: 1px solid var(--line-2, #d1d5db); overflow-x: auto; scrollbar-width: none; }
+.pvtabs button { flex: none; min-height: 40px; padding: 0 .9rem; border: 0; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0; background: none; box-shadow: none; color: var(--mut, #6b7280); font-weight: 600; }
+.pvtabs button.on { color: var(--ink); border-bottom-color: var(--mg, #44563a); }
+.pvb { padding: .1rem .6rem; border-radius: 99px; font-size: .82rem; }
+.pvv li em.pvb.yes { background: #e3f1e0; color: #1d5a22; font-style: normal; }
+.pvv li em.pvb.no { background: #fbe6e3; color: #9a2417; font-style: normal; }
+.pvfoot { position: sticky; bottom: calc(-1 * var(--dp-t, 1rem)); z-index: 5; margin: 1rem calc(-1 * var(--dp-x, 1rem)) calc(-1 * var(--dp-t, 1rem)); padding: .7rem var(--dp-x, 1rem) var(--dp-t, 1rem); background: var(--solid, #fff); border-top: 1px solid var(--line-2, #d1d5db); }
+.pvfoot .msg:empty { display: none; }

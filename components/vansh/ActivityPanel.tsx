@@ -1,5 +1,6 @@
 "use client";
 // Admin: which member opened the app / which profiles, and when. Data comes from member_activity via admin_activity().
+import { neStamp } from "@/lib/vansh/bs";
 import React, { useEffect, useState } from "react";
 import { np } from "@/lib/vansh/text";
 import { useVansh } from "./VanshContext";
@@ -7,7 +8,7 @@ import { useVansh } from "./VanshContext";
 interface Row { user_id: string; name: string; email: string | null; role: string | null; last_login: string | null; last_seen: string | null; visits: number; profiles: number }
 interface Ev { at: string; kind: "visit" | "profile"; user_id: string; user_name: string; person_id: string | null; person_name: string | null }
 
-const when = (s: string | null) => (s ? new Date(s).toLocaleString("ne-NP", { dateStyle: "medium", timeStyle: "short" }) : "—");
+const when = (s: string | null) => (s ? neStamp(s, true) : "—");
 
 export function ActivityPanel() {
   const { db } = useVansh();

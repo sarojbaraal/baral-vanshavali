@@ -107,7 +107,6 @@ export function EventsDialog({ greeting }: { greeting?: boolean }) {
       )}
       <div className="row">
         {perm === "default" && <button className="ghost" onClick={askPerm}>🔔 फोनमा सूचना देखाउने</button>}
-        <button className="ghost" onClick={closeDialog}>बन्द</button>
       </div>
       {perm === "denied" && <p className="mut" style={{ fontSize: ".8rem" }}>सूचना ब्राउजरमा रोकिएको छ; ब्राउजर सेटिङबाट खोल्नुहोस्।</p>}
     </>
