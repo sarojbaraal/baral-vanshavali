@@ -3,6 +3,9 @@
 import type { VPerson } from "./types";
 import { LOCAL_LEVELS } from "./localLevels";
 
+/** Gazetteer spellings corrected for display only. */
+const SHOWN_AS: Record<string, string> = { "काठमाण्डौं": "काठमाडौं महानगर", "बिरगंज": "वीरगञ्ज" };
+
 export type PlaceLevel = "district" | "city" | "country";
 export interface Place { key: string; name: string; level: PlaceLevel; province?: string; /** the district a city belongs to */ parent?: string; lat: number; lon: number; alias: string[]; /** a local level (नगर/गाउँपालिका) from the official list: matched by whole words only */ local?: boolean; /** its own centre point (lat/lon above are the district's) */ pt?: { lat: number; lon: number }; /** म / उ / न / गा */ kind?: string }
 const D = (province: string, name: string, lat: number, lon: number, ...alias: string[]): Place => ({ key: name, name, level: "district", province, lat, lon, alias: [name, ...alias] });
@@ -168,7 +171,9 @@ const SUFFIX = /\s*(उपमहानगरपालिका|महानग�
     if (ex) { ex.local = true; ex.pt = { lat, lon }; ex.kind = kind; ex.alias.push(full); return; }
     const key = "नगर:" + base + ((baseCount.get(fb) || 0) > 1 ? ` (${dist})` : "");
     if (PLACES.some((q) => q.key === key)) return;
-    PLACES.push({ key, name: base, level: "city", parent: dist, lat: 0, lon: 0, alias: [base, full], local: true, pt: { lat, lon }, kind });
+    // shown spelling is corrected; the key and the old spelling stay (22 saved rows use the old key, and it must stay searchable)
+    const shown = SHOWN_AS[base] || base;
+    PLACES.push({ key, name: shown, level: "city", parent: dist, lat: 0, lon: 0, alias: shown === base ? [base, full] : [shown, base, full], local: true, pt: { lat, lon }, kind });
   });
 }
 PLACES.forEach((q) => { PLACE_BY_KEY[q.key] = q; });

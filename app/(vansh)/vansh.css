@@ -1141,7 +1141,7 @@ label.chk input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin-top: 
 /* ---- date: BS/AD switch lives inside the box, proof pill right after ---- */
 .dtrow { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; }
 .dbox { position: relative; flex: 1 1 11rem; min-width: 0; }
-.dbox .dsingle { width: 100%; padding-right: 5.2rem; }
+.dbox .dsingle { width: 100%; padding-right: 4.2rem; }
 .dbox .dmode { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
 .dbox .dmode button { min-height: 24px; padding: 0 .5rem; }
 .dtrow .proof2, .dtrow .btime { flex: none; }

@@ -308,9 +308,8 @@ export function DateField({ value, onChange, after }: { value: string; onChange:
             onChange={(e) => change(e.target.value, e.target.selectionStart)}
             onBlur={finish}
           />
-          <div className="dmode" role="group" aria-label="मितिको प्रकार">
-            <button type="button" className={ad ? "" : "on"} aria-pressed={!ad} onClick={() => switchTo(false)}>BS</button>
-            <button type="button" className={ad ? "on" : ""} aria-pressed={ad} onClick={() => switchTo(true)}>AD</button>
+          <div className="dmode">
+            <button type="button" className="on" aria-label={ad ? "मिति ई.सं. (AD) मा छ — वि.सं. (BS) मा बदल्नुहोस्" : "मिति वि.सं. (BS) मा छ — ई.सं. (AD) मा बदल्नुहोस्"} title={ad ? "ई.सं. मा लेखिँदै — थिचे वि.सं." : "वि.सं. मा लेखिँदै — थिचे ई.सं."} onClick={() => switchTo(!ad)}>{ad ? "AD" : "BS"} ⇄</button>
           </div>
         </div>
         {after}
@@ -525,6 +524,7 @@ export function ProofDate({ date, exact }: { date?: string | null; exact?: boole
  */
 export function ProofBox({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   const on = checked && !disabled;
+  if (disabled) return null; // appears only once a date is typed
   return (
     <span className={"proof2" + (disabled ? " off" : "")} role="group" aria-label="मिति प्रमाणित कि अनुमानित" title={disabled ? "पहिले मिति लेख्नुहोस्" : "प्रमाणित = कागजात वा पक्का मिति · अनुमानित = अन्दाजी मिति"}>
       <button type="button" className={on ? "yes on" : "yes"} aria-pressed={on} disabled={disabled} onClick={() => onChange(true)}>

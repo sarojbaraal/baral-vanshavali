@@ -348,7 +348,7 @@ export function AuthView() {
             )}
           </div>
           <p className="mut" style={{ textAlign: "center", marginTop: "1rem", fontSize: "0.85rem" }}>
-            <Link className="lnk" href="/#faq">साइटबारे प्रश्नोत्तर (FAQ) हेर्नुहोस्</Link>
+            <Link className="lnk" href="/faq">साइटबारे प्रश्नोत्तर (FAQ) हेर्नुहोस्</Link>
           </p>
           </>
           )}

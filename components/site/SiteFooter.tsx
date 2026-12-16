@@ -20,7 +20,7 @@ export default function SiteFooter() {
           <Link href="/history">इतिहास</Link>
           <Link href="/app?tab=tree">वंशवृक्ष</Link>
           <Link href="/app?tab=fam">सदस्य</Link>
-          <Link href="/#faq">प्रश्नोत्तर</Link>
+          <Link href="/faq">प्रश्नोत्तर</Link>
           <TourLink />
           <Link href="/contact">सम्पर्क</Link>
         </nav>
@@ -29,7 +29,7 @@ export default function SiteFooter() {
         </p>
       </div>
       <p className="sf-note">
-        इतिहास खण्डका हस्तलिखित कागज सक्कल स्क्यान हुन्। गृहपृष्ठको चित्र भने काल्पनिक हो।
+        इतिहास खण्डका हस्तलिखित कागज सक्कल स्क्यान हुन्। लगइन अघि गृहपृष्ठमा देखिने नमुना चित्र भने काल्पनिक हो।
       </p>
     </footer>
   );
