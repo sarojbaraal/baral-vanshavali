@@ -26,7 +26,7 @@ import { ageLabel, deceasedLine } from "@/lib/vansh/bs";
 import PdfViewer from "./PdfViewer";
 import type { PersonDoc, VPerson } from "@/lib/vansh/types";
 import { useVansh } from "./VanshContext";
-import { Avatar, FactValue, VerifiedBadge } from "./ui";
+import { Avatar, FactValue, LiveLegend, VerifiedBadge } from "./ui";
 import { MineView } from "./RequestViews";
 import { kinshipBetween } from "@/lib/vansh/kinship";
 import { AnchorDialog, LinkFamilyDialog, MissingDialog, PersonForm, SlotDialog, type SlotKey } from "./PersonDialogs";
@@ -376,6 +376,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           <h3>{other ? "परिवार" : "मेरो परिवार"}</h3>
           {!other && <button className="ghost" onClick={() => openDialog(<LinkFamilyDialog p={p} />)}>+ परिवारमा सदस्य थप्ने</button>}
         </div>
+        {family.length ? <LiveLegend /> : null}
         {family.length ? (
           <div className="kin-grid">
             {family.map(({ q, l, extra }) => (
