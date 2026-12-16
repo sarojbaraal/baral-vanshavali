@@ -582,7 +582,13 @@ dialog.ed { width: min(960px, 96vw); padding: 0; overflow: hidden; }
   background: color-mix(in srgb, var(--bg) 70%, transparent); border-radius: 18px;
   backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
 }
-.stickybar .locate { flex: none; white-space: nowrap; }
+.stickybar .vsw { flex: none; display: inline-flex; padding: 2px; gap: 2px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--surface); }
+.stickybar .vsw button { min-height: 34px; padding: 0 .8rem; font-size: .84rem; border: 0; border-radius: 99px; background: none; box-shadow: none; color: var(--mut); display: inline-flex; align-items: center; gap: .35rem; }
+.stickybar .vsw button.on { background: var(--cy-glow); color: var(--ink); }
+.stickybar .vall { flex: none; min-height: 38px; min-width: 38px; padding: 0; border-radius: 99px; font-size: 1.05rem; }
+.llg { display: flex; gap: 1rem; margin: -.3rem 0 .7rem; font-size: .8rem; color: var(--mut); }
+.llg span { display: inline-flex; align-items: center; gap: .4rem; }
+.llg .fdot { position: static; width: 11px; height: 11px; border-width: 2px; }
 .stickybar .qw { flex: 1; min-width: 0; }
 .stickybar .msearch { margin-bottom: 0; }
 
@@ -618,6 +624,8 @@ dialog.ed { width: min(960px, 96vw); padding: 0; overflow: hidden; }
   .sheet-handle { display: block; width: 40px; height: 4px; margin: -.5rem auto .7rem; border-radius: 4px; background: var(--line-2); }
   .stickybar { top: 8px; margin: 0 -.3rem .8rem; flex-wrap: wrap; }
   .stickybar .qw { flex: 1 1 100%; }
+  .stickybar .vsw button span { display: none; }
+  .stickybar .vsw button { padding: 0 .75rem; }
 }
 
 /* ================= phase 4: site avatars ================= */

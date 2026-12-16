@@ -7,7 +7,7 @@ import { type Graph } from "@/lib/vansh/graph";
 import { ageN, autoMarital, dispName, match, np, surnameOf, yr } from "@/lib/vansh/text";  
 import type { VPerson } from "@/lib/vansh/types";
 import { useVansh } from "./VanshContext";
-import { Avatar, KidCount } from "./ui";
+import { Avatar, KidCount, LiveLegend } from "./ui";
 import PersonSearch from "./PersonSearch";
 
 // search text survives tab switches, like the original
@@ -86,36 +86,40 @@ export function FamView() {
   return (
     <>
       <div className="stickybar">
-      <button className="locate" disabled={!base} onClick={() => base && showCard(base.id)}>📍 मेरो स्थान</button>
-      <PersonSearch
-        id="fq"
-        className="msw"
-        value={q}
-        people={visiblePeople}
-        rel={R}
-        onChange={(t) => {
-          qText.fam = t;
-          setQ(t);
-        }}
-        onChoose={(id) => {
-          const p = byId[id];
-          qText.fam = p?.name || "";
-          setQ(p?.name || "");
-          pick(id);
-          showCard(id);
-        }}
-      />
-      </div>
-      <div className="rchips">
-        <button className={`ghost ${mode === "grid" ? "on" : ""}`} onClick={() => setMode("grid")}>▦ थम्बनेल</button>
-        <button className={`ghost ${mode === "list" ? "on" : ""}`} onClick={() => setMode("list")}>☰ सूची</button>
+        <PersonSearch
+          id="fq"
+          className="msw"
+          value={q}
+          people={visiblePeople}
+          rel={R}
+          placeholder="🔍 नाम वा साइनो खोज्नुहोस्…"
+          onChange={(t) => {
+            qText.fam = t;
+            setQ(t);
+          }}
+          onChoose={(id) => {
+            const p = byId[id];
+            qText.fam = p?.name || "";
+            setQ(p?.name || "");
+            pick(id);
+            showCard(id);
+          }}
+        />
+        <div className="vsw" role="group" aria-label="हेर्ने तरिका">
+          <button type="button" className={mode === "grid" ? "on" : ""} aria-pressed={mode === "grid"} title="थम्बनेल" onClick={() => setMode("grid")}>▦<span>थम्बनेल</span></button>
+          <button type="button" className={mode === "list" ? "on" : ""} aria-pressed={mode === "list"} title="सूची" onClick={() => setMode("list")}>☰<span>सूची</span></button>
+        </div>
         <button
-          className="ghost"
+          type="button"
+          className="ghost vall"
+          title="सबै समूह खोल्ने / बन्द गर्ने"
+          aria-label="सबै समूह खोल्ने वा बन्द गर्ने"
           onClick={() => setOpen(visible.some((x) => !open.has(x.gi)) ? new Set(groups.map((_, i) => i)) : new Set())}
         >
-          ⇕ सबै खोल्ने / बन्द
+          ⇕
         </button>
       </div>
+      <LiveLegend />
       <div id="fgroups" ref={ref}>
         {visible.length ? (
           visible.map(({ gr, gi, l }) => (
@@ -261,6 +265,7 @@ export function MemView() {
         </div>
       )}
       <p className="mf-count"><b>{np(list.length)}</b> सदस्य देखाइएको</p>
+      <LiveLegend />
 
       <div className="mgrid" id="mg">
         {list.length ? (

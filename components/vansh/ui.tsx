@@ -10,6 +10,16 @@ import type { Graph, Perms } from "@/lib/vansh/graph";
 import { useVansh } from "./VanshContext";
 
 /** photo_url (when set) overrides the default avatar everywhere. */
+/** Key for the small dot on a photo's corner. */
+export function LiveLegend() {
+  return (
+    <p className="llg" aria-label="फोटोको कुनामा रहेको थोप्लोको अर्थ">
+      <span><i className="fdot live" aria-hidden="true" /> जीवित</span>
+      <span><i className="fdot gone" aria-hidden="true" /> दिवंगत</span>
+    </p>
+  );
+}
+
 export function Avatar({ g, photo, live }: { g?: string | null; photo?: string | null; live?: boolean | null }) {
   const site = useSyncExternalStore(subscribeSiteAvatars, getSiteAvatars, () => ({}) as ReturnType<typeof getSiteAvatars>);
   // any image that fails to load (a deleted photo, a missing default-avatar file) is skipped, never shown as the
@@ -17,7 +27,7 @@ export function Avatar({ g, photo, live }: { g?: string | null; photo?: string |
   const [bad, setBad] = useState<string[]>([]);
   const def = g === "F" ? site.F : site.M;
   const url = [photo, def].find((u): u is string => !!u && !bad.includes(u)) || null;
-  const dot = live == null ? null : <i className={`fdot ${live ? "live" : "gone"}`} title={live ? "जीवित" : "दिवंगत"} />;
+  const dot = live == null ? null : <i className={`fdot ${live ? "live" : "gone"}`} role="img" aria-label={live ? "जीवित" : "दिवंगत"} title={live ? "जीवित" : "दिवंगत"} />;
   return (
     <>
       {url ? (
