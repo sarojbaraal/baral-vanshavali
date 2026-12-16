@@ -5,7 +5,6 @@ import MemberHero from "@/components/site/MemberHero";
 import MemberDash from "@/components/site/MemberDash";
 import MemberGeo from "@/components/site/MemberGeo";
 import Faq from "@/components/site/Faq";
-import SiteTour from "@/components/site/SiteTour";
 import { tornPath } from "./torn";
 import { BASIS, GOTRA_SURNAMES, IDENTITY } from "@/lib/vansh/intro";
 
@@ -216,7 +215,6 @@ export default function HomePage() {
       </section>
 
       <Faq />
-      <SiteTour />
     </PageShell>
   );
 }

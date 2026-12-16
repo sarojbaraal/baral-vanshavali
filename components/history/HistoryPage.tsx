@@ -1,8 +1,9 @@
 "use client";
 // Public history of the Baral family: origin, the four surnames, the handwritten proof, and the spread. Open to everyone.
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { BASIS, BROTHERS, DOCS, FIXES, IDENTITY, LADDER, SOURCES, SPREAD, STAGES, type Basis } from "@/lib/vansh/intro";
+import ArchiveSend from "@/components/site/ArchiveSend";
 import { Lightbox, Route, Scan, Stage, Tag, type Zoom } from "./HistoryParts";
 
 const TOC: [string, string][] = [
@@ -18,6 +19,20 @@ const TOC: [string, string][] = [
 export default function HistoryPage() {
   const [zoom, setZoom] = useState<Zoom | null>(null);
   const [open, setOpen] = useState("बराल");
+  // the section being read lights up in the sticky contents bar
+  const [at, setAt] = useState(TOC[0][0]);
+  useEffect(() => {
+    const els = TOC.map(([id]) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver(
+      (es) => {
+        const vis = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (vis) setAt(vis.target.id);
+      },
+      { rootMargin: "-18% 0px -70% 0px" }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
   const cur = BROTHERS.find((b) => b.sur === open) || BROTHERS[2];
   const rootPaper: Zoom = { src: "/vansh/baral-tree-root.jpg", alt: "घृतकौशिक गोत्रीय बरालको मूल आधार — वंशवृक्ष", w: 1200, h: 2046 };
 
@@ -29,12 +44,13 @@ export default function HistoryPage() {
         <p className="lede">
           हामी कहाँबाट आयौँ, कसरी ‘बराल’ भयौँ र समयक्रमसँगै कता–कता फैलियौँ — यही पुर्ख्यौली यात्रालाई यहाँ ऐतिहासिक हस्तलिखित कागज र वंशावली अभिलेखसँग जोडेर प्रस्तुत गर्ने प्रयास गरिएको छ। पुस्तान्तरण हुँदै आएका मौखिक परम्परा, किम्वदन्ती र ऐतिहासिक प्रमाणहरू स्पष्ट रूपमा छुट्टिन सकून् भनेर प्रत्येक विवरणसँगै त्यसको आधार र स्रोत पनि खुलाइएको छ। विगतका जरा खोज्दै वर्तमान पुस्तालाई आफ्नो पहिचानसँग जोड्ने उद्देश्यले तयार पारिएको यो अभिलेखीय पृष्ठ अध्ययन, संवाद र थप संशोधनका लागि सधैं खुला छ।
         </p>
-        <nav className="toc" aria-label="यो पृष्ठका खण्ड">
-          {TOC.map(([id, l]) => (
-            <a key={id} href={`#${id}`}>{l}</a>
-          ))}
-        </nav>
       </header>
+
+      <nav className="toc stick" aria-label="यो पृष्ठका खण्ड">
+        {TOC.map(([id, l]) => (
+          <a key={id} href={`#${id}`} className={at === id ? "on" : undefined} aria-current={at === id ? "true" : undefined}>{l}</a>
+        ))}
+      </nav>
 
       <section className="hs" aria-labelledby="h-id">
         <h2 id="h-id">परिचय</h2>
@@ -101,9 +117,9 @@ export default function HistoryPage() {
         <div className="two">
           <Scan z={rootPaper} onOpen={setZoom} priority />
           <div>
-            <h3>पुस्ता (तलबाट माथि)</h3>
+            <h3>पुस्ता (पुरानोदेखि नयाँ, माथिबाट तल)</h3>
             <ol className="ladder">
-              {[...LADDER].reverse().map((x) => (
+              {LADDER.map((x) => (
                 <li key={x.n}>
                   <b>{x.n}</b>
                   {x.sub && <small>{x.sub}</small>}
@@ -156,14 +172,15 @@ export default function HistoryPage() {
 
       <section className="hs" aria-labelledby="h-dc">
         <h2 id="h-dc">हाम्रा हस्तलिखित अभिलेख</h2>
-        <p className="lede">पुराना कागज स्क्यान गरेर राख्दा आउने पुस्ताले पनि पढ्न पाउँछन्।</p>
+        <p className="lede">पुराना कागज स्क्यान गरेर राख्दा आउने पुस्ताले पनि पढ्न पाउँछन्। तपाईंसँग यस्ता कागज छन् भने पठाउनुहोस्।</p>
+        <p><ArchiveSend /></p>
         <div className="docs3">
           {DOCS.map((d) => (
             <figure key={d.id} className="doc">
               {d.src ? (
                 <Scan z={{ src: d.src, alt: d.title, w: d.w || 1200, h: d.h || 1600 }} onOpen={setZoom} />
               ) : (
-                <div className="slot"><span aria-hidden="true">📄</span>फाइल आउन बाँकी</div>
+                <div className="slot"><span aria-hidden="true">📄</span>यो अभिलेख हामीसँग छैन<ArchiveSend what={d.title} className="btn ghost sm" /></div>
               )}
               <figcaption>
                 <b>{d.title}</b>

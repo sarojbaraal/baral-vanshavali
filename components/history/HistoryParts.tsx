@@ -1,14 +1,35 @@
 "use client";
 // Reusable pieces of the history page: proof tags, scroll reveal, scan viewer with a magnifier, story spine, west-east route.
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { BASIS, ROUTE, STAGES, type Basis } from "@/lib/vansh/intro";
 
-export const Tag = ({ b }: { b: Basis }) => (
-  <span className={`bs bs-${b}`} title={BASIS[b].t}>
-    {BASIS[b].l}
-  </span>
-);
+/** Proof tag. Its meaning shows on hover or keyboard focus, and opens on tap (phones have no hover); Esc or a tap elsewhere closes it. */
+export function Tag({ b }: { b: Basis }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", off);
+    document.addEventListener("keydown", off);
+    return () => {
+      document.removeEventListener("pointerdown", off);
+      document.removeEventListener("keydown", off);
+    };
+  }, [open]);
+  return (
+    <span className={`bs-wrap${open ? " open" : ""}`} ref={ref}>
+      <button type="button" className={`bs bs-${b}`} aria-describedby={id} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {BASIS[b].l}
+      </button>
+      <span role="tooltip" id={id} className="bs-tip">{BASIS[b].t}</span>
+    </span>
+  );
+}
 
 /** Adds `on` once the element has scrolled into view. */
 export function useSeen<T extends HTMLElement>(margin = "-12% 0px -12% 0px") {
