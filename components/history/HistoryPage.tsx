@@ -2,7 +2,7 @@
 // Public history of the Baral family: origin, the four surnames, the handwritten proof, and the spread. Open to everyone.
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { BASIS, BROTHERS, DOCS, FIXES, IDENTITY, LADDER, SOURCES, SPREAD, STAGES, type Basis } from "@/lib/vansh/intro";
+import { BROTHERS, DOCS, FIXES, IDENTITY, LADDER, SOURCES, SPREAD, STAGES } from "@/lib/vansh/intro";
 import ArchiveSend from "@/components/site/ArchiveSend";
 import { Lightbox, Route, Scan, Stage, Tag, type Zoom } from "./HistoryParts";
 
@@ -66,11 +66,6 @@ export default function HistoryPage() {
             </div>
           ))}
         </dl>
-        <p className="legend" aria-label="प्रमाणका चिह्न">
-          {(Object.keys(BASIS) as Basis[]).map((b) => (
-            <span key={b}><Tag b={b} /> <small>{BASIS[b].t}</small></span>
-          ))}
-        </p>
       </section>
 
       <section className="hs" id="katha" aria-labelledby="h-st">

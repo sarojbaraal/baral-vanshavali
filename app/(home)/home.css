@@ -75,7 +75,7 @@ body { margin: 0; background: #f5f0e6; }
 .feat p { margin: 0; font-size: .96rem; color: var(--c-mut); line-height: 1.65; }
 
 /* ---------- history / contact ---------- */
-.hist { max-width: 1040px; margin: 0 auto; padding: clamp(1.6rem, 5vw, 3.4rem) 1.2rem 3rem; display: grid; gap: clamp(2.2rem, 6vw, 4rem); }
+.hist { max-width: 1040px; margin: 0 auto; padding: clamp(1.6rem, 5vw, 3.4rem) 1.2rem 3rem; display: grid; --g: clamp(2.2rem, 6vw, 4rem); gap: var(--g); }
 .hist > * { min-width: 0; }
 .ph .kick { color: var(--c-gold-ink); font-family: var(--c-serif); margin-bottom: .4rem; }
 .ph h1 { font-size: clamp(2.3rem, 7vw, 4rem); font-weight: 800; margin-bottom: .8rem; }
@@ -390,7 +390,7 @@ body { margin: 0; background: #f5f0e6; }
 .geo-maps .zsvg-b button:disabled{opacity:.4;cursor:default}
 
 /* sticky contents bar with the current section lit */
-.toc.stick { position: sticky; top: 0; z-index: 60; margin: 0; padding: .55rem 1rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; background: var(--c-paper, #fbf5e6); border-bottom: 1px solid var(--c-gold); }
+.toc.stick { margin-block: calc(1rem - var(--g)); position: sticky; top: 0; z-index: 60; padding: .45rem 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; background: var(--c-paper, #fbf5e6); border-bottom: 1px solid var(--c-gold); }
 .toc.stick::-webkit-scrollbar { display: none; }
 .toc.stick a { flex: none; }
 .toc.stick a.on { background: var(--c-green); color: #fff; border-color: var(--c-green); }
@@ -412,3 +412,5 @@ dialog.arch::backdrop { background: rgba(0,0,0,.45); }
 .arch-files { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; font-size: .85rem; }
 .arch-files button { border: 0; background: transparent; color: var(--c-red); cursor: pointer; }
 .arch-err { color: var(--c-red); font-size: .88rem; margin: 0; }
+
+.ph .lede { max-width: none; text-align: justify; text-justify: inter-word; hyphens: auto; }
