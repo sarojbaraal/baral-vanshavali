@@ -622,10 +622,36 @@ export function AdminView() {
 
 /** Admin: every hidden member in one list, so nobody stays hidden by forgetting; show again one by one or all at once. */
 function HiddenPanel() {
-  const { db, g, openDialog, reload, toast } = useVansh();
+  const { db, g, openDialog, reload, toast, trees } = useVansh();
   const [q, setQ] = useState("");
   const all = g.people.filter((p) => p.hidden).sort((a, b) => a.name.localeCompare(b.name, "ne"));
   const rows = q.trim() ? all.filter((p) => p.name.includes(q.trim())) : all;
+  // group by tree, then by the oldest ancestor of the line (a married-in member goes with the spouse's line)
+  const topOf = (id: string): string => {
+    const seen = new Set<string>();
+    let x = id;
+    while (!seen.has(x)) {
+      seen.add(x);
+      const p = g.byId[x];
+      const up = p?.father_id && g.byId[p.father_id] ? p.father_id : p?.mother_id && g.byId[p.mother_id] ? p.mother_id : null;
+      if (up) { x = up; continue; }
+      const sp = p?.spouse_id && g.byId[p.spouse_id];
+      if (sp && !seen.has(sp.id) && (sp.father_id || sp.mother_id)) { x = sp.id; continue; }
+      break;
+    }
+    return x;
+  };
+  const groups = (() => {
+    const T = new Map<string, { name: string; lines: Map<string, VPerson[]> }>();
+    for (const p of rows) {
+      const tid = p.tree_id || "";
+      const t = T.get(tid) ?? { name: trees.find((x) => x.id === tid)?.name || "अन्य", lines: new Map() };
+      const top = topOf(p.id);
+      t.lines.set(top, [...(t.lines.get(top) ?? []), p]);
+      T.set(tid, t);
+    }
+    return [...T.values()].sort((a, b) => a.name.localeCompare(b.name, "ne"));
+  })();
   const showAll = async () => {
     if (!confirm(`लुकाइएका सबै ${np(all.length)} सदस्य फेरि देखाउने?`)) return;
     for (const p of all) {
@@ -643,18 +669,28 @@ function HiddenPanel() {
         <input placeholder="नामले खोज्ने" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className="ghost" onClick={showAll}>सबै फेरि देखाउने ({np(all.length)})</button>
       </div>
-      {rows.map((p) => {
-        const f = p.father_id ? g.byId[p.father_id]?.name : "";
-        return (
-          <div className="card" key={p.id}>
-            🙈 <b>{p.name}</b>
-            <span className="mut">{f ? ` · बुबा: ${f}` : ""}{p.birth_bs ? ` · जन्म ${p.birth_bs}` : ""}{p.is_living === false ? " · दिवङ्गत" : ""}</span>
-            <div className="row">
-              <button onClick={() => openDialog(<HideDialog p={p} />)}>👁 फेरि देखाउने</button>
-            </div>
-          </div>
-        );
-      })}
+      {groups.map((t) => (
+        <section key={t.name} className="hid-tree">
+          <h3>🌳 {t.name} <small className="mut">· {np([...t.lines.values()].reduce((n, l) => n + l.length, 0))}</small></h3>
+          {[...t.lines.entries()].sort((a, b) => b[1].length - a[1].length).map(([top, list]) => (
+            <details key={top} open className="hid-line">
+              <summary>{g.byId[top]?.name || "अन्य"} को वंश <small className="mut">· {np(list.length)}</small></summary>
+              {list.map((p) => {
+                const f = p.father_id ? g.byId[p.father_id]?.name : "";
+                return (
+                  <div className="card" key={p.id}>
+                    🙈 <b>{p.name}</b>
+                    <span className="mut">{f ? ` · बुबा: ${f}` : ""}{p.birth_bs ? ` · जन्म ${p.birth_bs}` : ""}{p.is_living === false ? " · दिवङ्गत" : ""}</span>
+                    <div className="row">
+                      <button onClick={() => openDialog(<HideDialog p={p} />)}>👁 फेरि देखाउने</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </details>
+          ))}
+        </section>
+      ))}
     </>
   );
 }
