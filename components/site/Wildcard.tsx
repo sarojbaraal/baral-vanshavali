@@ -8,16 +8,19 @@ import "./wildcard.css";
 import { createClient } from "@/utils/supabase/client";
 import { createGraph } from "@/lib/vansh/graph";
 import { kinshipBetween } from "@/lib/vansh/kinship";
-import { WLABEL, circles, familyOf, groupCompleteness, wildcardQueue, type Circle } from "@/lib/vansh/completeness";
+import { WLABEL, circles, familyOf, groupCompleteness, wildcardQueue } from "@/lib/vansh/completeness";
 import { na, np, yr } from "@/lib/vansh/text";
 import { DateField, ProofBox } from "@/components/vansh/ui";
 import { AddressInput } from "@/components/vansh/PlacePicker";
 import type { VPerson } from "@/lib/vansh/types";
 
-const WHO: Record<Circle, string> = { family: "तपाईंको परिवार", branch: "तपाईंको शाखा", other: "वंशका अन्य सदस्य" };
 const SKIP_KEY = "vv_wc_skip:";
 const readSkipped = (uid: string): string[] => {
   try { return JSON.parse(localStorage.getItem(SKIP_KEY + uid) || "[]"); } catch { return []; }
+};
+const SNOOZE_KEY = "vv_wc_snooze:";
+const readSnooze = (uid: string): number => {
+  try { return Number(localStorage.getItem(SNOOZE_KEY + uid) || 0); } catch { return 0; }
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 interface Step { key: string; kind: "sent" | "skip"; val: string; exact: boolean }
@@ -36,8 +39,20 @@ export default function Wildcard({ people, meId, uid, staff = false, focusId }: 
   const [idOpen, setIdOpen] = useState(false);
   const [msg, setMsg] = useState("");
   const [sent, setSent] = useState(0);
+  // on the home page the card can be put away for today; it never disappears for good — a one-line bar stays to bring it back
+  const [snoozedRaw, setSnoozed] = useState(() => readSnooze(uid) > Date.now());
+  const snoozed = !focusId && snoozedRaw;
+  const putAway = () => {
+    const t = new Date(); t.setHours(24, 0, 0, 0);
+    setSnoozed(true);
+    try { localStorage.setItem(SNOOZE_KEY + uid, String(t.getTime())); } catch {}
+  };
+  const bringBack = () => {
+    setSnoozed(false);
+    try { localStorage.removeItem(SNOOZE_KEY + uid); } catch {}
+  };
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const hidden = useMemo(() => new Set([...skipped, ...done]), [skipped, done]);
   const all = useMemo(() => wildcardQueue(g, meId, new Set(), undefined, focusId), [g, meId, focusId]);
@@ -129,24 +144,33 @@ export default function Wildcard({ people, meId, uid, staff = false, focusId }: 
   };
 
   const pct = stat.pct;
+  if (snoozed) {
+    return (
+      <button type="button" className="wc-strip" onClick={bringBack}>
+        <span aria-hidden="true">✦</span> आजको एउटा प्रश्न खोल्नुहोस् <small>{stat.label} {np(pct)}% पूरा</small>
+      </button>
+    );
+  }
   return (
     <section className={`wc${idOpen ? " id-on" : ""}`} aria-labelledby="wc-h">
       <div className="wc-top">
-        <h2 id="wc-h">आजको एउटा प्रश्न <small>{focusId ? "यो व्यक्ति र परिवारको खाली जानकारी" : "थाहा भएको एउटा कुरा थप्नुहोस्"}</small></h2>
+        <h2 id="wc-h">आजको एउटा प्रश्न <small>{focusId ? "यो व्यक्ति र परिवारको खाली जानकारी" : "थाहा भएको मात्र लेख्नुहोस्"}</small></h2>
         <span className="wc-pct">{stat.label} <b>{np(pct)}%</b> पूरा</span>
+        {!focusId && <button type="button" className="wc-x" onClick={putAway} aria-label="आज नदेखाउनुहोस्" title="आज नदेखाउनुहोस् — पछि फेरि खोल्न सकिन्छ">✕</button>}
       </div>
       <div className="wc-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="पूर्णता"><i style={{ width: `${pct}%` }} /></div>
       {cur && p ? (
         <div className="wc-body">
           <div className={`wc-q${leave ? ` out-${leave}` : ""}`} key={`${key}:${rev}`}>
             {leave === "sent" && <span className="wc-check" aria-hidden="true">✓</span>}
-            <p className="wc-who">{p.id === focusId ? "यो व्यक्ति" : focusId ? "यस व्यक्तिको परिवार" : WHO[cur.circle]}</p>
             <p className="wc-ask">
               <button type="button" className="wc-name" aria-expanded={idOpen} onClick={() => setIdOpen((o) => !o)} title="यो को हुन् भनी हेर्न थिच्नुहोस्">
                 {p.is_living === false ? "स्व. " : ""}{p.name}
               </button>
               {kin ? ` (तपाईंको ${kin})` : p.id === meId ? " (तपाईं)" : ""} को <b>{WLABEL[cur.field]}</b> थाहा छ?
             </p>
+            <div className="wc-row">
+              <div className="wc-field">
             {isDate ? (
               <DateField key={`d:${key}:${rev}`} value={val} onChange={setVal} after={<ProofBox checked={exact} onChange={setExact} disabled={!val} />} />
             ) : (
@@ -156,12 +180,14 @@ export default function Wildcard({ people, meId, uid, staff = false, focusId }: 
                 <input value={val} maxLength={120} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} aria-label={WLABEL[cur.field]} />
               )
             )}
-            <div className="wc-act">
+              </div>
               <button type="button" className="wc-go" disabled={busy || !!leave || !na(val).trim()} onClick={send}>{busy ? "पठाउँदै…" : "पठाउने"}</button>
+            </div>
+            <div className="wc-links">
               <button type="button" className="wc-skip" disabled={busy || !!leave} onClick={() => advance("skip", { key, kind: "skip", val: "", exact: false })}>थाहा छैन — अर्को</button>
               <button type="button" className="wc-back" disabled={!trail.length || busy || !!leave} onClick={back}>← पछाडि</button>
+              {queue.length <= 20 && <span className="wc-n">अझै {np(queue.length)} बाँकी</span>}
             </div>
-            <small className="wc-n">{queue.length <= 20 ? `अझै ${np(queue.length)} प्रश्न बाँकी · ` : "थाहा भएको एउटा मात्र भए पनि पुग्छ · "}{staff ? "तपाईंले दिएको जानकारी तुरुन्तै जोडिन्छ।" : "सामान्यतया एडमिनले हेरेपछि जोडिन्छ।"}</small>
           </div>
           {idOpen && (
             <aside className="wc-id" aria-label="व्यक्तिको परिचय">
