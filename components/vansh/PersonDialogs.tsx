@@ -1399,8 +1399,8 @@ export function LinkFamilyDialog({ p }: { p: VPerson }) {
 
 
 // ---------------- the empty "+ थप्नुहोस्" places of the family chart, and the "नपुगेको विवरण" list ----------------
-export type SlotKey = "father" | "mother" | "gf" | "gm" | "spouse" | "kid" | "sib";
-const SLOT_L: Record<SlotKey, string> = { father: "बुबा", mother: "आमा", gf: "हजुरबुबा", gm: "हजुरआमा", spouse: "पति/पत्नी", kid: "छोरा/छोरी", sib: "दाजुभाइ/दिदीबहिनी" };
+export type SlotKey = "father" | "mother" | "gf" | "gm" | "mgf" | "mgm" | "spouse" | "kid" | "sib";
+const SLOT_L: Record<SlotKey, string> = { father: "बुबा", mother: "आमा", gf: "हजुरबुबा", gm: "हजुरआमा", mgf: "मावली हजुरबुबा", mgm: "मावली हजुरआमा", spouse: "पति/पत्नी", kid: "छोरा/छोरी", sib: "दाजुभाइ/दिदीबहिनी" };
 
 /** whom the new relative hangs from, and which relation it is. `broken`: the branch above is missing, so this one cannot be attached yet. */
 function slotTarget(g: ReturnType<typeof useVansh>["g"], me: VPerson, k: SlotKey): { anchor: VPerson; rel: Rel } | { broken: string; fix: { anchor: VPerson; rel: Rel } | null } {
@@ -1411,9 +1411,10 @@ function slotTarget(g: ReturnType<typeof useVansh>["g"], me: VPerson, k: SlotKey
     if (me.father_id || me.mother_id) return { anchor: me, rel: "sib" };
     return { broken: `${me.name} को बुबा वा आमा रेकर्डमा छैन, त्यसैले दाजुभाइ-दिदीबहिनी जोड्न मिल्दैन — हाँगा टुटेको छ। पहिले बुबा वा आमा थप्नुहोस्।`, fix: { anchor: me, rel: "father" } };
   }
-  const par = at(me.father_id) ?? at(me.mother_id);
-  if (!par) return { broken: `${me.name} को बुबा-आमा रेकर्डमा छैनन्, त्यसैले ${SLOT_L[k]} जोड्न मिल्दैन — हाँगा टुटेको छ। पहिले बुबा वा आमा थप्नुहोस्।`, fix: { anchor: me, rel: "father" } };
-  return { anchor: par, rel: k === "gf" ? "father" : "mother" };
+  const maternal = k === "mgf" || k === "mgm";
+  const par = maternal ? at(me.mother_id) : at(me.father_id);
+  if (!par) return { broken: `${me.name} को ${maternal ? "आमा" : "बुबा"} रेकर्डमा छैनन्, त्यसैले ${SLOT_L[k]} जोड्न मिल्दैन — हाँगा टुटेको छ। पहिले ${maternal ? "आमा" : "बुबा"} थप्नुहोस्।`, fix: { anchor: me, rel: maternal ? "mother" : "father" } };
+  return { anchor: par, rel: k === "gf" || k === "mgf" ? "father" : "mother" };
 }
 
 export function SlotDialog({ me: who, slot }: { me: VPerson; slot: SlotKey }) {
@@ -1438,14 +1439,16 @@ export function SlotDialog({ me: who, slot }: { me: VPerson; slot: SlotKey }) {
 export function MissingDialog({ p }: { p: VPerson }) {
   const { g, perms, openDialog } = useVansh();
   const at = (i?: string | null) => (i ? g.byId[i] : undefined);
-  const par = at(p.father_id) ?? at(p.mother_id);
+  const fa = at(p.father_id), mo = at(p.mother_id);
   const nm = (x?: VPerson) => (x ? perms.nm(x) : "");
   const kids = g.kidsOf(p);
   const sibs = g.sibsOf(p);
   const sps = g.spousesOf(p).map((i) => g.byId[i]).filter(Boolean);
   const rows: { k: SlotKey; have: string[]; need: boolean }[] = [
-    { k: "gf", have: [nm(at(par?.father_id))].filter(Boolean), need: !at(par?.father_id) },
-    { k: "gm", have: [nm(at(par?.mother_id))].filter(Boolean), need: !at(par?.mother_id) },
+    { k: "gf", have: [nm(at(fa?.father_id))].filter(Boolean), need: !at(fa?.father_id) },
+    { k: "gm", have: [nm(at(fa?.mother_id))].filter(Boolean), need: !at(fa?.mother_id) },
+    { k: "mgf", have: [nm(at(mo?.father_id))].filter(Boolean), need: !at(mo?.father_id) },
+    { k: "mgm", have: [nm(at(mo?.mother_id))].filter(Boolean), need: !at(mo?.mother_id) },
     { k: "father", have: [nm(at(p.father_id))].filter(Boolean), need: !at(p.father_id) },
     { k: "mother", have: [nm(at(p.mother_id))].filter(Boolean), need: !at(p.mother_id) },
     { k: "spouse", have: sps.map(nm), need: sps.length === 0 },

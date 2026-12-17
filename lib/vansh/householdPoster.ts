@@ -13,6 +13,7 @@ const CH = 190; // frame + name band + kinship word
 const GAPC = 64; // between the two people of a couple (the seal sits here)
 const SP = 56; // between units
 const PITCH = 300;
+const MAXK = 4; // children per line; the rest wrap onto the next line under a side spine
 const GOLD = "#b8892f", GOLD2 = "#e6cf8f", INK = "#2f3b25", PAPER = "#fbf5e6", LINE = "#c9a24a", SELF = "#c4552f", BRONZE = "#8a6d3b";
 const F = 'font-family="Noto Sans Devanagari, sans-serif"';
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
@@ -49,8 +50,8 @@ export function posterRel(g: Graph, id: string, selfLabel = "म"): Record<strin
   const father = at(me.father_id), mother = at(me.mother_id);
   if (father) R[father.id] = "बुबा";
   if (mother) R[mother.id] = "आमा";
-  const gp = father ?? mother;
-  [at(gp?.father_id), at(gp?.mother_id)].forEach((x) => x && (R[x.id] = F(x) ? "हजुरआमा" : "हजुरबुबा"));
+  [at(father?.father_id), at(father?.mother_id)].forEach((x) => x && (R[x.id] = F(x) ? "हजुरआमा" : "हजुरबुबा"));
+  [at(mother?.father_id), at(mother?.mother_id)].forEach((x) => x && (R[x.id] = F(x) ? "मावली हजुरआमा" : "मावली हजुरबुबा"));
   g.spousesOf(me).forEach((s) => g.byId[s] && (R[s] = F(g.byId[s]) ? "श्रीमती" : "श्रीमान"));
   g.sibsOf(me).forEach((x) => {
     const older = me.birth_bs && x.birth_bs ? x.birth_bs < me.birth_bs : null;
@@ -82,9 +83,12 @@ export function householdPosterSvg(
   const slot = (k: string, label: string, off = false): Slot => ({ slot: k, label, off });
   const father = at(me.father_id), mother = at(me.mother_id);
   const par = father ?? mother;
-  const gpU: Item[] = par
-    ? [at(par.father_id) ?? (sl ? slot("gf", "हजुरबुबा") : null), at(par.mother_id) ?? (sl ? slot("gm", "हजुरआमा") : null)].filter((x): x is Item => !!x)
-    : sl ? [slot("gf", "हजुरबुबा", true), slot("gm", "हजुरआमा", true)] : [];
+  // father's parents (left) and mother's parents (right, मावली); with nobody above, one pair of "broken branch" places
+  const pair = (p: VPerson | undefined, kf: string, km: string, lf: string, lm: string): Item[] =>
+    [at(p?.father_id) ?? (sl && p ? slot(kf, lf) : null), at(p?.mother_id) ?? (sl && p ? slot(km, lm) : null)].filter((x): x is Item => !!x);
+  const gpP: Item[] = pair(father, "gf", "gm", "हजुरबुबा", "हजुरआमा");
+  const gpM: Item[] = pair(mother, "mgf", "mgm", "मावली हजुरबुबा", "मावली हजुरआमा");
+  const gpNone: Item[] = !par && sl ? [slot("gf", "हजुरबुबा", true), slot("gm", "हजुरआमा", true)] : [];
   const parU: Item[] = [father ?? (sl ? slot("father", "बुबा") : null), mother ?? (sl ? slot("mother", "आमा") : null)].filter((x): x is Item => !!x);
   const unitOf = (p: VPerson, sps: VPerson[], kids: Item[], extra: Item[] = []): Unit => {
     const left = p.gender === "F" && sps.length > 0;
@@ -103,10 +107,19 @@ export function householdPosterSvg(
       return p.gender === "F" ? unitOf(p, [], []) : unitOf(p, spousesOf(p), kidsOf(p));
     });
   if (sl) row3.push({ people: [slot("sib", "दाजुभाइ-बहिनी", !par)], blood: 0, kids: [], x: 0, w: 0 });
-  const row1: Unit | null = gpU.length ? { people: gpU, blood: -1, kids: [], x: 0, w: 0 } : null;
   const bi = par ? parU.findIndex((x) => !isSlot(x) && x.id === par.id) : 0;
   const row2: Unit | null = parU.length ? { people: parU, blood: Math.max(0, bi), kids: [], x: 0, w: 0 } : null;
-  [row1, row2].forEach((u) => u && ((u.w = unitW(u.people.length)), (u.blood = Math.max(0, u.blood))));
+  // grandparent couples: [unit, index in row 2 of the parent it hangs over]
+  const fIdx = father ? parU.findIndex((x) => !isSlot(x) && x.id === father.id) : -1;
+  const mIdx = mother ? parU.findIndex((x) => !isSlot(x) && x.id === mother.id) : -1;
+  const mkG = (people: Item[]): Unit => ({ people, blood: 0, kids: [], x: 0, w: unitW(people.length) });
+  const gps: { u: Unit; to: number }[] = [
+    ...(gpP.length ? [{ u: mkG(gpP), to: fIdx }] : []),
+    ...(gpM.length ? [{ u: mkG(gpM), to: mIdx }] : []),
+    ...(gpNone.length ? [{ u: mkG(gpNone), to: 0 }] : []),
+  ];
+  const row1 = gps.length > 0;
+  if (row2) row2.w = unitW(row2.people.length);
 
   // ---- horizontal layout: row 3 centred on 0, children under their parent, pushed apart when they would touch ----
   let x0 = 0;
@@ -117,7 +130,7 @@ export function householdPosterSvg(
   });
   const span3 = x0 - SP;
   row3.forEach((u) => (u.x -= span3 / 2));
-  const kidGroups = row3.filter((u) => u.kids.length).map((u) => ({ u, x: 0, w: unitW(u.kids.length) }));
+  const kidGroups = row3.filter((u) => u.kids.length).map((u) => ({ u, x: 0, w: unitW(Math.min(u.kids.length, MAXK)) }));
   let edge = -Infinity;
   kidGroups.forEach((k) => {
     k.x = Math.max(anchor(k.u) - k.w / 2, edge === -Infinity ? -Infinity : edge + SP);
@@ -128,17 +141,23 @@ export function householdPosterSvg(
   kidGroups.forEach((k) => (k.x -= over));
   // the blood-line of row 3 lands under the parents; they sit above the middle of the row
   const mid3 = (Math.min(...row3.map((u) => cx(u, u.blood))) + Math.max(...row3.map((u) => cx(u, u.blood)))) / 2;
-  [row1, row2].forEach((u) => u && (u.x = mid3 - u.w / 2));
-  // the grandparents sit above the person that carries the line (the father), so the line down is straight
-  if (row1 && row2) row1.x = cx(row2, row2.blood) - row1.w / 2;
-  if (row1 && row2 && row1.people.length === 1) row1.x = cx(row2, row2.blood) - CW / 2;
+  if (row2) row2.x = mid3 - row2.w / 2;
+  // one grandparent couple sits straight above its child; two (father's and mother's side) sit side by side, centred over the parents
+  if (row2 && gps.length === 1) gps[0].u.x = (gps[0].to >= 0 ? cx(row2, gps[0].to) : mid3) - gps[0].u.w / 2;
+  else if (row2 && gps.length === 2) {
+    const tot = gps[0].u.w + SP + gps[1].u.w;
+    gps[0].u.x = (cx(row2, 0) + cx(row2, 1)) / 2 - tot / 2;
+    gps[1].u.x = gps[0].u.x + gps[0].u.w + SP;
+  }
+  const spine = (k: { u: Unit; x: number }) => (k.u.kids.length > MAXK ? 24 : 0);
 
-  const lo = Math.min(...[row1, row2, ...row3].filter((u): u is Unit => !!u).map((u) => u.x), ...kidGroups.map((k) => k.x));
-  const hi = Math.max(...[row1, row2, ...row3].filter((u): u is Unit => !!u).map((u) => u.x + u.w), ...kidGroups.map((k) => k.x + k.w));
+  const lo = Math.min(...[row2, ...gps.map((g2) => g2.u), ...row3].filter((u): u is Unit => !!u).map((u) => u.x), ...kidGroups.map((k) => k.x - spine(k)));
+  const hi = Math.max(...[row2, ...gps.map((g2) => g2.u), ...row3].filter((u): u is Unit => !!u).map((u) => u.x + u.w), ...kidGroups.map((k) => k.x + k.w));
   const W = hi - lo;
 
   // ---- rows ----
   const y1 = 0, y2 = row1 ? PITCH : 0, y3 = row2 ? y2 + PITCH : row1 ? PITCH : 0, y4 = y3 + PITCH;
+  const kidRows = Math.max(1, ...kidGroups.map((k) => Math.ceil(k.u.kids.length / MAXK)));
   const ids: string[] = [];
   let body = "";
   const line = (d: string) => `<path d="${d}" fill="none" stroke="${LINE}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -188,17 +207,46 @@ export function householdPosterSvg(
     xs.forEach((x) => (d += `M${x} ${by}V${ty}`));
     return line(d);
   };
-  if (row1) drawUnit(row1, y1);
+  gps.forEach((g2) => drawUnit(g2.u, y1));
   if (row2) drawUnit(row2, y2);
   row3.forEach((u) => drawUnit(u, y3));
-  kidGroups.forEach((k) => k.u.kids.forEach((p, i) => (body += card(p, k.x + i * (CW + GAPC), y4))));
+  // children: up to MAXK per line, each line centred under the parent; further lines hang from a spine on the left
+  const kidLine = (k: (typeof kidGroups)[number], r: number) => {
+    const chunk = k.u.kids.slice(r * MAXK, (r + 1) * MAXK);
+    const x0c = k.x + (k.w - unitW(chunk.length)) / 2;
+    return { chunk, xs: chunk.map((_, i) => x0c + i * (CW + GAPC) + CW / 2), x0c, y: y4 + r * PITCH };
+  };
+  kidGroups.forEach((k) => {
+    for (let r = 0; r * MAXK < k.u.kids.length; r++) {
+      const L = kidLine(k, r);
+      L.chunk.forEach((p, i) => (body += card(p, L.x0c + i * (CW + GAPC), L.y)));
+    }
+  });
   const real = (u: Unit | null) => !!u && u.people.some((x) => !isSlot(x));
-  if (row1 && row2 && par) body += bus(out(row1, y1), [cx(row2, row2.blood)], y2 - 8, y1 + CH + 55);
+  gps.forEach((g2) => {
+    if (!row2 || g2.to < 0 || !real(g2.u)) return;
+    body += bus(out(g2.u, y1), [cx(row2, g2.to)], y2 - 8, y1 + CH + 55);
+  });
   if (row2 && real(row2)) body += bus(out(row2, y2), row3.map((u) => cx(u, u.blood)), y3 - 8, y2 + CH + 55);
-  kidGroups.forEach((k) => real(k.u) && (body += bus(out(k.u, y3), k.u.kids.map((_, i) => k.x + i * (CW + GAPC) + CW / 2), y4 - 8, y3 + CH + 55)));
+  kidGroups.forEach((k) => {
+    if (!real(k.u)) return;
+    const first = kidLine(k, 0);
+    body += bus(out(k.u, y3), first.xs, y4 - 8, y3 + CH + 55);
+    const rows = Math.ceil(k.u.kids.length / MAXK);
+    if (rows > 1) {
+      const sx = k.x - 24, by0 = y3 + CH + 55;
+      let d = `M${sx} ${by0}H${Math.min(first.xs[0], out(k.u, y3).x)}`;
+      for (let r = 1; r < rows; r++) {
+        const L = kidLine(k, r), ty = L.y - 8, byr = ty - 47;
+        d += `M${sx} ${by0}V${byr}H${L.xs[L.xs.length - 1]}`;
+        L.xs.forEach((x) => (d += `M${x} ${byr}V${ty}`));
+      }
+      body += line(d);
+    }
+  });
 
   const hasKids = kidGroups.length > 0;
-  const bodyH = (hasKids ? y4 : y3) + CH + 20;
+  const bodyH = (hasKids ? y4 + (kidRows - 1) * PITCH : y3) + CH + 20;
 
   // ---- the page ----
   if (o.screen) {

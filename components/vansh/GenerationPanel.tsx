@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from "react";
 import { useVansh } from "./VanshContext";
 import PersonSearch from "./PersonSearch";
-import { dispName } from "@/lib/vansh/text";
+import { dispName, na, np } from "@/lib/vansh/text";
 import { gnum } from "@/lib/vansh/generation";
 
 export function GenerationPanel() {
@@ -46,7 +46,7 @@ export function GenerationPanel() {
         <p className="mut">कुनै व्यक्तिलाई “यो कति औँ पुस्ता” भनेर तोक्नुहोस्। बाँकी सबैको पुस्ता बाबु-आमा/सन्तानका लिङ्कबाट आफैँ निस्कन्छ। यो वंशावलीको आधार हो, त्यसैले यहाँबाट मात्र बदलिन्छ।</p>
         <div className="row" style={{ alignItems: "flex-end", flexWrap: "wrap", gap: ".6rem" }}>
           <PersonSearch className="msw" value={q} people={people} rel={{}} placeholder="🔍 व्यक्तिको नाम" onChange={(t) => { setQ(t); setPid(""); }} onChoose={(id) => { setPid(id); setQ(dispName(byId[id])); }} />
-          <input type="number" step={1} inputMode="numeric" aria-label="पुस्ता संख्या" placeholder="पुस्ता (जस्तै १)" value={num} onChange={(e) => setNum(e.target.value)} style={{ width: "9rem" }} />
+          <input type="text" inputMode="numeric" aria-label="पुस्ता संख्या" placeholder="पुस्ता (जस्तै १)" value={np(num)} onChange={(e) => setNum(na(e.target.value).replace(/\D/g, "").slice(0, 3))} style={{ width: "9rem" }} />
           <button className="pri" disabled={busy || !chosen} onClick={add}>तोक्ने</button>
         </div>
         {chosen && <p className="mut">{dispName(chosen)}: अहिले {now !== undefined ? gnum(now) : "तोकिएको छैन"}</p>}
