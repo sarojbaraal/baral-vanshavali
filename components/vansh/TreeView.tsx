@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import {
   CH, CW, GEN, SCREEN_DIMS, compactCollapsed, computeLayout, householdOf, initialCollapsed, openUp,
 } from "@/lib/vansh/layout";
-import { dispName, match, np, yr } from "@/lib/vansh/text";
+import { dispName, match, na, np, yr } from "@/lib/vansh/text";
 import { gnum } from "@/lib/vansh/generation";
 import MiniMap from "./MiniMap";
 import { lodOf } from "@/lib/vansh/lod";
@@ -109,7 +109,7 @@ export default function TreeView() {
     if (stageRef.current) stageRef.current.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.k})`;
     if (stageRef.current && stageRef.current.dataset.lod !== lodOf(v.k)) stageRef.current.dataset.lod = lodOf(v.k);
     stageRef.current?.style.setProperty("--ik", String(1 / v.k));
-    if (zrRef.current) zrRef.current.value = String(Math.round(v.k * 100));
+    if (zrRef.current) zrRef.current.value = np(Math.round(v.k * 100));
     mmUpd.current?.();
   };
   const mmCenter = (lx: number, ly: number) => {
@@ -279,7 +279,7 @@ export default function TreeView() {
     document.addEventListener("fullscreenchange", onFs);
     const zr = zrRef.current!;
     const onZr = () => {
-      const val = parseFloat(zr.value);
+      const val = parseFloat(na(zr.value));
       if (val > 0) zoomAt(Math.min(250, Math.max(2, val)) / 100 / V.current.k, ch.clientWidth / 2, ch.clientHeight / 2);
       else applyV();
     };
@@ -476,7 +476,7 @@ export default function TreeView() {
         />
         <span className="zpill" role="group" aria-label="जुम">
           <button className="ghost dsk" aria-label="सानो" onClick={() => mid(0.9)}>−</button>
-          <input type="number" id="zr" ref={zrRef} min={2} max={250} step={5} inputMode="numeric" aria-label="जुम प्रतिशत" title="जुम % लेखेर Enter थिच्नुहोस्" />
+          <input type="text" id="zr" ref={zrRef} inputMode="numeric" size={4} aria-label="जुम प्रतिशत" title="जुम % लेखेर Enter थिच्नुहोस्" />
           <span className="mut zp">%</span>
           <button className="ghost dsk" aria-label="ठूलो" onClick={() => mid(1.1)}>+</button>
           <button className="ghost dsk zreset" aria-label="जुम १००% मा फर्काउने" title="१००% मा फर्काउने" onClick={() => mid(1 / (V.current.k || 1))}>१००%</button>

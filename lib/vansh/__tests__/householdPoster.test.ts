@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { family } from "./fixtures";
+import { family, person } from "./fixtures";
 import { createGraph } from "../graph";
-import { householdPosterSvg } from "../householdPoster";
+import { householdPosterSvg, posterRel } from "../householdPoster";
 
 describe("household poster", () => {
   const g = createGraph(family());
@@ -29,5 +29,35 @@ describe("household poster", () => {
     expect(full).not.toContain('data-slot="father"');
     expect(full).toContain('data-slot="sib"');
     expect(householdPosterSvg(g, "ram", { nm: (p) => p.name, screen: true }).svg).not.toContain("data-slot");
+  });
+});
+
+describe("poster: मावली side and many children", () => {
+  const mk = (kids = 6) => {
+    const ps = [
+      person({ id: "gf", name: "गोपाल", gender: "M", spouse_id: "gm" }),
+      person({ id: "gm", name: "लक्ष्मी", gender: "F", spouse_id: "gf" }),
+      person({ id: "mgf", name: "रामप्रसाद", gender: "M", spouse_id: "mgm" }),
+      person({ id: "mgm", name: "सावित्री", gender: "F", spouse_id: "mgf" }),
+      person({ id: "f", name: "हरि", gender: "M", father_id: "gf", mother_id: "gm", spouse_id: "m" }),
+      person({ id: "m", name: "गीता", gender: "F", father_id: "mgf", mother_id: "mgm", spouse_id: "f" }),
+      person({ id: "me", name: "राम", gender: "M", father_id: "f", mother_id: "m", birth_bs: "2025-01-01" }),
+      ...Array.from({ length: kids }, (_, i) => person({ id: "k" + i, name: "सन्तान" + i, father_id: "me", birth_bs: `${2050 + i}-01-01` })),
+    ];
+    return createGraph(ps);
+  };
+  it("shows both sets of grandparents, the mother's side called मावली", () => {
+    const g = mk();
+    const r = householdPosterSvg(g, "me", { nm: (p) => p.name });
+    ["gf", "gm", "mgf", "mgm"].forEach((id) => expect(r.ids).toContain(id));
+    expect(posterRel(g, "me").mgf).toBe("मावली हजुरबुबा");
+    expect(posterRel(g, "me").gm).toBe("हजुरआमा");
+  });
+  it("wraps more than four children onto a second line (all still drawn, poster taller)", () => {
+    const g = mk();
+    const few = householdPosterSvg(mk(4), "me", { nm: (p) => p.name });
+    const r = householdPosterSvg(g, "me", { nm: (p) => p.name });
+    for (let i = 0; i < 6; i++) expect(r.ids).toContain("k" + i);
+    expect(r.h).toBeGreaterThan(few.h);
   });
 });

@@ -2,7 +2,7 @@
 // Admin → ⬇ डाउनलोड अनुरोध: members ask to download the whole tree (JPG / SVG / PDF / Excel); the admin approves for N days.
 import React, { useCallback, useEffect, useState } from "react";
 import { useVansh } from "./VanshContext";
-import { np } from "@/lib/vansh/text";
+import { na, np } from "@/lib/vansh/text";
 import { neStamp } from "@/lib/vansh/bs";
 
 interface DReq { id: string; status: string; reason: string | null; created_at: string; expires_at: string | null; user_name: string }
@@ -49,7 +49,7 @@ export function DownloadRequestsPanel({ onCount }: { onCount?: (n: number) => vo
           ⬇ <b>{r.user_name}</b> ले पूरा वंशावली डाउनलोड गर्न अनुरोध गरे ({D(r.created_at)})
           {r.reason && <p className="mut">कारण: {r.reason}</p>}
           <div className="row" style={{ alignItems: "center", flexWrap: "wrap", gap: ".5rem" }}>
-            <label>अवधि (दिन): <input type="number" min={1} max={365} value={days[r.id] ?? "7"} onChange={(e) => setDays({ ...days, [r.id]: e.target.value })} style={{ width: "5rem" }} /></label>
+            <label>अवधि (दिन): <input type="text" inputMode="numeric" aria-label="अवधि दिनमा" value={np(days[r.id] ?? "7")} onChange={(e) => setDays({ ...days, [r.id]: na(e.target.value).replace(/\D/g, "").slice(0, 3) })} style={{ width: "5rem" }} /></label>
             <button onClick={() => review(r.id, true)}>स्वीकृत गर्ने</button>
             <button className="bad" onClick={() => review(r.id, false)}>अस्वीकार</button>
           </div>
