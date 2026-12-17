@@ -7,7 +7,7 @@ import type { Layout } from "@/lib/vansh/layout";
 interface View { x: number; y: number; k: number }
 const MAXW = 200, MAXH = 112; // drawing space of the box (CSS sets the real size, smaller on phones); the drawing is centred in it
 const STRETCH = 10; // a very wide tree is stretched up to this much along its short side, so the generations stay visible
-const LENS_CARDS = 2.4, LENS_ASPECT = 1.05, SNAP = 6; // the magnifier is a real-size piece of the chart (about 2.4 cards across) that snaps to the card closest to the finger; on release the chart lands on it if it is within SNAP card widths
+const LENS_CARDS = 5.5, LENS_ASPECT = 1.05; // the magnifier is a real piece of the chart, about 5.5 cards across (≈30 % size on a desktop), centred exactly where the finger is: no snapping, so it glides
 
 export default function MiniMap({ layout, cardH, view, size, centerAt, register }: {
   layout: Layout;
@@ -26,6 +26,8 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
   const wrap = useRef<HTMLDivElement>(null);
   const frame = useRef<SVGRectElement>(null);
   const down = useRef(false);
+  const pend = useRef<{ x: number; y: number } | null>(null);
+  const raf = useRef(0);
   const [lens, setLens] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -50,8 +52,9 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
   const go = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = (box.current ?? e.currentTarget).getBoundingClientRect();
     const x = Math.min(W, Math.max(0, vbx + ((e.clientX - r.left) / (r.width || 1)) * vbw)), y = Math.min(H, Math.max(0, vby + ((e.clientY - r.top) / (r.height || 1)) * vbh));
-    setLens({ x, y });
-    centerAt(x, y);
+    // one update per frame, however fast the finger moves
+    pend.current = { x, y };
+    if (!raf.current) raf.current = requestAnimationFrame(() => { raf.current = 0; const q = pend.current; if (q) { setLens(q); centerAt(q.x, q.y); } });
   };
   // a tree this wide cannot be pointed at exactly (one pixel of the map is hundreds of chart pixels), so the magnifier snaps to the closest person
   // and shows that person's surroundings (parents above, children below) at a readable size
@@ -64,15 +67,15 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
     }
     return best ? { c: best, d: bd } : null;
   };
-  const near = lens ? nearest(lens.x, lens.y) : null;
+  const near = lens ? nearest(lens.x, lens.y) : null; // only outlined in the magnifier, never jumped to
   const release = () => {
     down.current = false;
-    if (near && near.d <= SNAP) centerAt(near.c.x + dims.cw / 2, near.c.y + cardH / 2);
+    pend.current = null;
     setLens(null);
   };
   const lw = dims.cw * LENS_CARDS, lh = lw * LENS_ASPECT;
-  const fx = near ? near.c.x + dims.cw / 2 : 0, fy = near ? near.c.y + cardH / 2 : 0;
-  const inWin = near ? cards.filter((c) => c.x + dims.cw >= fx - lw / 2 && c.x <= fx + lw / 2 && c.y + cardH >= fy - lh / 2 && c.y <= fy + lh / 2) : [];
+  const fx = lens?.x ?? 0, fy = lens?.y ?? 0;
+  const inWin = lens ? cards.filter((c) => c.x + dims.cw >= fx - lw / 2 && c.x <= fx + lw / 2 && c.y + cardH >= fy - lh / 2 && c.y <= fy + lh / 2) : [];
   const nameLines = (n: string): string[] => {
     const t = (n || "").trim(), ch = Array.from(t);
     if (ch.length <= 10) return [t];
@@ -104,25 +107,26 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
         ))}
         <rect ref={frame} className="mm-view" />
       </svg>
-      {near && (
+      {lens && near && (
         <svg className="mm-lens" viewBox={`${fx - lw / 2} ${fy - lh / 2} ${lw} ${lh}`} aria-hidden="true">
           {inWin.map((c) => {
             const par = cardPos[c.p.father_id ?? ""] ?? cardPos[c.p.mother_id ?? ""];
             if (!par) return null;
             const x1 = c.x + dims.cw / 2, y1 = c.y, x2 = par.x + dims.cw / 2, y2 = par.y + cardH, my = (y1 + y2) / 2;
-            return <path key={"l" + c.p.id} d={`M${x1} ${y1} V${my} H${x2} V${y2}`} fill="none" stroke="#8a8f80" strokeWidth={4} />;
+            return <path key={"l" + c.p.id} d={`M${x1} ${y1} V${my} H${x2} V${y2}`} fill="none" stroke="#8a8f80" strokeWidth={6} />;
           })}
           {inWin.map((c) => {
             const t = nameLines(c.p.name), cls = c.p.gender === "F" ? "f" : c.p.gender === "M" ? "m" : "o", fs = cardH * 0.3;
             return (
               <g key={c.p.id} opacity={c.p.id === near.c.p.id ? 1 : 0.85}>
-                <rect x={c.x} y={c.y} width={dims.cw} height={cardH} rx={cardH * 0.12} className={cls} stroke={c.p.id === near.c.p.id ? "#d9b36a" : "none"} strokeWidth={c.p.id === near.c.p.id ? 7 : 0} />
+                <rect x={c.x} y={c.y} width={dims.cw} height={cardH} rx={cardH * 0.12} className={cls} stroke={c.p.id === near.c.p.id ? "#d9b36a" : "none"} strokeWidth={c.p.id === near.c.p.id ? 12 : 0} />
                 {t.map((ln, i) => (
                   <text key={i} x={c.x + dims.cw / 2} y={c.y + cardH / 2 + fs * 0.35 + (i - (t.length - 1) / 2) * fs * 1.2} textAnchor="middle" fontSize={fs} fill="#fff">{ln}</text>
                 ))}
               </g>
             );
           })}
+          <path d={`M${fx - lw * 0.05} ${fy} h${lw * 0.1} M${fx} ${fy - lh * 0.05} v${lh * 0.1}`} stroke="#d62d20" strokeWidth={lw * 0.008} />
         </svg>
       )}
     </div>
