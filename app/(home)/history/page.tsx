@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import PageShell from "@/components/site/PageShell";
 import HistoryPage from "@/components/history/HistoryPage";
-import HeritageRoute from "@/components/site/HeritageRoute";
 
 export const metadata: Metadata = {
   title: "इतिहास",
@@ -12,7 +11,6 @@ export default function Page() {
   return (
     <PageShell active="history">
       <HistoryPage />
-      <HeritageRoute />
     </PageShell>
   );
 }

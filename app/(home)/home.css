@@ -418,3 +418,8 @@ dialog.arch::backdrop { background: rgba(0,0,0,.45); }
 
 .faq-hint { text-align: center; margin: 0; padding: 1.4rem 1rem 2rem; color: var(--c-green); }
 .faq-hint a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* members-only ancestral route, inside "पश्चिमबाट पूर्वतिर" */
+.heritage { margin: 1.4rem 0 1.8rem; }
+.heritage > h3 { margin: 0 0 .2rem; font-size: 1.25rem; }
+.heritage .geo-maps > .mut { grid-column: 1 / -1; }
