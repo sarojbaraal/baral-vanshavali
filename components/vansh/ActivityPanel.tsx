@@ -2,6 +2,7 @@
 // Admin: which member opened the app / which profiles, and when. Data comes from member_activity via admin_activity().
 import { neStamp } from "@/lib/vansh/bs";
 import React, { useEffect, useState } from "react";
+import "./activity.css";
 import { np } from "@/lib/vansh/text";
 import { useVansh } from "./VanshContext";
 
@@ -14,6 +15,8 @@ export function ActivityPanel() {
   const { db } = useVansh();
   const [days, setDays] = useState(30);
   const [who, setWho] = useState("");
+  const [page, setPage] = useState(0);
+  const [per, setPer] = useState(5);
   const [d, setD] = useState<{ users: Row[]; recent: Ev[] } | null>(null);
   const [err, setErr] = useState("");
   useEffect(() => {
@@ -28,6 +31,9 @@ export function ActivityPanel() {
   if (err) return <div className="card">⚠ {err}</div>;
   if (!d) return <div className="card">लोड हुँदैछ…</div>;
   const ev = d.recent.filter((e) => !who || e.user_id === who);
+  const pages = Math.max(1, Math.ceil(ev.length / per));
+  const pg = Math.min(page, pages - 1);
+  const shown = ev.slice(pg * per, pg * per + per);
   return (
     <>
       <p className="mut">
@@ -35,36 +41,42 @@ export function ActivityPanel() {
       </p>
       <div className="rchips">
         {[7, 30, 90].map((n) => (
-          <button key={n} className={`ghost ${days === n ? "on" : ""}`} onClick={() => setDays(n)}>पछिल्लो {np(n)} दिन</button>
+          <button key={n} className={`ghost ${days === n ? "on" : ""}`} onClick={() => { setDays(n); setPage(0); }}>पछिल्लो {np(n)} दिन</button>
         ))}
       </div>
-      <div className="hscroll">
-        <table className="tbl">
-          <thead>
-            <tr><th>सदस्य</th><th>पछिल्लो लगइन</th><th>पछिल्लो सक्रियता</th><th>एप खोलेको</th><th>हेरेका प्रोफाइल</th></tr>
-          </thead>
-          <tbody>
-            {d.users.map((u) => (
-              <tr key={u.user_id} className={who === u.user_id ? "on" : ""}>
-                <td><button className="ghost" onClick={() => setWho(who === u.user_id ? "" : u.user_id)}>{u.name}</button></td>
-                <td>{when(u.last_login)}</td>
-                <td>{when(u.last_seen)}</td>
-                <td>{np(u.visits)}</td>
-                <td>{np(u.profiles)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="act-users">
+        {d.users.map((u) => (
+          <li key={u.user_id} className={who === u.user_id ? "on" : ""}>
+            <button className="ghost act-name" aria-pressed={who === u.user_id} onClick={() => { setWho(who === u.user_id ? "" : u.user_id); setPage(0); }}>{u.name}</button>
+            <dl>
+              <div><dt>पछिल्लो लगइन</dt><dd>{when(u.last_login)}</dd></div>
+              <div><dt>पछिल्लो सक्रियता</dt><dd>{when(u.last_seen)}</dd></div>
+              <div><dt>एप खोलेको</dt><dd>{np(u.visits)}</dd></div>
+              <div><dt>हेरेका प्रोफाइल</dt><dd>{np(u.profiles)}</dd></div>
+            </dl>
+          </li>
+        ))}
+      </ul>
       <h3>{who ? "यो सदस्यका पछिल्ला गतिविधि" : "पछिल्ला गतिविधि"}</h3>
       {ev.length ? (
-        <ul className="plain">
-          {ev.map((e, i) => (
-            <li key={i}>
-              {when(e.at)} · {e.user_name} {e.kind === "visit" ? "ले एप खोल्यो" : `ले ${e.person_name || "एक व्यक्ति"} को प्रोफाइल हेर्‍यो`}
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="plain act-ev">
+            {shown.map((e, i) => (
+              <li key={pg * per + i}>
+                <small className="mut">{when(e.at)}</small>
+                <span>{e.user_name} {e.kind === "visit" ? "ले एप खोल्यो" : `ले ${e.person_name || "एक व्यक्ति"} को प्रोफाइल हेर्‍यो`}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="act-pg">
+            <button className="ghost" disabled={pg === 0} onClick={() => setPage(pg - 1)}>← अघिल्लो</button>
+            <span className="mut">{np(pg + 1)} / {np(pages)}</span>
+            <button className="ghost" disabled={pg >= pages - 1} onClick={() => setPage(pg + 1)}>अर्को →</button>
+            <select aria-label="एक पेजमा कति" value={per} onChange={(e) => { setPer(Number(e.target.value)); setPage(0); }}>
+              {[5, 10, 20].map((n) => <option key={n} value={n}>{np(n)} वटा</option>)}
+            </select>
+          </div>
+        </>
       ) : <div className="card">रेकर्ड छैन। सदस्यहरूले एप खोल्दै जाँदा यहाँ देखिन थाल्छ।</div>}
     </>
   );
