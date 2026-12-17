@@ -17,14 +17,15 @@ export default function HeritageRoute() {
     return () => { off = true; };
   }, [signedIn]);
   if (!signedIn || !items.length) return null;
+  // sits inside the "पश्चिमबाट पूर्वतिर" section of the history page (members only)
   return (
-    <section className="hist" aria-label="पुर्खाको बाटो">
-      <div className="geo-maps" style={{ ["--cy" as string]: "#2f4a2d", ["--mg" as string]: "#b8732a", maxWidth: 980, margin: "1.5rem auto", padding: "0 1rem" }}>
-        <h2>पुर्खाको बाटो</h2>
+    <div className="heritage" style={{ ["--cy" as string]: "#2f4a2d", ["--mg" as string]: "#b8732a" }}>
+      <h3>पुर्खाको बाटो</h3>
+      <div className="geo-maps">
         <RouteMap title="विश्व" items={items} scope="world" />
         <RouteMap title="नेपाल" items={items} scope="nepal" note="एउटै ठाउँबाट धेरैतिर छरिएको भए हरेक शाखा आफ्नै तीरले देखिन्छ।" />
         <p className="mut" style={{ lineHeight: 1.7 }}>{heritageSummary(items)}</p>
       </div>
-    </section>
+    </div>
   );
 }

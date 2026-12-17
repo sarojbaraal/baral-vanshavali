@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { BROTHERS, DOCS, FIXES, IDENTITY, LADDER, SOURCES, SPREAD, STAGES } from "@/lib/vansh/intro";
+import HeritageRoute from "@/components/site/HeritageRoute";
 import ArchiveSend from "@/components/site/ArchiveSend";
 import { Lightbox, Route, Scan, Stage, Tag, type Zoom } from "./HistoryParts";
 
@@ -33,6 +34,14 @@ export default function HistoryPage() {
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, []);
+  useEffect(() => {
+    const bar = document.querySelector<HTMLElement>(".toc.stick");
+    const chip = bar?.querySelector<HTMLElement>("a.on");
+    if (!bar || !chip) return;
+    // slide the bar itself (not the page) so the lit chip stays visible
+    const left = chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2;
+    bar.scrollTo({ left: Math.max(0, left), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [at]);
   const cur = BROTHERS.find((b) => b.sur === open) || BROTHERS[2];
   const rootPaper: Zoom = { src: "/vansh/baral-tree-root.jpg", alt: "घृतकौशिक गोत्रीय बरालको मूल आधार — वंशवृक्ष", w: 1200, h: 2046 };
 
@@ -150,6 +159,7 @@ export default function HistoryPage() {
         <h2 id="h-rt">पश्चिमबाट पूर्वतिर</h2>
         <p className="lede">अछामको बारलाबाट सुरु भएर आजसम्म आइपुग्दा बरालहरू मुख्यत: यी ठाउँ हुँदै फैलिएको देखिन्छ।</p>
         <Route />
+        <HeritageRoute />
         <div className="regions">
           {SPREAD.map((s) => (
             <details key={s.h} open>
