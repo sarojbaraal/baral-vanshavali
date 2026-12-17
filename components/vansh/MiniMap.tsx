@@ -5,8 +5,9 @@ import React, { useEffect, useRef, useState } from "react";
 import type { Layout } from "@/lib/vansh/layout";
 
 interface View { x: number; y: number; k: number }
-const MAXW = 168, MAXH = 96; // the box is always this size; the drawing is centred in it
-const LW = 168, LH = 112, LZ = 3.2; // the magnifier shown beside the map while a finger is on it
+const MAXW = 200, MAXH = 112; // drawing space of the box (CSS sets the real size, smaller on phones); the drawing is centred in it
+const STRETCH = 10; // a very wide tree is stretched up to this much along its short side, so the generations stay visible
+const NEAR_N = 6, SNAP = 6; // the magnifier lists the NEAR_N cards closest to the finger; on release the chart lands on the closest one if it is within SNAP card widths
 
 export default function MiniMap({ layout, cardH, view, size, centerAt, register }: {
   layout: Layout;
@@ -18,7 +19,9 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
 }) {
   const { W, H, cards, dims } = layout;
   const s = Math.min(MAXW / W, MAXH / H);
-  const ox = (MAXW - W * s) / 2, oy = (MAXH - H * s) / 2;
+  const sx = Math.min(MAXW / W, s * STRETCH), sy = Math.min(MAXH / H, s * STRETCH);
+  const ox = (MAXW - W * sx) / 2, oy = (MAXH - H * sy) / 2;
+  const vbx = -ox / sx, vby = -oy / sy, vbw = MAXW / sx, vbh = MAXH / sy;
   const box = useRef<SVGSVGElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const frame = useRef<SVGRectElement>(null);
@@ -46,13 +49,23 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
   if (cards.length < 12 || !isFinite(s)) return null;
   const go = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = (box.current ?? e.currentTarget).getBoundingClientRect();
-    const x = Math.min(W, Math.max(0, (e.clientX - r.left - ox) / s)), y = Math.min(H, Math.max(0, (e.clientY - r.top - oy) / s));
+    const x = Math.min(W, Math.max(0, vbx + ((e.clientX - r.left) / (r.width || 1)) * vbw)), y = Math.min(H, Math.max(0, vby + ((e.clientY - r.top) / (r.height || 1)) * vbh));
     setLens({ x, y });
     centerAt(x, y);
   };
-  // the magnifier: a close-up of the spot being pointed at, drawn beside the map where the finger is not
-  const lw = LW / (s * LZ), lh = LH / (s * LZ);
-  const near = lens ? cards.filter((c) => c.x + dims.cw >= lens.x - lw / 2 && c.x <= lens.x + lw / 2 && c.y + cardH >= lens.y - lh / 2 && c.y <= lens.y + lh / 2) : [];
+  // a tree this wide cannot be pointed at exactly (one pixel of the map is hundreds of chart pixels), so the finger gets a list of the closest people
+  const rowH = cardH * 1.8;
+  const nearest = (lx: number, ly: number) =>
+    cards
+      .map((c) => ({ c, d: Math.hypot((c.x + dims.cw / 2 - lx) / dims.cw, (c.y + cardH / 2 - ly) / rowH) }))
+      .sort((p, q) => p.d - q.d)
+      .slice(0, NEAR_N);
+  const near = lens ? nearest(lens.x, lens.y) : [];
+  const release = () => {
+    down.current = false;
+    if (lens && near[0] && near[0].d <= SNAP) centerAt(near[0].c.x + dims.cw / 2, near[0].c.y + cardH / 2);
+    setLens(null);
+  };
   return (
     <div
       ref={wrap}
@@ -60,7 +73,6 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
       role="img"
       aria-label="वृक्षको सानो नक्सा — थिचेर वा तानेर त्यहाँ जानुहोस्"
       title="सानो नक्सा: थिच्नुहोस् वा तान्नुहोस्"
-      style={{ width: MAXW, height: MAXH }}
       onPointerDown={(e) => {
         e.stopPropagation();
         down.current = true;
@@ -68,26 +80,25 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
         go(e);
       }}
       onPointerMove={(e) => { if (down.current) go(e); }}
-      onPointerUp={() => { down.current = false; setLens(null); }}
+      onPointerUp={release}
       onPointerCancel={() => { down.current = false; setLens(null); }}
       onClick={(e) => e.stopPropagation()}
     >
-      <svg ref={box} width={MAXW} height={MAXH} viewBox={`${-ox / s} ${-oy / s} ${MAXW / s} ${MAXH / s}`} aria-hidden="true">
+      <svg ref={box} viewBox={`${vbx} ${vby} ${vbw} ${vbh}`} preserveAspectRatio="none" aria-hidden="true">
         {cards.map((c) => (
           <rect key={c.p.id} x={c.x} y={c.y} width={dims.cw} height={cardH} className={c.p.gender === "F" ? "f" : c.p.gender === "M" ? "m" : "o"} />
         ))}
         <rect ref={frame} className="mm-view" />
       </svg>
       {lens && (
-        <svg className="mm-lens" width={LW} height={LH} viewBox={`${lens.x - lw / 2} ${lens.y - lh / 2} ${lw} ${lh}`} aria-hidden="true">
-          {near.map((c) => (
-            <g key={c.p.id}>
-              <rect x={c.x} y={c.y} width={dims.cw} height={cardH} rx={cardH * 0.12} className={c.p.gender === "F" ? "f" : c.p.gender === "M" ? "m" : "o"} />
-              <text x={c.x + dims.cw / 2} y={c.y + cardH / 2 + cardH * 0.12} textAnchor="middle" fontSize={cardH * 0.34} fill="#fff">{Array.from(c.p.name || "").slice(0, 9).join("")}</text>
-            </g>
+        <ul className="mm-lens" aria-hidden="true">
+          {near.map(({ c }, i) => (
+            <li key={c.p.id} className={i === 0 ? "first" : ""}>
+              <i className={c.p.gender === "F" ? "f" : c.p.gender === "M" ? "m" : "o"} />
+              <span>{c.p.name}</span>
+            </li>
           ))}
-          <path d={`M${lens.x - lw * 0.06} ${lens.y} h${lw * 0.12} M${lens.x} ${lens.y - lh * 0.1} v${lh * 0.2}`} stroke="#d62d20" strokeWidth={lw * 0.012} />
-        </svg>
+        </ul>
       )}
     </div>
   );

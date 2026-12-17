@@ -47,7 +47,8 @@ export default function TreeView() {
     setCollapsedState(s);
   }, []);
 
-  const [mode, setMode] = useState<"mine" | "all">(myPosId && byId[myPosId] ? "mine" : "all");
+  const [mode, setMode] = useState<"mine" | "all">("all");
+  // the whole tree opens first (a new member must see that the tree is complete); the view lands on the member's own card at a readable size
   // "my branch" shows one household only: grandparents, parents, brothers and sisters and their descendants
   const show = useMemo(() => (mode === "mine" && myPosId && byId[myPosId] ? householdOf(g, myPosId) : null), [mode, g, myPosId, byId]);
   const layout = useMemo(() => computeLayout(g, collapsed, SCREEN_DIMS, show), [g, collapsed, show]);
@@ -432,12 +433,14 @@ export default function TreeView() {
       afterDraw.current = home;
     }
   };
+  // whole tree on screen, but zoomed to a readable size over the member's own card (fit-all makes the cards unreadable dots)
+  const overMe = () => (myPosId && byId[myPosId] ? focusOn(myPosId, 0.7) : fit());
   // the "my branch" / "whole tree" switch (desktop: two buttons in the toolbar; phone: one entry in the ⋯ menu)
   const toggleMode = () => {
     if (mode === "mine") {
       setMode("all");
       setCollapsed(new Set());
-      afterDraw.current = fit;
+      afterDraw.current = overMe;
     } else {
       setMode("mine");
       compact();
@@ -488,7 +491,7 @@ export default function TreeView() {
           <button className={mode === "mine" ? "on" : ""} aria-pressed={mode === "mine"} disabled={!road} title={road ? "आफ्नो एकाघर मात्र: हजुरबुबा-हजुरआमा, बुबा-आमा, दाजुभाइ-दिदीबहिनी र सन्तान" : "प्रोफाइलमा ‘म को हुँ?’ बाट आफ्नो स्थान तोकेपछि"} onClick={() => { setMode("mine"); compact(); }}>
             🌿 मेरो शाखा
           </button>
-          <button className={mode === "all" ? "on" : ""} aria-pressed={mode === "all"} onClick={() => { setMode("all"); setCollapsed(new Set()); afterDraw.current = fit; }}>
+          <button className={mode === "all" ? "on" : ""} aria-pressed={mode === "all"} onClick={() => { setMode("all"); setCollapsed(new Set()); afterDraw.current = overMe; }}>
             🌳 पूरा रुख
           </button>
         </span>
