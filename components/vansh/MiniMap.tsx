@@ -2,7 +2,8 @@
 // Small overview of the whole tree in the corner of the chart: every card as a dot, the part on screen as a frame.
 // Tap or drag on it to move the chart there. It hides itself while the whole tree already fits on screen.
 import React, { useEffect, useRef, useState } from "react";
-import type { Layout } from "@/lib/vansh/layout";
+import { GEN, type Layout } from "@/lib/vansh/layout";
+import { np, yr } from "@/lib/vansh/text";
 
 interface View { x: number; y: number; k: number }
 const MAXW = 200, MAXH = 112; // drawing space of the box (CSS sets the real size, smaller on phones); the drawing is centred in it
@@ -26,6 +27,7 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
   const wrap = useRef<HTMLDivElement>(null);
   const frame = useRef<SVGRectElement>(null);
   const down = useRef(false);
+  const org = useRef<{ cx: number; cy: number; x: number; y: number } | null>(null);
   const pend = useRef<{ x: number; y: number } | null>(null);
   const raf = useRef(0);
   const [lens, setLens] = useState<{ x: number; y: number } | null>(null);
@@ -49,9 +51,15 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
   }, [layout, view, size, register, W, H]);
 
   if (cards.length < 12 || !isFinite(s)) return null;
-  const go = (e: React.PointerEvent<HTMLDivElement>) => {
+  // the first touch lands where the finger is; after that the finger only moves the point by the distance it travels, so it can slide
+  // off the map (below it, say, out of the way) and still steer both sideways and up/down while the map stays in sight
+  const go = (e: React.PointerEvent<HTMLDivElement>, first = false) => {
     const r = (box.current ?? e.currentTarget).getBoundingClientRect();
-    const x = Math.min(W, Math.max(0, vbx + ((e.clientX - r.left) / (r.width || 1)) * vbw)), y = Math.min(H, Math.max(0, vby + ((e.clientY - r.top) / (r.height || 1)) * vbh));
+    const ux = vbw / (r.width || 1), uy = vbh / (r.height || 1);
+    if (first) org.current = { cx: e.clientX, cy: e.clientY, x: vbx + (e.clientX - r.left) * ux, y: vby + (e.clientY - r.top) * uy };
+    const o = org.current;
+    if (!o) return;
+    const x = Math.min(W, Math.max(0, o.x + (e.clientX - o.cx) * ux)), y = Math.min(H, Math.max(0, o.y + (e.clientY - o.cy) * uy));
     // one update per frame, however fast the finger moves
     pend.current = { x, y };
     if (!raf.current) raf.current = requestAnimationFrame(() => { raf.current = 0; const q = pend.current; if (q) { setLens(q); centerAt(q.x, q.y); } });
@@ -71,11 +79,14 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
   const release = () => {
     down.current = false;
     pend.current = null;
+    org.current = null;
     setLens(null);
   };
   const lw = dims.cw * LENS_CARDS, lh = lw * LENS_ASPECT;
   const fx = lens?.x ?? 0, fy = lens?.y ?? 0;
+  const pitch = cardH + dims.vg;
   const inWin = lens ? cards.filter((c) => c.x + dims.cw >= fx - lw / 2 && c.x <= fx + lw / 2 && c.y + cardH >= fy - lh / 2 && c.y <= fy + lh / 2) : [];
+  const inSet = new Set(inWin.map((c) => c.p.id));
   const nameLines = (n: string): string[] => {
     const t = (n || "").trim(), ch = Array.from(t);
     if (ch.length <= 10) return [t];
@@ -94,11 +105,11 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
         e.stopPropagation();
         down.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);
-        go(e);
+        go(e, true);
       }}
       onPointerMove={(e) => { if (down.current) go(e); }}
       onPointerUp={release}
-      onPointerCancel={() => { down.current = false; setLens(null); }}
+      onPointerCancel={release}
       onClick={(e) => e.stopPropagation()}
     >
       <svg ref={box} viewBox={`${vbx} ${vby} ${vbw} ${vbh}`} preserveAspectRatio="none" aria-hidden="true">
@@ -109,20 +120,22 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
       </svg>
       {lens && near && (
         <svg className="mm-lens" viewBox={`${fx - lw / 2} ${fy - lh / 2} ${lw} ${lh}`} aria-hidden="true">
+          {/* the same look as the real chart: striped generation rows, curved lines, white cards with a coloured edge */}
+          {Array.from({ length: Math.ceil(lh / pitch) + 2 }, (_, i) => Math.floor((fy - lh / 2) / pitch) + i).filter((d) => d >= 0 && d % 2 === 0).map((d) => (
+            <rect key={"b" + d} x={fx - lw / 2} y={d * pitch - dims.vg / 2 + 6} width={lw} height={pitch} className="lb" />
+          ))}
+          {layout.lines.filter((l) => inSet.has(l.c)).map((l, i) => <path key={i} d={l.d} className="ll" />)}
           {inWin.map((c) => {
-            const par = cardPos[c.p.father_id ?? ""] ?? cardPos[c.p.mother_id ?? ""];
-            if (!par) return null;
-            const x1 = c.x + dims.cw / 2, y1 = c.y, x2 = par.x + dims.cw / 2, y2 = par.y + cardH, my = (y1 + y2) / 2;
-            return <path key={"l" + c.p.id} d={`M${x1} ${y1} V${my} H${x2} V${y2}`} fill="none" stroke="#8a8f80" strokeWidth={6} />;
-          })}
-          {inWin.map((c) => {
-            const t = nameLines(c.p.name), cls = c.p.gender === "F" ? "f" : c.p.gender === "M" ? "m" : "o", fs = cardH * 0.3;
+            const sel = c.p.id === near.c.p.id, fs = cardH * 0.27, t = nameLines(c.p.name);
+            const yrs = (np(yr(c.p.birth_bs)) || "?") + (c.p.is_living ? "" : " – " + (np(yr(c.p.death_bs)) || "?"));
             return (
-              <g key={c.p.id} opacity={c.p.id === near.c.p.id ? 1 : 0.85}>
-                <rect x={c.x} y={c.y} width={dims.cw} height={cardH} rx={cardH * 0.12} className={cls} stroke={c.p.id === near.c.p.id ? "#d9b36a" : "none"} strokeWidth={c.p.id === near.c.p.id ? 12 : 0} />
+              <g key={c.p.id} className={c.p.is_living ? "lc" : "lc dead"}>
+                <rect x={c.x} y={c.y} width={dims.cw} height={cardH} rx={cardH * 0.14} className="lcb" style={sel ? { stroke: "#b8892f", strokeWidth: 8 } : undefined} />
+                <rect x={c.x} y={c.y + cardH * 0.12} width={9} height={cardH * 0.76} rx={4} fill={GEN[c.d % GEN.length]} />
                 {t.map((ln, i) => (
-                  <text key={i} x={c.x + dims.cw / 2} y={c.y + cardH / 2 + fs * 0.35 + (i - (t.length - 1) / 2) * fs * 1.2} textAnchor="middle" fontSize={fs} fill="#fff">{ln}</text>
+                  <text key={i} x={c.x + dims.cw / 2 + 4} y={c.y + cardH * 0.4 + i * fs * 1.15} textAnchor="middle" fontSize={fs} className="lt">{ln}</text>
                 ))}
+                <text x={c.x + dims.cw / 2 + 4} y={c.y + cardH * 0.4 + t.length * fs * 1.15 + fs * 0.1} textAnchor="middle" fontSize={fs * 0.8} className="ly">{yrs}</text>
               </g>
             );
           })}
