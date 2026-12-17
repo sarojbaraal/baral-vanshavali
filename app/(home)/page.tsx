@@ -132,7 +132,6 @@ export default function HomePage() {
           </figure>
         </div>
         </MemberHero>
-        <Band cls="band-top" />
       </section>
 
       <MemberGeo />
@@ -212,6 +211,8 @@ export default function HomePage() {
       </section>
 
       <p className="faq-hint">कुनै प्रश्न छ? <Link href="/faq">प्रश्नोत्तर हेर्नुहोस्</Link></p>
+
+      <Band cls="band-end" />
     </PageShell>
   );
 }
