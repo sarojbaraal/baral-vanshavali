@@ -1,0 +1,16 @@
+/* admin → सक्रियता: members as stacked cards (no sideways table), recent activity five at a time */
+.act-users { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); max-height: 60vh; overflow: auto; }
+.act-users li { border: 1px solid var(--line-2, rgba(128,128,128,.3)); border-radius: 14px; padding: .55rem .7rem; background: var(--solid, #fff); }
+.act-users li.on { border-color: var(--cy, #b8892f); box-shadow: 0 0 0 2px var(--cy-glow, rgba(184,137,47,.25)); }
+.act-users .act-name { min-height: 44px; padding: 0 .2rem; font-weight: 700; font-size: 1rem; width: 100%; text-align: left; justify-content: flex-start; }
+.act-users dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .35rem .8rem; }
+.act-users dl div { min-width: 0; }
+.act-users dt { font-size: .74rem; color: var(--mut, #6b7280); }
+.act-users dd { margin: 0; font-size: .86rem; overflow-wrap: anywhere; }
+.act-ev li { display: grid; gap: .1rem; }
+.act-pg { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .6rem; }
+.act-pg button, .act-pg select { min-height: 44px; }
+.act-pg select { padding: 0 .6rem; }
+.act-users .act-name { border: 0; background: none; box-shadow: none; border-radius: 8px; }
+.act-users li.on .act-name { color: var(--cy, #b8892f); }
+.act-pg select { width: auto; padding: 0 1.8rem 0 .8rem; }
