@@ -423,3 +423,8 @@ dialog.arch::backdrop { background: rgba(0,0,0,.45); }
 .heritage { margin: 1.4rem 0 1.8rem; }
 .heritage > h3 { margin: 0 0 .2rem; font-size: 1.25rem; }
 .heritage .geo-maps > .mut { grid-column: 1 / -1; }
+
+/* the four promises now close the page, just above the footer */
+.band-end { margin-top: 2.4rem; }
+.hero-side .wc h2 small { display: none; }
+.hero-side .wc { padding: .6rem .85rem .7rem; }

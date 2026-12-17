@@ -79,3 +79,14 @@
 .wc-ask b { color: var(--w-acc); }
 @media (max-width: 520px) { .wc-go { flex-basis: 100%; } .wc-skip, .wc-back { flex: 1; } }
 .hm .wc .proof2.off::after { content: "मिति लेखेपछि छान्नुहोस्"; align-self: center; margin: 0 .6rem 0 .4rem; font-size: .72rem; color: var(--w-mut); }
+
+/* tighter card: less height on the home hero and in profiles */
+.wc { padding: .65rem .9rem .75rem; margin-bottom: .6rem; }
+.wc-bar { margin: .35rem 0 .55rem; height: 5px; }
+.wc-body { gap: .5rem; }
+.wc-who { margin: 0; }
+.wc-ask { margin: 0 0 .4rem; line-height: 1.55; }
+.wc input { min-height: 40px; padding: .35rem .65rem; }
+.wc-act { margin-top: .55rem; gap: .45rem; }
+.wc-act button { min-height: 40px; padding: .25rem .9rem; font-size: .92rem; }
+.wc-n { margin-top: .4rem; font-size: .8rem; }
