@@ -205,7 +205,7 @@ export function AcctDialog({ onDone }: { onDone: () => void }) {
 const EXT: Record<string, string> = { "image/svg+xml": "svg", "image/png": "png", "image/webp": "webp", "image/jpeg": "jpg" };
 
 export function AvatarsDialog() {
-  const { db, closeDialog, toast } = useVansh();
+  const { db, toast } = useVansh();
   const [busy, setBusy] = useState<"M" | "F" | null>(null);
   const [err, setErr] = useState("");
   const site = useSyncExternalStore(subscribeSiteAvatars, getSiteAvatars, () => ({}) as SiteAvatars);
@@ -265,9 +265,6 @@ export function AvatarsDialog() {
         ))}
       </div>
       <div className="msg">{err}</div>
-      <div className="row">
-        <button className="ghost" onClick={closeDialog}>बन्द</button>
-      </div>
     </>
   );
 }

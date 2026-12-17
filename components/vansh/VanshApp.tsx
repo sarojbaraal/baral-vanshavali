@@ -25,6 +25,7 @@ import { BranchStaffDialog } from "./BranchStaff";
 import OverviewView from "./OverviewView";
 import { AnchorDialog, PasswordDialog, PersonForm } from "./PersonDialogs";
 import { useDailyEvents, useTodayLabel } from "./HeroAi";
+import { neStamp } from "@/lib/vansh/bs";
 
 const APP_VER = process.env.NEXT_PUBLIC_APP_VER || "dev";
 
@@ -301,7 +302,7 @@ function Shell() {
           )}
           {outbox.filter((i) => i.error).map((i) => (
             <div key={i.id} className="offe">
-              ⚠ पठाउन सकिएन ({new Date(i.ts).toLocaleString("ne-NP")}): {i.error}
+              ⚠ पठाउन सकिएन ({neStamp(i.ts, true)}): {i.error}
               <button className="ghost" onClick={() => discardOutbox(i.id)}>हटाउने</button>
             </div>
           ))}

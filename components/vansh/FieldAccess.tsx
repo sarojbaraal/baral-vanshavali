@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useVansh } from "./VanshContext";
 import { fieldLabel, grantLabel, REQUEST_STATUS } from "@/lib/vansh/privacy";
+import { neStamp } from "@/lib/vansh/bs";
 
 type Incoming = { id: string; person_id: string; person: string; requester: string; requester_person: string | null; fields: string[]; note: string | null };
 type Outgoing = { id: string; person: string; fields: string[]; status: string; duration: string | null };
@@ -51,7 +52,7 @@ export function FieldRequestDialog({ personId, fields, name }: { personId: strin
 
 /** One place for everything about access: requests to me, what I granted, what I asked, what I received. */
 export function AccessDialog() {
-  const { db, closeDialog, toast, reload, perms } = useVansh();
+  const { db, toast, reload, perms } = useVansh();
   const [d, setD] = useState<Data | null>(null);
   const [log, setLog] = useState<LogRow[]>([]);
   const [busy, setBusy] = useState("");
@@ -143,12 +144,11 @@ export function AccessDialog() {
               <span><b>{l.by || "—"}</b> · {l.person} · {KIND[l.kind] || l.kind}
                 {(l.detail.fields || (l.detail.field ? [l.detail.field] : [])).length > 0 && <em className="mut"> ({(l.detail.fields || [l.detail.field!]).map(fieldLabel).join(", ")})</em>}
               </span>
-              <em className="mut">{new Date(l.at).toLocaleDateString("ne-NP")}</em>
+              <em className="mut">{neStamp(l.at)}</em>
             </div>
           ))}
         </>
       )}
-      <div className="row"><button className="ghost" onClick={closeDialog}>बन्द</button></div>
     </div>
   );
 }

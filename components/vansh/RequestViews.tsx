@@ -19,6 +19,7 @@ import { PlaceCleanupPanel } from "./PlaceCleanup";
 import { DownloadRequestsPanel } from "./DownloadRequests";
 import { AnchorRequestsPanel, PreviewAsPanel, ViewRequestsPanel } from "./ViewAccess";
 import { reviewIssues } from "@/lib/vansh/review";
+import { neStamp } from "@/lib/vansh/bs";
 
 function Req({ r, byId }: { r: ChangeRequest; byId: Record<string, VPerson> }) {
   const d = describeRequest(r, byId);
@@ -147,7 +148,7 @@ function MsgRow({ m, onSet, onSent, onDelete }: { m: SiteMsg; onSet: (id: string
         <span className="msg-ico" aria-hidden="true">{m.kind === "problem" ? "⚠" : "✉"}</span>
         <span className="msg-sub">
           <b>{m.subject || (m.kind === "problem" ? "समस्या रिपोर्ट" : "सन्देश")}</b>
-          <small>{who || "—"} · {new Date(m.created_at).toLocaleDateString("ne-NP")}</small>
+          <small>{who || "—"} · {neStamp(m.created_at)}</small>
         </span>
         {m.status === "new" && <span className="msg-tag new">नयाँ</span>}
         {m.status === "done" && <span className="msg-tag">सकियो</span>}
@@ -156,11 +157,11 @@ function MsgRow({ m, onSet, onSent, onDelete }: { m: SiteMsg; onSet: (id: string
       </button>
       {open && (
         <div className="msg-body">
-          <p className="mut">{m.kind === "problem" ? "समस्या" : "सम्पर्क"} · {new Date(m.created_at).toLocaleString("ne-NP")}{m.page ? ` · पृष्ठ: ${m.page}` : ""}</p>
+          <p className="mut">{m.kind === "problem" ? "समस्या" : "सम्पर्क"} · {neStamp(m.created_at, true)}{m.page ? ` · पृष्ठ: ${m.page}` : ""}</p>
           <p style={{ whiteSpace: "pre-wrap" }}>{m.body}</p>
           {(m.replies || []).map((r) => (
             <div key={r.id} className={"ml-msg mine" + (r.status === "failed" ? " failed" : "")}>
-              <div className="ml-meta">{r.by} · {new Date(r.at).toLocaleString("ne-NP")}{r.status === "failed" ? " · ⚠ पठाउन सकिएन" : " · इमेलबाट पठाइयो"}</div>
+              <div className="ml-meta">{r.by} · {neStamp(r.at, true)}{r.status === "failed" ? " · ⚠ पठाउन सकिएन" : " · इमेलबाट पठाइयो"}</div>
               <p>{r.body}</p>
             </div>
           ))}

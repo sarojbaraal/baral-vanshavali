@@ -953,7 +953,7 @@ export function AddMenu({ p }: { p: VPerson }) {
 
 // ---------------- invitation link ----------------
 export function InviteDialog({ p }: { p: VPerson }) {
-  const { db, closeDialog } = useVansh();
+  const { db } = useVansh();
   const [roles, setRoles] = useState<string[]>(["general"]);
   const [err, setErr] = useState("");
   const [link, setLink] = useState("");
@@ -1000,7 +1000,6 @@ export function InviteDialog({ p }: { p: VPerson }) {
         >
           लिंक बनाउने
         </button>
-        <button className="ghost" onClick={closeDialog}>बन्द</button>
       </div>
     </>
   );
@@ -1418,7 +1417,7 @@ function slotTarget(g: ReturnType<typeof useVansh>["g"], me: VPerson, k: SlotKey
 }
 
 export function SlotDialog({ me: who, slot }: { me: VPerson; slot: SlotKey }) {
-  const { g, openDialog, closeDialog } = useVansh();
+  const { g, openDialog } = useVansh();
   const t = slotTarget(g, who, slot);
   if ("broken" in t) {
     return (
@@ -1428,7 +1427,6 @@ export function SlotDialog({ me: who, slot }: { me: VPerson; slot: SlotKey }) {
         <div className="row">
           {t.fix && <button onClick={() => openDialog(<LinkRelationDialog p={t.fix!.anchor} initRel={t.fix!.rel} />)}>पहिले बुबा थप्ने</button>}
           {t.fix && <button className="ghost" onClick={() => openDialog(<LinkRelationDialog p={t.fix!.anchor} initRel="mother" />)}>वा आमा थप्ने</button>}
-          <button className="ghost" onClick={closeDialog}>बन्द</button>
         </div>
       </>
     );
@@ -1438,7 +1436,7 @@ export function SlotDialog({ me: who, slot }: { me: VPerson; slot: SlotKey }) {
 
 /** "+ नपुगेको विवरण थप्नुहोस्": who is already recorded around this person (by name), and what can still be added */
 export function MissingDialog({ p }: { p: VPerson }) {
-  const { g, perms, openDialog, closeDialog } = useVansh();
+  const { g, perms, openDialog } = useVansh();
   const at = (i?: string | null) => (i ? g.byId[i] : undefined);
   const par = at(p.father_id) ?? at(p.mother_id);
   const nm = (x?: VPerson) => (x ? perms.nm(x) : "");
@@ -1471,7 +1469,6 @@ export function MissingDialog({ p }: { p: VPerson }) {
       </ul>
       <div className="row">
         <button className="ghost" onClick={() => openDialog(<PersonForm action="update" p={p} />, true)}>✏ अरू विवरण सच्याउने</button>
-        <button className="ghost" onClick={closeDialog}>बन्द</button>
       </div>
     </>
   );

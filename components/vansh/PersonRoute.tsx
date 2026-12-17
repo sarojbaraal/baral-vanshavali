@@ -11,7 +11,7 @@ import { np } from "@/lib/vansh/text";
 const LEVEL: Record<string, string> = { all: "सबै सदस्य", near: "शाखा र परिवार", family: "परिवार मात्र", me: "आफू र एडमिन मात्र" };
 
 export function PersonRoute({ p, inline = false }: { p: VPerson; inline?: boolean }) {
-  const { db, me, closeDialog } = useVansh();
+  const { db, me } = useVansh();
   const [res, setRes] = useState<{ allowed: boolean; rows?: RouteRow[]; level?: string } | null>(null);
   useEffect(() => {
     let off = false;
@@ -45,7 +45,6 @@ export function PersonRoute({ p, inline = false }: { p: VPerson; inline?: boolea
           {abroad.length > 0 && <RouteMap title="नेपाल बाहिर" items={route} scope="world" note={`नेपाल बाहिर: ${abroad.map((a) => a.name).join(", ")}`} />}
         </>
       )}
-      {!inline && <div className="row"><button className="ghost" onClick={closeDialog}>बन्द</button></div>}
     </>
   );
 }

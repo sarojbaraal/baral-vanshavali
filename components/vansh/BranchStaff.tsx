@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import type { VProfile } from "@/lib/vansh/types";
 import { np } from "@/lib/vansh/text";
 import { useVansh } from "./VanshContext";
+import { neStamp } from "@/lib/vansh/bs";
 
 type Kind = "admin" | "moderator";
 const KIND_L: Record<Kind, string> = { admin: "शाखा-एडमिन", moderator: "शाखा-मोडरेटर" };
@@ -111,7 +112,7 @@ interface Mine { tree_id: string; tree_name: string; staff: { user_id: string; n
 
 /** a शाखा-एडमिन: their own branch(es) */
 export function BranchStaffDialog() {
-  const { db, toast, closeDialog, me } = useVansh();
+  const { db, toast, me } = useVansh();
   const [d, setD] = useState<Mine[] | null>(null);
   const [user, setUser] = useState("");
   const [kind, setKind] = useState<Kind>("moderator");
@@ -168,13 +169,12 @@ export function BranchStaffDialog() {
             <details>
               <summary>मेरा अनुरोध ({np(t.requests.length)})</summary>
               {t.requests.map((r) => (
-                <p className="mut" key={r.id}>{new Date(r.created_at).toLocaleDateString("ne-NP")} · {r.action === "add" ? "थप्ने" : "हटाउने"}: {r.name} ({KIND_L[r.kind]}) — <b>{ST_L[r.status] || r.status}</b></p>
+                <p className="mut" key={r.id}>{neStamp(r.created_at)} · {r.action === "add" ? "थप्ने" : "हटाउने"}: {r.name} ({KIND_L[r.kind]}) — <b>{ST_L[r.status] || r.status}</b></p>
               ))}
             </details>
           )}
         </div>
       ))}
-      <div className="row"><button className="ghost" onClick={closeDialog}>बन्द</button></div>
     </div>
   );
 }

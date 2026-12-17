@@ -6,6 +6,7 @@ import type { VProfile } from "@/lib/vansh/types";
 import { np } from "@/lib/vansh/text";
 import { useVansh } from "./VanshContext";
 import { NumInput, Sx, personOptions, useSx } from "./ui";
+import { neStamp } from "@/lib/vansh/bs";
 
 interface Scope { id: string; user_id: string; user_name: string; root_id: string; root_name: string; mode: "down" | "couple"; note: string | null; expires_at: string | null; created_at: string; count: number; expired: boolean }
 interface Preview { total: number; new: number; names: string[] }
@@ -175,7 +176,7 @@ export function ScopesPanel({ users }: { users: VProfile[] }) {
             <div className="card row scope-row" key={s.id}>
               <span style={{ flex: 1 }}>
                 👥 <b>{s.group_name}</b> को शाखा ({np(s.members)} सदस्य) → 🌿 <b>{s.root_name}</b> · {s.mode === "down" ? `तलका सबै (${np(s.count)} जना)` : "जोडी मात्र"}
-                {s.expires_at && <small className="mut"> · {s.expired ? "म्याद सकियो" : "म्याद: " + new Date(s.expires_at).toLocaleDateString("ne-NP")}</small>}
+                {s.expires_at && <small className="mut"> · {s.expired ? "म्याद सकियो" : "म्याद: " + neStamp(s.expires_at)}</small>}
                 {s.note && <small className="mut"> · {s.note}</small>}
               </span>
               <button className="bad" onClick={() => delGroup(s)}>फिर्ता</button>
@@ -192,7 +193,7 @@ export function ScopesPanel({ users }: { users: VProfile[] }) {
             <div className="row scope-row" key={s.id}>
               <span style={{ flex: 1 }}>
                 🌿 <b>{s.root_name}</b> · {s.mode === "down" ? `तलका सबै (${np(s.count)} जना)` : "जोडी मात्र"}
-                {s.expires_at && <small className="mut"> · {s.expired ? "म्याद सकियो" : "म्याद: " + new Date(s.expires_at).toLocaleDateString("ne-NP")}</small>}
+                {s.expires_at && <small className="mut"> · {s.expired ? "म्याद सकियो" : "म्याद: " + neStamp(s.expires_at)}</small>}
                 {s.note && <small className="mut"> · {s.note}</small>}
               </span>
               <button className="bad" onClick={() => del(s)}>फिर्ता</button>
@@ -206,7 +207,7 @@ export function ScopesPanel({ users }: { users: VProfile[] }) {
           <summary>हालैका परिवर्तन ({np(log.length)})</summary>
           {log.map((l, i) => (
             <p className="mut" key={i}>
-              {new Date(l.at).toLocaleString("ne-NP")} · {l.by}: {l.user_name} — {l.root_name} ({l.mode === "down" ? "तलका सबै" : "जोडी"}) {l.kind === "grant" ? "दिइयो" : "फिर्ता लिइयो"}
+              {neStamp(l.at, true)} · {l.by}: {l.user_name} — {l.root_name} ({l.mode === "down" ? "तलका सबै" : "जोडी"}) {l.kind === "grant" ? "दिइयो" : "फिर्ता लिइयो"}
             </p>
           ))}
         </details>
