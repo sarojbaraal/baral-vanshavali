@@ -1728,5 +1728,5 @@ label.chk input{width:auto}
 .pvfoot { position: sticky; bottom: calc(-1 * var(--dp-t, 1rem)); z-index: 5; margin: 1rem calc(-1 * var(--dp-x, 1rem)) calc(-1 * var(--dp-t, 1rem)); padding: .7rem var(--dp-x, 1rem) var(--dp-t, 1rem); background: var(--solid, #fff); border-top: 1px solid var(--line-2, #d1d5db); }
 .pvfoot .msg:empty { display: none; }
 
-@media (max-width: 900px) { .mm-lens { width: min(300px, calc(100vw - 165px)); right: calc(100% + 8px); top: 0; bottom: auto; } }
+@media (max-width: 900px) { .mm-lens { width: min(250px, calc(100vw - 185px)); right: calc(100% + 8px); top: 0; bottom: auto; } }
 .hid-line > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: .4rem; font-weight: 600; }
