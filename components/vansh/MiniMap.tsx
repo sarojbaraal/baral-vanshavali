@@ -59,7 +59,11 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
     if (first) org.current = { cx: e.clientX, cy: e.clientY, x: vbx + (e.clientX - r.left) * ux, y: vby + (e.clientY - r.top) * uy };
     const o = org.current;
     if (!o) return;
-    const x = Math.min(W, Math.max(0, o.x + (e.clientX - o.cx) * ux)), y = Math.min(H, Math.max(0, o.y + (e.clientY - o.cy) * uy));
+    // up/down: dragging the finger across the whole chart height (not just the small map) sweeps the tree's full depth,
+    // so the finger keeps steering wherever it is on the screen instead of hitting the end after a few pixels
+    const ch = wrap.current?.parentElement?.getBoundingClientRect().height || window.innerHeight;
+    const uyDrag = H / Math.max(200, ch * 0.9);
+    const x = Math.min(W, Math.max(0, o.x + (e.clientX - o.cx) * ux)), y = Math.min(H, Math.max(0, o.y + (e.clientY - o.cy) * uyDrag));
     // one update per frame, however fast the finger moves
     pend.current = { x, y };
     if (!raf.current) raf.current = requestAnimationFrame(() => { raf.current = 0; const q = pend.current; if (q) { setLens(q); centerAt(q.x, q.y); } });
