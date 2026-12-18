@@ -8,7 +8,7 @@ import { np, yr } from "@/lib/vansh/text";
 interface View { x: number; y: number; k: number }
 const MAXW = 200, MAXH = 112; // drawing space of the box (CSS sets the real size, smaller on phones); the drawing is centred in it
 const STRETCH = 10; // a very wide tree is stretched up to this much along its short side, so the generations stay visible
-const LENS_CARDS = 5.5, LENS_ASPECT = 1.05; // the magnifier is a real piece of the chart, about 5.5 cards across (≈30 % size on a desktop), centred exactly where the finger is: no snapping, so it glides
+const LENS_CARDS = 5.5, LENS_ASPECT = 0.525; // the magnifier is a real piece of the chart, about 5.5 cards across (≈30 % size on a desktop), centred exactly where the finger is: no snapping, so it glides
 
 export default function MiniMap({ layout, cardH, view, size, centerAt, register }: {
   layout: Layout;
@@ -131,16 +131,16 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
           ))}
           {layout.lines.filter((l) => inSet.has(l.c)).map((l, i) => <path key={i} d={l.d} className="ll" />)}
           {inWin.map((c) => {
-            const sel = c.p.id === near.c.p.id, fs = cardH * 0.27, t = nameLines(c.p.name);
+            const sel = c.p.id === near.c.p.id, fs = cardH * 0.324, t = nameLines(c.p.name);
             const yrs = (np(yr(c.p.birth_bs)) || "?") + (c.p.is_living ? "" : " – " + (np(yr(c.p.death_bs)) || "?"));
             return (
               <g key={c.p.id} className={c.p.is_living ? "lc" : "lc dead"}>
                 <rect x={c.x} y={c.y} width={dims.cw} height={cardH} rx={cardH * 0.14} className="lcb" style={sel ? { stroke: "#b8892f", strokeWidth: 8 } : undefined} />
                 <rect x={c.x} y={c.y + cardH * 0.12} width={9} height={cardH * 0.76} rx={4} fill={GEN[c.d % GEN.length]} />
                 {t.map((ln, i) => (
-                  <text key={i} x={c.x + dims.cw / 2 + 4} y={c.y + cardH * 0.4 + i * fs * 1.15} textAnchor="middle" fontSize={fs} className="lt">{ln}</text>
+                  <text key={i} x={c.x + dims.cw / 2 + 4} y={c.y + cardH * (t.length === 1 ? 0.46 : 0.27) + i * fs * 1.1} textAnchor="middle" fontSize={fs} className="lt">{ln}</text>
                 ))}
-                <text x={c.x + dims.cw / 2 + 4} y={c.y + cardH * 0.4 + t.length * fs * 1.15 + fs * 0.1} textAnchor="middle" fontSize={fs * 0.8} className="ly">{yrs}</text>
+                <text x={c.x + dims.cw / 2 + 4} y={c.y + cardH * (t.length === 1 ? 0.46 : 0.27) + t.length * fs * 1.05} textAnchor="middle" fontSize={fs * 0.8} className="ly">{yrs}</text>
               </g>
             );
           })}
