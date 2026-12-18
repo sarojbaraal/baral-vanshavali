@@ -1457,7 +1457,12 @@ ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line, rgba(128,1
 
 /* mini-map magnifier: beside the map (left), so the finger on the map never covers it */
 .mm-lens { position: absolute; right: calc(100% + 10px); bottom: 0; width: 300px; height: auto; background: var(--solid); border: 2px solid var(--cy); border-radius: 12px; box-shadow: var(--shadow-lg); pointer-events: none; }
-.mm-lens rect.m { fill: #4f7fb3; } .mm-lens rect.f { fill: #b3577e; } .mm-lens rect.o { fill: #8a8f80; }
+.mm-lens .lb { fill: var(--ink); opacity: .07; }
+.mm-lens .ll { fill: none; stroke: var(--ink-2); stroke-width: 3; opacity: .55; }
+.mm-lens .lcb { fill: var(--solid); stroke: var(--line-2, #d8d2c2); stroke-width: 2; }
+.mm-lens .lc.dead { opacity: .75; }
+.mm-lens .lt { fill: var(--ink); font-weight: 700; }
+.mm-lens .ly { fill: var(--ink-2); }
 
 /* the admin's preview-as banner: always visible, in every tab, so nobody forgets they are looking through someone else's eyes */
 .preview-bar { position: sticky; top: 0; z-index: 90; margin: 0 0 .5rem; border: 2px solid var(--mg); background: #fff4d6; color: #5a3b00; display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; justify-content: center; text-align: center; }
@@ -1723,5 +1728,5 @@ label.chk input{width:auto}
 .pvfoot { position: sticky; bottom: calc(-1 * var(--dp-t, 1rem)); z-index: 5; margin: 1rem calc(-1 * var(--dp-x, 1rem)) calc(-1 * var(--dp-t, 1rem)); padding: .7rem var(--dp-x, 1rem) var(--dp-t, 1rem); background: var(--solid, #fff); border-top: 1px solid var(--line-2, #d1d5db); }
 .pvfoot .msg:empty { display: none; }
 
-@media (max-width: 900px) { .mm-lens { width: min(300px, calc(100vw - 165px)); right: calc(100% + 8px); top: 0; bottom: auto; } }
+@media (max-width: 900px) { .mm-lens { width: min(250px, calc(100vw - 185px)); right: calc(100% + 8px); top: 0; bottom: auto; } }
 .hid-line > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: .4rem; font-weight: 600; }
