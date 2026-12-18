@@ -56,11 +56,11 @@ export default function MiniMap({ layout, cardH, view, size, centerAt, register 
   const go = (e: React.PointerEvent<HTMLDivElement>, first = false) => {
     const r = (box.current ?? e.currentTarget).getBoundingClientRect();
     const ux = vbw / (r.width || 1), uy = vbh / (r.height || 1);
-    // up/down: dragging the finger across the whole chart height (not just the small map) sweeps the tree's full depth.
+    // up/down: dragging the finger across a third of the chart height (not just the small map) sweeps the tree's full depth.
     // The point is moved by each small step the finger takes (not measured from where the touch began), so after the finger has gone past
     // an end and turns back, the point answers at once instead of first "paying back" the overshoot
     const ch = wrap.current?.parentElement?.getBoundingClientRect().height || window.innerHeight;
-    const uyDrag = H / Math.max(200, ch * 0.9);
+    const uyDrag = H / Math.max(120, ch * 0.3);
     if (first || !org.current) org.current = { cx: e.clientX, cy: e.clientY, x: vbx + (e.clientX - r.left) * ux, y: vby + (e.clientY - r.top) * uy };
     const o = org.current;
     const x = Math.min(W, Math.max(0, o.x + (e.clientX - o.cx) * ux)), y = Math.min(H, Math.max(0, o.y + (e.clientY - o.cy) * uyDrag));
