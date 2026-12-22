@@ -3,6 +3,9 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
+  // Demo mode (tools/demo) has no Supabase session to refresh
+  if (process.env.NEXT_PUBLIC_DEMO_API) return NextResponse.next();
+
   let response = NextResponse.next({
     request: {
       headers: request.headers,

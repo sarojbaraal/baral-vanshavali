@@ -1,0 +1,1 @@
+{"name":"vansh-demo-harness","private":true,"type":"module","version":"0.0.0","dependencies":{"@electric-sql/pglite":"^0.6.3"}}
