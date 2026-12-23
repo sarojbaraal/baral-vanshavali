@@ -4,6 +4,8 @@
 import React, { useMemo, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { generateSelfStory } from "@/lib/vansh/aiSummary";
+import { AI_TEXT_ENABLED } from "@/lib/vansh/aiFlag";
+import { factsSummary } from "@/lib/vansh/factsSummary";
 import { adToBsStr, familyEvents, whenLabel, type FamilyEvent } from "@/lib/vansh/events";
 import { neDate } from "@/lib/vansh/bs";
 import { createGraph } from "@/lib/vansh/graph";
@@ -22,9 +24,11 @@ export function HeroStory() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(false);
-  const me = useMemo(() => (d && d.meId ? createGraph(d.people).byId[d.meId] : undefined), [d]);
-  if (!me) return null;
-  const story = me.ai_summary_self || "";
+  const g = useMemo(() => (d ? createGraph(d.people) : null), [d]);
+  const me = d && d.meId && g ? g.byId[d.meId] : undefined;
+  if (!me || !g) return null;
+  // the saved AI story (older) is kept; otherwise a summary is built here from recorded facts
+  const story = me.ai_summary_self || factsSummary(g, me).join(" ");
   const make = async () => {
     setBusy(true);
     setErr("");
@@ -40,7 +44,7 @@ export function HeroStory() {
     <figure className="hp-story">
       <figcaption>तपाईंको कथा</figcaption>
       <blockquote className={open ? "open" : ""}>
-        {story || "तपाईंको परिवार र विवरण हेरेर तपाईंकै बारेमा छोटो कथा लेखिन्छ। नभएको कुरा थप्दैन।"}
+        {story || "रेकर्डमा तपाईंको विवरण थपेपछि यहाँ छोटो सारांश देखिन्छ।"}
       </blockquote>
       {story.length > 170 && (
         <button type="button" className="hp-more" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -48,9 +52,11 @@ export function HeroStory() {
         </button>
       )}
       {!!me.ai_tags?.length && !!story && <p className="hp-tags">{me.ai_tags.map((t) => <span key={t}>#{t}</span>)}</p>}
-      <button type="button" className="hp-act" disabled={busy} onClick={make}>
-        {busy ? "लेख्दै…" : story ? "↻ फेरि लेख्ने" : "मेरो कथा लेख्ने"}
-      </button>
+      {AI_TEXT_ENABLED && (
+        <button type="button" className="hp-act" disabled={busy} onClick={make}>
+          {busy ? "लेख्दै…" : story ? "↻ फेरि लेख्ने" : "मेरो कथा लेख्ने"}
+        </button>
+      )}
       {err && <small role="alert" className="hp-err">{err}</small>}
     </figure>
   );

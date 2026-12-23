@@ -27,6 +27,13 @@ describe("guardDb (preview as someone else is read only)", () => {
     const up = await (db.storage.from("b").upload("p", new Blob()) as unknown as PromiseLike<{ error: { message: string } }>);
     expect(up.error.message).toBe(PREVIEW_MSG);
   });
+  it("in preview: edge functions are refused, otherwise they pass", async () => {
+    const invoke = vi.fn(async () => ({ data: "fn", error: null }));
+    const client = { functions: { invoke } } as unknown as SupabaseClient;
+    expect(await guardDb(client, () => false).functions.invoke("x")).toEqual({ data: "fn", error: null });
+    expect(await guardDb(client, () => true).functions.invoke("x")).toEqual({ data: null, error: { message: PREVIEW_MSG } });
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
   it("the read list has no writing call", () => {
     for (const w of ["set_bio", "submit_request", "review_request", "admin_set_generation", "admin_create_tree", "log_activity", "claim_invite", "mail_send", "tree_staff_request"]) expect(READ_RPC.test(w)).toBe(false);
   });

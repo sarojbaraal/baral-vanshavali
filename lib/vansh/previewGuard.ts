@@ -27,6 +27,11 @@ export function guardDb(db: SupabaseClient, preview: () => boolean): SupabaseCli
           return preview() ? new Proxy(b, { get: (bt, bk) => (["insert", "update", "upsert", "delete"].includes(String(bk)) ? () => blocked() : Reflect.get(bt, bk, bt)) }) : b;
         };
       }
+      if (key === "functions") {
+        // edge functions can write or send mail (generate-ai-insights, reply-message ...): refused while previewing
+        const fn = target.functions;
+        return new Proxy(fn, { get: (t, k) => (k === "invoke" && preview() ? () => Promise.resolve({ data: null, error: { message: PREVIEW_MSG } }) : Reflect.get(t, k, t)) });
+      }
       if (key === "storage") {
         const st = target.storage;
         return new Proxy(st, {

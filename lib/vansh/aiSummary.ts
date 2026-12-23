@@ -2,8 +2,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Graph } from "./graph";
 import type { VPerson } from "./types";
+import { AI_OFF_MSG, AI_TEXT_ENABLED } from "./aiFlag";
 
 export async function generateAiSummary(db: SupabaseClient, g: Pick<Graph, "byId" | "kidsOf">, p: VPerson): Promise<void> {
+  if (!AI_TEXT_ENABLED) throw new Error(AI_OFF_MSG);
   const { data, error } = await db.functions.invoke("generate-ai-insights", {
     body: {
       action: "summarize",
@@ -23,6 +25,7 @@ export async function generateAiSummary(db: SupabaseClient, g: Pick<Graph, "byId
 
 /** "तपाईंको कथा": the second-person summary (the person themselves, or an admin, may create it). Saved by the server. */
 export async function generateSelfStory(db: SupabaseClient, personId: string): Promise<void> {
+  if (!AI_TEXT_ENABLED) throw new Error(AI_OFF_MSG);
   const { data, error } = await db.functions.invoke("generate-ai-insights", { body: { action: "summarize_self", person_id: personId } });
   if (error) {
     // the function answers with a readable Nepali message in the body
@@ -41,6 +44,7 @@ export async function generateSelfStory(db: SupabaseClient, personId: string): P
 /** The long biography for the profile and the printed life-sheet. Written only from recorded facts; saved by the server. */
 /** returns true when the text went to a draft (a self-written bio exists and is left untouched) */
 export async function generateBio(db: SupabaseClient, personId: string): Promise<boolean> {
+  if (!AI_TEXT_ENABLED) throw new Error(AI_OFF_MSG);
   const { data, error } = await db.functions.invoke("generate-ai-insights", { body: { action: "biography", person_id: personId } });
   if (error) {
     let msg = error.message;
@@ -58,6 +62,7 @@ export async function generateBio(db: SupabaseClient, personId: string): Promise
 
 /** First view of a profile with no biography: the server writes one from public-level facts (rate limited). true = a biography was saved */
 export async function autoBio(db: SupabaseClient, personId: string): Promise<boolean> {
+  if (!AI_TEXT_ENABLED) return false;
   const { data, error } = await db.functions.invoke("generate-ai-insights", { body: { action: "auto_biography", person_id: personId } });
   return !error && !!data?.generated;
 }

@@ -3,6 +3,7 @@
 // (own birthday countdown, birthdays, श्राद्ध tithi, wedding anniversaries), plus the once-a-day popup.
 import React, { useEffect, useMemo, useState } from "react";
 import { generateSelfStory } from "@/lib/vansh/aiSummary";
+import { AI_TEXT_ENABLED } from "@/lib/vansh/aiFlag";
 import { neDate, todayBs } from "@/lib/vansh/bs";
 import { familyEvents, whenLabel, type FamilyEvent } from "@/lib/vansh/events";
 import { MONTHS_NE, np } from "@/lib/vansh/text";
@@ -182,7 +183,7 @@ export function StoryCard({ person }: { person: VPerson }) {
         {text ? (
           <blockquote>{text}</blockquote>
         ) : (
-          <blockquote className="story-empty">AI ले तपाईंको परिवार र विवरण हेरेर तपाईंकै बारेमा छोटो कथा लेखिदिन्छ।</blockquote>
+          <blockquote className="story-empty">रेकर्डमा विवरण थपेपछि यहाँ छोटो सारांश देखिन्छ।</blockquote>
         )}
         {!!person.ai_tags?.length && text && (
           <div className="story-t">
@@ -191,9 +192,11 @@ export function StoryCard({ person }: { person: VPerson }) {
             ))}
           </div>
         )}
-        <button className="ghost story-go" disabled={busy} onClick={make}>
-          {text ? "↻ फेरि लेख्ने" : "मेरो कथा लेख्ने"}
-        </button>
+        {AI_TEXT_ENABLED && (
+          <button className="ghost story-go" disabled={busy} onClick={make}>
+            {text ? "↻ फेरि लेख्ने" : "मेरो कथा लेख्ने"}
+          </button>
+        )}
       </div>
     </figure>
   );

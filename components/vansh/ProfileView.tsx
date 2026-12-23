@@ -5,6 +5,8 @@ import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react
 import Link from "next/link";
 import { BASIS, IDENTITY } from "@/lib/vansh/intro";
 import { generateBio } from "@/lib/vansh/aiSummary";
+import { AI_TEXT_ENABLED } from "@/lib/vansh/aiFlag";
+import { factsSummary } from "@/lib/vansh/factsSummary";
 import { chartGoto } from "@/lib/vansh/chartGoto";
 import { lineageSvg } from "@/lib/vansh/lineage";
 import { descendantsSvg } from "@/lib/vansh/descendants";
@@ -35,12 +37,10 @@ import { DownloadPreview, useStampMaker, type Prepared } from "./DownloadPreview
 import { ChartMenu, ZoomPill } from "./ChartMenu";
 import { FitBox } from "./FitBox";
 import { FieldRequestDialog } from "./FieldAccess";
-import { autoBio } from "@/lib/vansh/aiSummary";
 
 const KIN_REL: Record<string, string> = { father: "बुबा", mother: "आमा", brother: "दाजुभाइ", sister: "दिदीबहिनी", sibling: "दाजुभाइ/दिदीबहिनी" };
 
 // profiles already tried in this browser session (the server also limits to one try per person per hour)
-const triedBio = new Set<string>();
 
 export default function ProfileView({ pid }: { pid?: string }) {
   const { db, me, g, gPrint, perms, toast, reload, openDialog, closeDialog, setTab, pick, openProfile, closeProfile, famLinks, setFamilyLink } = useVansh();
@@ -94,14 +94,6 @@ export default function ProfileView({ pid }: { pid?: string }) {
     if (descW) setZoom(Math.max(0.35, Math.min(0.8, (Math.min(window.innerWidth, 1100) - 64) / descW)));
   }, [descW]);
 
-  // a profile with no biography gets one written automatically the first time it is opened
-  const autoId = p && !p.is_locked && !p.bio?.trim() && !p.bio_draft?.trim() ? p.id : null;
-  useEffect(() => {
-    if (!autoId || triedBio.has(autoId) || !me) return;
-    triedBio.add(autoId);
-    autoBio(db, autoId).then((ok) => { if (ok) void reload(); }).catch(() => {});
-  }, [autoId, db, me, reload]);
-
   if (!p && other)
     return (
       <div className="prof">
@@ -153,6 +145,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
 
   // the owner writes their own biography; an admin may write / correct anyone's (the server checks the same rule)
   const canBio = !other || perms.isAdm;
+  const summary = factsSummary(g, p);
   const write = async () => {
     setBusy(true);
     try {
@@ -295,7 +288,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           <h3>जीवनी</h3>
           {editing ? (
             <>
-              <textarea rows={12} value={draft} maxLength={4000} onChange={(e) => setDraft(e.target.value)} />
+              <textarea rows={12} value={draft} maxLength={4000} aria-label="जीवनी" placeholder={"कहाँ जन्मनुभयो, कहाँ हुर्कनुभयो?\nके काम/पेसा गर्नुभयो? के सिक्नुभयो?\nपरिवारमा सम्झिन लायक कुरा, सिकाइ, योगदान…"} onChange={(e) => setDraft(e.target.value)} />
               <div className="row">
                 <button disabled={busy} onClick={saveDraft}>सुरक्षित गर्ने</button>
                 <button className="ghost" onClick={() => setEditing(false)}>रद्द</button>
@@ -321,14 +314,25 @@ export default function ProfileView({ pid }: { pid?: string }) {
               )}
             </>
           ) : (
-            <p className="mut">
-              {other && !perms.isAdm ? "जीवनी अहिलेसम्म लेखिएको छैन।" : "जीवनी अहिलेसम्म लेखिएको छैन। रेकर्डमा भएको विवरण (जन्म, परिवार, शिक्षा, पेशा) बाट जीवनी लेखिन्छ।"}
-            </p>
+            <>
+              {summary.length > 0 ? (
+                <div className="bio bio-facts">{summary.map((x, i) => <p key={i}>{x}</p>)}</div>
+              ) : (
+                <p className="mut">जीवनी अहिलेसम्म लेखिएको छैन।</p>
+              )}
+              {summary.length > 0 && (
+                <p className="mut bio-src">रेकर्डमा भएका विवरणबाट यही उपकरणमा बनेको सारांश हो — कुनै बाहिरी सेवा प्रयोग भएको छैन। जीवनी भने लेखिएको छैन।</p>
+              )}
+            </>
           )}
           {!editing && canBio && (
             <div className="row">
-              <button disabled={busy} onClick={write}>{busy ? "लेख्दै…" : p.bio ? (p.bio_ai ? "फेरि लेख्ने" : "मस्यौदा बनाउने") : "बाट जीवनी लेख्ने"}</button>
-              <button className="ghost" onClick={() => { setDraft(p.bio || ""); setEditing(true); }}>{p.bio ? "आफैँ सच्याउने" : "आफैँ लेख्ने"}</button>
+              {AI_TEXT_ENABLED && (
+                <button disabled={busy} onClick={write}>{busy ? "लेख्दै…" : p.bio ? (p.bio_ai ? "फेरि लेख्ने" : "मस्यौदा बनाउने") : "बाट जीवनी लेख्ने"}</button>
+              )}
+              <button className={AI_TEXT_ENABLED ? "ghost" : undefined} onClick={() => { setDraft(p.bio || summary.join("\n\n")); setEditing(true); }}>
+                {p.bio ? "आफैँ सच्याउने" : summary.length ? "सारांशबाट सुरु गरेर लेख्ने" : "आफैँ लेख्ने"}
+              </button>
             </div>
           )}
         </section>
