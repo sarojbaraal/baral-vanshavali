@@ -309,6 +309,8 @@ function Shell() {
         </div>
       )}
       <main id="app" className={inApp && eff === "tree" ? "wide" : ""} style={pushed ? { marginLeft: "calc(var(--det-w, 460px) + 18px)", marginRight: 0 } : undefined}>
+        {/* skip-link target and the page's one h1 (screen readers announce the section) */}
+        <h1 id="main" tabIndex={-1} className="vh">{inApp ? PAGE_H1[eff] : "हाम्रो वंशावली"}</h1>
         {phase === "loading" ? <div className="boot" role="status" aria-live="polite">
           <svg className="boot-mark" viewBox="0 0 120 120" width="112" height="112" aria-hidden="true">
             <circle cx="60" cy="60" r="56" className="bm-bg" />
@@ -345,6 +347,10 @@ function Shell() {
     </>
   );
 }
+
+const PAGE_H1: Record<TabKey, string> = {
+  me: "मेरो प्रोफाइल", fam: "परिवार", tree: "वंशवृक्ष", mem: "सदस्यहरू", mine: "मेरो परिवार", admin: "व्यवस्थापन", ov: "सारांश", pf: "प्रोफाइल",
+};
 
 export default function VanshApp() {
   return (
