@@ -79,10 +79,10 @@ export function jsonText(people: VPerson[]): string {
 }
 export const exportJSON = (people: VPerson[]) => download(`baral-banshabrikshya-${stamp()}.json`, jsonText(people), "application/json");
 
-// ---- XLSX (loaded from the same CDN build the original app used) ----
+// ---- XLSX (SheetJS 0.18.5 served from our own origin: no third-party script runs in the page) ----
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type XLSXLib = any;
-const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+const XLSX_URL = "/vendor/xlsx-0.18.5.full.min.js";
 let xlsxPromise: Promise<XLSXLib> | null = null;
 export function loadXLSX(): Promise<XLSXLib> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
