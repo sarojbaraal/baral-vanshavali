@@ -369,7 +369,7 @@ body { margin: 0; background: #f5f0e6; }
   .hist p.mut, .hist .ev, .hm .hero p { text-align: left; }
 }
 
-/* भौगोलिक सम्पदा (members' home) */
+/* भौगोलिक बसोबासको स्थिति (members' home) */
 .geo { background: var(--c-paper); border-block: 1px solid var(--c-line); }
 .geo-maps { display: grid; gap: 1rem; margin-top: 1rem; }
 .geo-maps .card { background: #fff; border: 1px solid var(--c-line); border-radius: 14px; padding: .8rem; }

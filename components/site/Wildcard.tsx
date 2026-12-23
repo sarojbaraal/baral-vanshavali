@@ -133,7 +133,7 @@ export default function Wildcard({ people, meId, uid, staff = false, focusId }: 
   return (
     <section className={`wc${idOpen ? " id-on" : ""}`} aria-labelledby="wc-h">
       <div className="wc-top">
-        <h2 id="wc-h">आजको एउटा प्रश्न <small>{focusId ? "यो व्यक्ति र परिवारको खाली जानकारी" : "थाहा भएको एउटा कुरा थप्नुहोस्"}</small></h2>
+        <h2 id="wc-h">तपाईलाई प्रश्न <small>{focusId ? "यो व्यक्ति र परिवारको खाली जानकारी" : "थाहा भएको एउटा कुरा थप्नुहोस्"}</small></h2>
         <span className="wc-pct">{stat.label} <b>{np(pct)}%</b> पूरा</span>
       </div>
       <div className="wc-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="पूर्णता"><i style={{ width: `${pct}%` }} /></div>

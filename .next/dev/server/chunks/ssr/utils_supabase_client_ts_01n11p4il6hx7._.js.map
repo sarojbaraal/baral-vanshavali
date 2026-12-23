@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 4, "column": 0}, "map": {"version":3,"sources":["file:///Users/MacBoook%20Air/From%20Windows/Saroj/Github/baral-vanshavali/utils/supabase/client.ts"],"sourcesContent":["// utils/supabase/client.ts\nimport { createBrowserClient } from \"@supabase/ssr\";\n\nexport function createClient() {\n  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || \"https://bbrdnjkbmjwdgwahkbro.supabase.co\";\n  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJicmRuamtibWp3ZGd3YWhrYnJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzMDgzNDUsImV4cCI6MjEwNzg4NDM0NX0.flZ3i0T8Mw042r5zVRV2NpilqPVchlKj0YjFLYt0mno\";\n\n  return createBrowserClient(supabaseUrl, supabaseAnonKey);\n}\n"],"names":["createClient","supabaseUrl","process","env","NEXT_PUBLIC_SUPABASE_URL","supabaseAnonKey","NEXT_PUBLIC_SUPABASE_ANON_KEY"],"mappings":";;;;AAAA,2BAA2B;AAC3B;;AAEO,SAASA;IACd,MAAMC,cAAcC,QAAQC,GAAG,CAACC,wBAAwB,IAAI;IAC5D,MAAMC,kBAAkBH,QAAQC,GAAG,CAACG,6BAA6B,IAAI;IAErE,OAAO,IAAA,iMAAmB,EAACL,aAAaI;AAC1C"}}]
+}

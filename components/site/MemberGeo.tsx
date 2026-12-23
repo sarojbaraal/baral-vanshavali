@@ -1,5 +1,5 @@
 "use client";
-// Home page, signed-in members: "भौगोलिक सम्पदा" — where the family was born and lives (Nepal's 2020 map with its districts, a world map for those
+// Home page, signed-in members: "भौगोलिक बसोबासको स्थिति" — where the family was born and lives (Nepal's 2020 map with its districts, a world map for those
 // abroad, and birthplace → present-place arcs). Same privacy rules as the statistics page: districts / countries only, a place with fewer than 3
 // living people is hidden from ordinary members, and anyone who chose "do not show me" is only counted.
 import React, { useEffect, useMemo, useState } from "react";
@@ -74,7 +74,7 @@ export default function MemberGeo() {
       <div className="sec-in">
         <div className="stat">
           <div className="stat-h">
-            <h2 id="geo-h">भौगोलिक सम्पदा</h2>
+            <h2 id="geo-h">भौगोलिक बसोबासको स्थिति</h2>
             <Link href="/app?tab=ov">विस्तृत तथ्यांक</Link>
           </div>
           <ul className="stat-tiles" aria-label="ठाउँको सारांश">
@@ -94,7 +94,7 @@ export default function MemberGeo() {
                 <RouteMap title="पुर्खाको बाटो — नेपाल" items={heritage} scope="nepal" />
               </>
             ) : <NepalMap title={mode === "birth" ? "जन्मस्थान" : mode === "move" ? "जन्मस्थानबाट अहिलेको ठाउँ" : "जीवित सदस्य कहाँ बस्छन्"} spots={nep} arcs={mode === "move" ? arcs : undefined} onPick={pick}
-              note="नेपालको नयाँ नक्सा (कालापानी–लिपुलेक–लिम्पियाधुरा सहित) र जिल्ला सीमा। बिन्दु जिल्लाको अनुमानित बीच हो; थिच्दा सदस्य खुल्छन्।" />}
+              note="नेपालको नयाँ नक्सा  र जिल्ला सीमा। बिन्दु जिल्लाको अनुमानित बीच हो; थिच्दा सदस्य खुल्छन्।" />}
             {mode !== "root" && (wor.length > 0 || (mode === "move" && arcs.some((a) => a.to.level === "country"))) && (
               <WorldMap title={mode === "birth" ? "विदेशमा जन्मेका" : "विदेशमा बस्ने"} spots={wor} arcs={mode === "move" ? arcs : undefined} onPick={pick} />
             )}
@@ -102,7 +102,7 @@ export default function MemberGeo() {
           {mode === "root" && (
             <p className="mut" style={{ lineHeight: 1.7 }}>{heritageSummary(heritage)}</p>
           )}
-          <p className="mut">ठाउँ जिल्ला/देश स्तरमा मात्र देखिन्छ। हाल बसेको ठाउँमा ३ भन्दा कम भएको ठाउँ र आफैँ नदेखाउन रोजेकाहरू देखाइँदैन।</p>
+          <p className="mut">ठाउँ जिल्ला/देश स्तरमा मात्र देखिन्छ। हाल बसेको ठाउँमा ३ भन्दा कम बसोबास भएको ठाउँहरू देखाइँदैन।</p>
         </div>
       </div>
       <StatDrawer

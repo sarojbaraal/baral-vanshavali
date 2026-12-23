@@ -1,0 +1,5 @@
+{
+  "/(home)/history/page": "app/(home)/history/page.js",
+  "/(home)/page": "app/(home)/page.js",
+  "/(vansh)/app/page": "app/(vansh)/app/page.js"
+}
