@@ -8,8 +8,12 @@ function buildStamp(): string {
   return `V${p(d.getUTCHours())}${p(d.getUTCMinutes())}_${p(d.getUTCDate())}${mon}`;
 }
 
+// NEXT_PUBLIC_DEMO_API is only ever set by tools/demo. It is always defined ("" otherwise) so the bundler can drop the demo client from
+// production builds, and it is ignored on Vercel (where VERCEL is set), so a stray environment variable there can never switch demo mode on.
+const demoApi = process.env.VERCEL ? "" : process.env.NEXT_PUBLIC_DEMO_API || "";
+
 const nextConfig: NextConfig = {
-  env: { NEXT_PUBLIC_APP_VER: buildStamp() },
+  env: { NEXT_PUBLIC_APP_VER: buildStamp(), NEXT_PUBLIC_DEMO_API: demoApi },
   // Old Next.js auth pages wrote to `profiles` directly (now blocked by design); the app at "/" handles sign-in/up.
   async redirects() {
     // the old vercel.app addresses always goes to the real domain (so shared links, print footers and stamps show one address)
