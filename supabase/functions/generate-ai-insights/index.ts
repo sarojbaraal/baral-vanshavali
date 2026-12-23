@@ -328,6 +328,8 @@ Deno.serve(async (req: Request) => {
   REQ_T0.t = Date.now();
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST मात्र" }, 405);
+  // Kill switch (audit SEC-01): family data goes to an outside AI service only when this secret is set to "true".
+  if (Deno.env.get("AI_TEXT_ENABLED") !== "true") return json({ error: "AI सुविधा बन्द छ।" }, 403);
 
   try {
     const url = Deno.env.get("SUPABASE_URL");

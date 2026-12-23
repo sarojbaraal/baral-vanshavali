@@ -8,6 +8,7 @@ import { chartGoto } from "@/lib/vansh/chartGoto";
 import { ageLabel, deceasedLine, neDate, neTime } from "@/lib/vansh/bs";
 import { ProofDate, VerifiedBadge } from "./ui";
 import { generateAiSummary } from "@/lib/vansh/aiSummary";
+import { AI_TEXT_ENABLED } from "@/lib/vansh/aiFlag";
 import { cleanHighlights, hlLabel } from "@/lib/vansh/highlights";
 import { ageN, autoMarital, dispName, dropSharedSurname, fbOk, maritalLabel, np, yr } from "@/lib/vansh/text";
 import { gnum } from "@/lib/vansh/generation";
@@ -303,7 +304,7 @@ export default function DetailPanel({
                   {perms.isStaff && me?.position_person_id !== p.id && (
                     <button role="menuitem" onClick={() => { setMore(false); openDialog(<PrivacyDialog personId={p.id} />); }}>🔒 गोपनीयता सेटिङ</button>
                   )}
-                  {isAdm && <button role="menuitem" disabled={busyAi} onClick={() => { setMore(false); aiSummary(); }}>📖 AI सारांश</button>}
+                  {isAdm && AI_TEXT_ENABLED && <button role="menuitem" disabled={busyAi} onClick={() => { setMore(false); aiSummary(); }}>📖 AI सारांश</button>}
                   {onPrint && <button role="menuitem" onClick={() => { setMore(false); onPrint(p.id); }}>🖨️ प्रिन्ट</button>}
                   {ce && isAdm && <button role="menuitem" onClick={() => { setMore(false); openDialog(<InviteDialog p={p} />); }}>🔗 निम्तो पठाउने</button>}
                   {isAdm && (
