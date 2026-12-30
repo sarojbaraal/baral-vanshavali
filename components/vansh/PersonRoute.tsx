@@ -41,8 +41,11 @@ export function PersonRoute({ p, inline = false }: { p: VPerson; inline?: boolea
               </li>
             ))}
           </ol>
-          {inside.length > 0 && <RouteMap title="नेपालमा" items={route} scope="nepal" />}
-          {abroad.length > 0 && <RouteMap title="नेपाल बाहिर" items={route} scope="world" note={`नेपाल बाहिर: ${abroad.map((a) => a.name).join(", ")}`} />}
+          {/* the two maps sit side by side in one box (stacked on a phone) */}
+          <div className={"route-maps" + (inside.length > 0 && abroad.length > 0 ? " two" : "")}>
+            {inside.length > 0 && <RouteMap title="नेपालमा" items={route} scope="nepal" />}
+            {abroad.length > 0 && <RouteMap title="नेपाल बाहिर" items={route} scope="world" note={`नेपाल बाहिर: ${abroad.map((a) => a.name).join(", ")}`} />}
+          </div>
         </>
       )}
     </>
