@@ -54,7 +54,6 @@ export default function ProfileView({ pid }: { pid?: string }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [zoom, setZoom] = useState(0.8);
-  const [ctab, setCtab] = useState<"royal" | "desc" | "fan">("royal");
   const [viewDoc, setViewDoc] = useState<PersonDoc | null>(null);
 
   const site = useSyncExternalStore(subscribeSiteAvatars, getSiteAvatars, () => ({}) as SiteAvatars);
@@ -69,22 +68,6 @@ export default function ProfileView({ pid }: { pid?: string }) {
   }, [g, p, perms, other]);
   const desc = useMemo(() => (p ? descendantsSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
   const fan = useMemo(() => (p ? fanSvg(g, p, { nm: perms.nm, avatars: site }) : null), [g, p, perms.nm, site]);
-  const tabs = useMemo(() => {
-    const t: { k: "royal" | "desc" | "fan"; l: string }[] = [{ k: "royal", l: "वंशवृक्ष" }];
-    if (desc && desc.count > 1) t.push({ k: "desc", l: "वंश-विस्तार" });
-    if (fan && fan.known > 0) t.push({ k: "fan", l: "पुर्खा-चक्र" });
-    return t;
-  }, [desc, fan]);
-  const tab = tabs.some((t) => t.k === ctab) ? ctab : "royal";
-  const tabKey = (e: React.KeyboardEvent) => {
-    const i = tabs.findIndex((t) => t.k === tab);
-    const n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
-    if (n < 0) return;
-    e.preventDefault();
-    const t = tabs[(n + tabs.length) % tabs.length];
-    setCtab(t.k);
-    requestAnimationFrame(() => document.getElementById(`ct-${t.k}`)?.focus());
-  };
   const mkStamp = useStampMaker();
   const [fanBusy, setFanBusy] = useState("");
 
@@ -281,8 +264,6 @@ export default function ProfileView({ pid }: { pid?: string }) {
       </section>
       {me && completeness(p)?.pct !== 100 && <Wildcard people={g.people} meId={ownId || null} uid={me.id} staff={perms.isStaff} focusId={p.id} />}
 
-      {me && <section className="card"><PersonRoute p={p} inline /></section>}
-
       <div className="prof-grid">
         <section className="card">
           <h3>जीवनी</h3>
@@ -419,57 +400,63 @@ export default function ProfileView({ pid }: { pid?: string }) {
         </section>
       ))}
 
-      <section className="card chart-card">
+      <section className="card chart-card" id="sec-royal">
         <div className="prof-bar">
-          <div className="ctabs" role="tablist" aria-label="वंश चार्ट">
-            {tabs.map((t) => (
-              <button key={t.k} type="button" role="tab" id={`ct-${t.k}`} aria-selected={tab === t.k} aria-controls="ct-panel" tabIndex={tab === t.k ? 0 : -1} className={tab === t.k ? "on" : ""} onClick={() => setCtab(t.k)} onKeyDown={tabKey}>
-                {t.l}
-              </button>
-            ))}
-          </div>
+          <h3>वंशवृक्ष</h3>
           <span className="chart-tools">
-            {tab === "desc" && <ZoomPill zoom={zoom} set={setZoom} />}
-            {perms.act !== "general" && (tab !== "royal" || (royal && royal.count > 1)) && (
-              <ChartMenu busy={fanBusy === tab ? tab : ""} onPick={(f) => saveChart(tab, f)} />
-            )}
+            {perms.act !== "general" && royal && royal.count > 1 && <ChartMenu busy={fanBusy === "royal" ? "royal" : ""} onPick={(f) => saveChart("royal", f)} />}
           </span>
         </div>
-        <div id="ct-panel" role="tabpanel" aria-labelledby={`ct-${tab}`} className="ct-panel">
-          {tab === "royal" && (
-            <>
-              <p className="ct-sub">वंशवृक्ष <span>— हजुरबुबा-हजुरआमा, बुबा-आमा, दाजुभाइ-दिदीबहिनी, सन्तान र भतिजा-भतिजी</span></p>
-              {royal && royal.count > 1 ? (
-                <FitBox svg={royal.svg} label={`${p.name} — हजुरबुबादेखिको वंशवृक्ष`} openBtn={false} onSlot={(k) => p && openDialog(<SlotDialog me={p} slot={k.replace(/^x-/, "") as SlotKey} />)} />
-              ) : (
-                <FitBox svg={chart?.svg || ""} label={`${p.name} — वंशवृक्ष`} />
-              )}
-              <p className="ct-note">
-                बुबा-आमाको नाम रेकर्डमा भए मात्र माथिल्ला पुस्ता देखिन्छन्।{" "}
-                {(!other || perms.canEdit(p.id)) && (
-                  <button type="button" className="lnk" onClick={() => openDialog(<MissingDialog p={p} />)}>+ नपुगेको विवरण थप्नुहोस्</button>
-                )}
-              </p>
-            </>
+        <div className="ct-panel">
+          <p className="ct-sub"><span>हजुरबुबा-हजुरआमा, बुबा-आमा, दाजुभाइ-दिदीबहिनी, सन्तान र भतिजा-भतिजी</span></p>
+          {royal && royal.count > 1 ? (
+            <FitBox svg={royal.svg} label={`${p.name} — हजुरबुबादेखिको वंशवृक्ष`} openBtn={false} onSlot={(k) => p && openDialog(<SlotDialog me={p} slot={k.replace(/^x-/, "") as SlotKey} />)} />
+          ) : (
+            <FitBox svg={chart?.svg || ""} label={`${p.name} — वंशवृक्ष`} />
           )}
-          {tab === "desc" && desc && (
-            <>
-              <p className="ct-sub">{desc.root.id === p.id ? (other ? "यहाँदेखि तल" : "तपाईंदेखि तल") : "हजुरबुबादेखि तलका सबै"} · {np(desc.count)} जना</p>
-              <div className="desc-wrap">
-                <div className="desc" style={{ width: desc.width * zoom }} dangerouslySetInnerHTML={{ __html: desc.svg }} />
-              </div>
-              <p className="mut">सुनौलो बाटोले {other ? "यहाँसम्मको" : "तपाईंसम्मको"} वंश-क्रम देखाउँछ। चार्ट ठूलो भए दायाँ-बायाँ वा माथि-तल सार्नुहोस्।</p>
-            </>
-          )}
-          {tab === "fan" && fan && (
-            <>
-              <p className="ct-sub">५ पुस्तासम्मका पुर्खा <span>— बायाँ बुबाको पक्ष, दायाँ आमाको पक्ष</span></p>
-              <div className="fan-wrap" dangerouslySetInnerHTML={{ __html: fan.svg }} />
-              <p className="mut">बायाँ भाग बुबाको पक्ष, दायाँ भाग आमाको पक्ष। भित्रबाट बाहिर एक-एक पुस्ता माथि जान्छ।</p>
-            </>
-          )}
+          <p className="ct-note">
+            बुबा-आमाको नाम रेकर्डमा भए मात्र माथिल्ला पुस्ता देखिन्छन्।{" "}
+            {(!other || perms.canEdit(p.id)) && (
+              <button type="button" className="lnk" onClick={() => openDialog(<MissingDialog p={p} />)}>+ नपुगेको विवरण थप्नुहोस्</button>
+            )}
+          </p>
         </div>
       </section>
+
+      {desc && desc.count > 1 && (
+        <section className="card chart-card" id="sec-desc">
+          <div className="prof-bar">
+            <h3>वंश-विस्तार</h3>
+            <span className="chart-tools">
+              <ZoomPill zoom={zoom} set={setZoom} />
+              {perms.act !== "general" && <ChartMenu busy={fanBusy === "desc" ? "desc" : ""} onPick={(f) => saveChart("desc", f)} />}
+            </span>
+          </div>
+          <div className="ct-panel">
+          <p className="ct-sub">{desc.root.id === p.id ? (other ? "यहाँदेखि तल" : "तपाईंदेखि तल") : "हजुरबुबादेखि तलका सबै"} · {np(desc.count)} जना</p>
+          <div className="desc-wrap">
+            <div className="desc" style={{ width: desc.width * zoom }} dangerouslySetInnerHTML={{ __html: desc.svg }} />
+          </div>
+          <p className="mut">सुनौलो बाटोले {other ? "यहाँसम्मको" : "तपाईंसम्मको"} वंश-क्रम देखाउँछ। चार्ट ठूलो भए दायाँ-बायाँ वा माथि-तल सार्नुहोस्।</p>
+          </div>
+        </section>
+      )}
+
+      {fan && fan.known > 0 && (
+        <section className="card chart-card" id="sec-fan">
+          <div className="prof-bar">
+            <h3>पुर्खा-चक्र</h3>
+            <span className="chart-tools">
+              {perms.act !== "general" && <ChartMenu busy={fanBusy === "fan" ? "fan" : ""} onPick={(f) => saveChart("fan", f)} />}
+            </span>
+          </div>
+          <div className="ct-panel">
+          <p className="ct-sub">५ पुस्तासम्मका पुर्खा <span>— बायाँ बुबाको पक्ष, दायाँ आमाको पक्ष</span></p>
+          <div className="fan-wrap" dangerouslySetInnerHTML={{ __html: fan.svg }} />
+          <p className="mut">बायाँ भाग बुबाको पक्ष, दायाँ भाग आमाको पक्ष। भित्रबाट बाहिर एक-एक पुस्ता माथि जान्छ।</p>
+          </div>
+        </section>
+      )}
 
       {baral ? (
         <section className="card">
@@ -504,6 +491,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
           <MineView />
         </>
       )}
+      {me && <section className="card route-card"><PersonRoute p={p} inline /></section>}
       <PdfViewer doc={viewDoc} onClose={() => setViewDoc(null)} />
     </div>
   );
