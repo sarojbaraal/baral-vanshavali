@@ -40,7 +40,7 @@ export function FieldRequestDialog({ personId, fields, name }: { personId: strin
           </label>
         ))}
       </div>
-      <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={300} placeholder="चाहिएको कारण के हो? (जस्तै: पारिवारिक अभिलेखका लागि)" style={{ width: "100%" }} />
+      <textarea aria-label="अनुरोधको कारण" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={300} placeholder="चाहिएको कारण के हो? (जस्तै: पारिवारिक अभिलेखका लागि)" style={{ width: "100%" }} />
       <div className="msg">{err}</div>
       <div className="row">
         <button disabled={busy || !sel.length} onClick={send}>{busy ? "पठाउँदै…" : "अनुरोध पठाउने"}</button>

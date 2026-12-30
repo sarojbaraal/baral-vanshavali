@@ -1740,3 +1740,8 @@ label.chk input{width:auto}
 .route-maps > * { min-width: 0; }
 .route-maps .nmap, .route-maps svg { max-height: 300px; }
 @media (max-width: 760px) { .route-maps.two { grid-template-columns: minmax(0, 1fr); } }
+
+/* mobile: the smaller toolbar/inline fields also stay at 16px, so iOS does not zoom into them (UX-05) */
+@media (max-width: 640px) {
+  .tools .qi input, #who select, .aud select { font-size: 16px; }
+}

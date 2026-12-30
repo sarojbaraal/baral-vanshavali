@@ -22,7 +22,7 @@ export function ViewRequestDialog({ personId }: { personId: string }) {
     <div className="dlw">
       <h3>🔒 यो जानकारी तपाईंको पहुँचमा छैन</h3>
       <p className="mut">एडमिनले स्वीकृत गरेमा यो व्यक्तिको (वा चाहेमा उनको पूरै हाँगाको) जानकारी तपाईंले हेर्न पाउनुहुन्छ। किन चाहिएको हो र तपाईं उनीसँग कसरी जोडिनुहुन्छ भन्ने छोटो कारण लेख्दा एडमिनलाई निर्णय गर्न सजिलो हुन्छ।</p>
-      <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="जस्तै: यो मेरो मामा हुनुहुन्छ, उहाँको विवरण थप्न चाहन्छु" maxLength={300} style={{ width: "100%" }} />
+      <textarea aria-label="हेर्न चाहिनुको कारण" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="जस्तै: यो मेरो मामा हुनुहुन्छ, उहाँको विवरण थप्न चाहन्छु" maxLength={300} style={{ width: "100%" }} />
       <div className="row" style={{ marginTop: ".6rem" }}>
         <button disabled={busy} onClick={send}>{busy ? "पठाउँदै…" : "अनुरोध पठाउने"}</button>
         <button className="ghost" onClick={closeDialog}>रद्द</button>
@@ -184,7 +184,7 @@ export function PreviewAsPanel() {
         <p className="mut"><small>{acct ? `यो व्यक्तिको खाता: ${acct.email || ""} (${[...(acct.roles || []), acct.role].join(", ")})` : "यो व्यक्तिको खाता छैन — सामान्य सदस्यको रूपमा हेरिन्छ।"}</small></p>
       )}
       <label>भूमिका</label>
-      <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
+      <select aria-label="भूमिका" value={role} onChange={(e) => setRole(e.target.value as Role)}>
         {(["general", "premium", "moderator"] as Role[]).map((r) => <option key={r} value={r}>{ROLE_L[r]}</option>)}
       </select>
       <div className="row">
