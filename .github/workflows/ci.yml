@@ -36,5 +36,13 @@ jobs:
       - name: Type-check
         run: npx tsc --noEmit
 
+      - name: Unit tests
+        run: npm test
+
+      # Reports known vulnerabilities in production dependencies. Not blocking yet: existing advisories are being worked through.
+      - name: Dependency audit (report only)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+
       - name: Production build
         run: npm run build
