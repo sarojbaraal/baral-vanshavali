@@ -51,7 +51,7 @@ function DownloadGate({ acc, onSent }: { acc: DlAccess; onSent: () => void }) {
         <>
           {acc.status === "rejected" && <p>अघिल्लो अनुरोध अस्वीकार भएको थियो। चाहेमा कारण स्पष्ट गरेर फेरि पठाउन सकिन्छ।</p>}
           {acc.status === "expired" && <p>अघिल्लो स्वीकृतिको अवधि सकियो। फेरि अनुरोध गर्न सकिन्छ।</p>}
-          <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={300} style={{ width: "100%" }} placeholder="किन चाहियो? जस्तै: पारिवारिक कार्यक्रमका लागि छाप्न" />
+          <textarea aria-label="डाउनलोड चाहिनुको कारण" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={300} style={{ width: "100%" }} placeholder="किन चाहियो? जस्तै: पारिवारिक कार्यक्रमका लागि छाप्न" />
           <div className="row"><button disabled={busy} onClick={send}>{busy ? "पठाउँदै…" : "अनुरोध पठाउने"}</button></div>
         </>
       )}

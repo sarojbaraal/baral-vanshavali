@@ -88,11 +88,11 @@ export function BranchStaffAdmin({ users }: { users: VProfile[] }) {
           </div>
         ))}
         <label>रुख</label>
-        <select value={tid} onChange={(e) => setTree(e.target.value)}>
+        <select aria-label="रुख" value={tid} onChange={(e) => setTree(e.target.value)}>
           {trees.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
         <label>सदस्य</label>
-        <select value={user} onChange={(e) => setUser(e.target.value)}>
+        <select aria-label="सदस्य" value={user} onChange={(e) => setUser(e.target.value)}>
           <option value="">— छान्नुहोस् —</option>
           {users.filter((u) => u.role !== "pending").map((u) => <option key={u.id} value={u.id}>{u.full_name || u.email}</option>)}
         </select>
@@ -152,7 +152,7 @@ export function BranchStaffDialog() {
             </div>
           ))}
           <label>सहयोगी थप्न अनुरोध (शाखाका सदस्य)</label>
-          <select value={user} onChange={(e) => setUser(e.target.value)}>
+          <select aria-label="सहयोगी थप्न अनुरोध (शाखाका सदस्य)" value={user} onChange={(e) => setUser(e.target.value)}>
             <option value="">— सदस्य छान्नुहोस् —</option>
             {t.candidates.map((c) => <option key={c.user_id} value={c.user_id}>{c.name}</option>)}
           </select>
