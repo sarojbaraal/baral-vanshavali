@@ -1750,3 +1750,10 @@ label.chk input{width:auto}
 @media (max-width: 519px) {
   .prof .bio p, .prof .card > p.mut:not(.bio-src), .prof .ct-panel > p.mut { text-align: start; }
 }
+
+/* in-app confirm / question dialog (replaces window.confirm and window.prompt) */
+dialog.askd { width: min(92vw, 26rem); padding: 1.1rem 1.2rem; border: 1px solid var(--line-2); border-radius: 16px; background: var(--solid, #fff); color: var(--ink); box-shadow: 0 18px 60px rgba(0, 0, 0, .35); }
+dialog.askd::backdrop { background: rgba(20, 26, 18, .5); }
+.askd-t { margin: 0 0 .8rem; line-height: 1.6; }
+.askd-f { display: grid; gap: .3rem; margin-bottom: .8rem; font-size: .9rem; }
+.askd-b { justify-content: flex-end; gap: .5rem; }

@@ -10,7 +10,7 @@ import { baseKinship, kinImpact, pathBetween, pathWords } from "@/lib/vansh/kins
 const BIG = 20; // a rule touching more pairs than this is flagged as a wide change
 
 export function KinRulesPanel() {
-  const { db, people, g, kinRules, reloadKinRules, toast } = useVansh();
+  const { db, people, g, kinRules, reloadKinRules, toast, ask } = useVansh();
   const byId = useMemo(() => Object.fromEntries(people.map((p) => [p.id, p])), [people]);
   const [qa, setQa] = useState(""); const [a, setA] = useState("");
   const [qb, setQb] = useState(""); const [b, setB] = useState("");
@@ -97,7 +97,7 @@ export function KinRulesPanel() {
         {kinRules.map((r) => (
           <div className="row" key={r.id} style={{ justifyContent: "space-between", gap: ".6rem", padding: ".3rem 0" }}>
             <span>{label(r)}</span>
-            <button className="ghost" onClick={() => confirm("यो नियम हटाउने? साइनो प्रणालीले निकालेको शब्दमा फर्कन्छ।") && del(r.id)}>हटाउने</button>
+            <button className="ghost" onClick={async () => (await ask("यो नियम हटाउने? साइनो प्रणालीले निकालेको शब्दमा फर्कन्छ।", { danger: true })) && del(r.id)}>हटाउने</button>
           </div>
         ))}
       </div>

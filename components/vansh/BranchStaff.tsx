@@ -21,7 +21,7 @@ interface SReq { id: string; tree_id: string; tree_name: string; target_user: st
 
 /** super admin */
 export function BranchStaffAdmin({ users }: { users: VProfile[] }) {
-  const { db, trees, toast, perms } = useVansh();
+  const { db, trees, toast, perms, ask } = useVansh();
   const [rows, setRows] = useState<StaffRow[]>([]);
   const [reqs, setReqs] = useState<SReq[]>([]);
   const [tree, setTree] = useState("");
@@ -50,7 +50,7 @@ export function BranchStaffAdmin({ users }: { users: VProfile[] }) {
     load();
   };
   const remove = async (r: StaffRow) => {
-    if (!confirm(`${r.name} लाई "${r.tree_name}" को ${KIND_L[r.kind]} बाट हटाउने?`)) return;
+    if (!(await ask(`${r.name} लाई "${r.tree_name}" को ${KIND_L[r.kind]} बाट हटाउने?`, { danger: true }))) return;
     const { error } = await db.rpc("admin_tree_staff_remove", { p_tree: r.tree_id, p_user: r.user_id });
     if (error) return toast("⚠ " + error.message);
     load();
@@ -112,7 +112,7 @@ interface Mine { tree_id: string; tree_name: string; staff: { user_id: string; n
 
 /** a शाखा-एडमिन: their own branch(es) */
 export function BranchStaffDialog() {
-  const { db, toast, me } = useVansh();
+  const { db, toast, me, ask } = useVansh();
   const [d, setD] = useState<Mine[] | null>(null);
   const [user, setUser] = useState("");
   const [kind, setKind] = useState<Kind>("moderator");
@@ -148,7 +148,7 @@ export function BranchStaffDialog() {
           {t.staff.map((s) => (
             <div className="row scope-row" key={s.user_id}>
               <span style={{ flex: 1 }}>{s.name} <small className="mut">· {KIND_L[s.kind]}</small></span>
-              {s.user_id !== me?.id && <button className="ghost" disabled={busy} onClick={() => confirm(`${s.name} लाई हटाउन सुपर एडमिनसँग अनुरोध गर्ने?`) && send(t.tree_id, s.user_id, s.kind, "remove")}>हटाउन अनुरोध</button>}
+              {s.user_id !== me?.id && <button className="ghost" disabled={busy} onClick={async () => (await ask(`${s.name} लाई हटाउन सुपर एडमिनसँग अनुरोध गर्ने?`, { danger: true })) && send(t.tree_id, s.user_id, s.kind, "remove")}>हटाउन अनुरोध</button>}
             </div>
           ))}
           <label>सहयोगी थप्न अनुरोध (शाखाका सदस्य)</label>

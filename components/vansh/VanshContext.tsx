@@ -1,5 +1,6 @@
 "use client";
 // App state for the Vansavali UI: session, profile, active role, people, tab, selection, dialogs, toast.
+import { AskDialog, type AskState } from "./AskDialog";
 import { ViewRequestDialog } from "./ViewAccess";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -104,6 +105,10 @@ export interface Vansh {
   openDialog: (node: React.ReactNode, ed?: boolean) => void;
   closeDialog: () => void;
   dialog: DialogState | null;
+  /** In-app confirmation (replaces window.confirm). `typed` = a word the person must type first. */
+  ask: (text: string, o?: { ok?: string; danger?: boolean; typed?: string }) => Promise<boolean>;
+  /** In-app one-line question (replaces window.prompt). null = cancelled. */
+  askText: (text: string, initial?: string) => Promise<string | null>;
   /** Insert change requests; admins have them approved immediately. Returns an error message or null. */
   submit: (rows: NewRequest[], okMsg: string, opts?: { photo?: { blob: Blob; name: string } }) => Promise<string | null>;
   /** false while the device has no connection */
@@ -688,6 +693,21 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
 
   const openDialog = useCallback((node: React.ReactNode, ed = false) => setDialog({ node, ed }), []);
   const closeDialog = useCallback(() => setDialog(null), []);
+  const [askS, setAskS] = useState<AskState | null>(null);
+  const ask = useCallback(
+    (text: string, o?: { ok?: string; danger?: boolean; typed?: string }) =>
+      new Promise<boolean>((resolve) =>
+        setAskS({ kind: "confirm", text, ok: o?.ok ?? "ठीक छ", danger: !!(o?.danger || o?.typed), typed: o?.typed, resolve: (v) => resolve(v === true) })
+      ),
+    []
+  );
+  const askText = useCallback(
+    (text: string, initial = "") =>
+      new Promise<string | null>((resolve) =>
+        setAskS({ kind: "text", text, ok: "सुरक्षित गर्ने", danger: false, initial, resolve: (v) => resolve(typeof v === "string" ? v : null) })
+      ),
+    []
+  );
 
   const syncRef = useRef<() => Promise<void>>(async () => {});
 
@@ -833,7 +853,7 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
 
   const value: Vansh = {
     db, phase, me, act, setAct, roles, people: treePeople, trees: shownTrees, reloadTrees, genAnchors, setGeneration, kinRules, reloadKinRules, famLinks, setFamilyLink, personPlaces, setPersonPlace, customPlaces, placeCfg, placesVer, placeHistory, heritage, saveHeritage, deleteHeritage, addPlaceHistory, deletePlaceHistory, setPlaceSince, addCustomPlace, delCustomPlace, setPlaceCfg, activeTree, setTreeId, g, gPrint, access, perms, tab, setTab, profId, openProfile, closeProfile, sel, pick, unpick, toast, toastMsg,
-    reload, boot, openDialog, closeDialog, dialog, submit, send, treeApi, online, outbox, syncNow, discardOutbox,
+    reload, boot, openDialog, closeDialog, dialog, ask, askText, submit, send, treeApi, online, outbox, syncNow, discardOutbox,
     setRecovering: (v) => {
       recovering.current = v;
     },
@@ -846,7 +866,12 @@ export function VanshProvider({ children }: { children: React.ReactNode }) {
       } catch {}
     },
   };
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      <AskDialog s={askS} done={() => setAskS(null)} />
+    </Ctx.Provider>
+  );
 }
 
 export type { ChangeRequest };

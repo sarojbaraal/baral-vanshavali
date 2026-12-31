@@ -43,7 +43,7 @@ const KIN_REL: Record<string, string> = { father: "बुबा", mother: "आ�
 // profiles already tried in this browser session (the server also limits to one try per person per hour)
 
 export default function ProfileView({ pid }: { pid?: string }) {
-  const { db, me, g, gPrint, perms, toast, reload, openDialog, closeDialog, setTab, pick, openProfile, closeProfile, famLinks, setFamilyLink } = useVansh();
+  const { db, me, g, gPrint, perms, toast, reload, openDialog, closeDialog, setTab, pick, openProfile, closeProfile, famLinks, setFamilyLink, ask } = useVansh();
   const today = useTodayLabel();
   // pid → someone's page opened from the side panel / lists; without it, the signed-in person's own page.
   // Same layout either way; the server has already removed whatever this viewer may not see.
@@ -373,7 +373,7 @@ export default function ProfileView({ pid }: { pid?: string }) {
                 </button>
                 {extra && !other && (
                   <button type="button" className="kin-x" aria-label={`${q.name} लाई परिवार सूचीबाट हटाउने`} title="परिवार सूचीबाट हटाउने" onClick={async () => {
-                    if (!confirm(`"${q.name}" लाई परिवार सूचीबाट हटाउने? (वंशावलीबाट होइन)`)) return;
+                    if (!(await ask(`"${q.name}" लाई परिवार सूचीबाट हटाउने? (वंशावलीबाट होइन)`, { danger: true }))) return;
                     const e = await setFamilyLink(p.id, q.id, false);
                     toast(e ? "⚠ " + e : "✅ सूचीबाट हटाइयो");
                   }}>×</button>

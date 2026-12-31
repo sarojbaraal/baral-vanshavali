@@ -52,7 +52,7 @@ export function FieldRequestDialog({ personId, fields, name }: { personId: strin
 
 /** One place for everything about access: requests to me, what I granted, what I asked, what I received. */
 export function AccessDialog() {
-  const { db, toast, reload, perms } = useVansh();
+  const { db, toast, reload, perms, ask } = useVansh();
   const [d, setD] = useState<Data | null>(null);
   const [log, setLog] = useState<LogRow[]>([]);
   const [busy, setBusy] = useState("");
@@ -103,7 +103,7 @@ export function AccessDialog() {
             <button disabled={!!busy} onClick={() => act(r.id, () => db.rpc("review_field_request", { p_id: r.id, p_decision: "once" }), "✅ २४ घण्टाका लागि अनुमति दिइयो")}>एक पटक (२४ घण्टा)</button>
             <button disabled={!!busy} onClick={() => act(r.id, () => db.rpc("review_field_request", { p_id: r.id, p_decision: "always" }), "✅ सधैंका लागि अनुमति दिइयो")}>सधैं</button>
             <button className="ghost" disabled={!!busy} onClick={() => act(r.id, () => db.rpc("review_field_request", { p_id: r.id, p_decision: "deny" }), "अनुरोध अस्वीकार गरियो")}>अस्वीकार</button>
-            <button className="ghost" disabled={!!busy} title="यो सदस्यले फेरि अनुरोध पठाउन सक्दैन" onClick={() => confirm("यो सदस्यले अब उप्रान्त अनुरोध पठाउन नपाउने बनाउने?") && act(r.id, () => db.rpc("review_field_request", { p_id: r.id, p_decision: "block" }), "सदस्यको अनुरोध रोकियो")}>रोक्ने</button>
+            <button className="ghost" disabled={!!busy} title="यो सदस्यले फेरि अनुरोध पठाउन सक्दैन" onClick={async () => (await ask("यो सदस्यले अब उप्रान्त अनुरोध पठाउन नपाउने बनाउने?", { danger: true })) && act(r.id, () => db.rpc("review_field_request", { p_id: r.id, p_decision: "block" }), "सदस्यको अनुरोध रोकियो")}>रोक्ने</button>
           </div>
         </div>
       ))}

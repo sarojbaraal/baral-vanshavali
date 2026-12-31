@@ -9,7 +9,7 @@ interface DReq { id: string; status: string; reason: string | null; created_at: 
 const D = (s: string) => neStamp(s);
 
 export function DownloadRequestsPanel({ onCount }: { onCount?: (n: number) => void }) {
-  const { db, toast } = useVansh();
+  const { db, toast, ask } = useVansh();
   const [rows, setRows] = useState<DReq[] | null>(null);
   const [days, setDays] = useState<Record<string, string>>({});
   const [nowMs] = useState(() => Date.now());
@@ -61,7 +61,7 @@ export function DownloadRequestsPanel({ onCount }: { onCount?: (n: number) => vo
           {live.map((r) => (
             <div className="row" key={r.id} style={{ justifyContent: "space-between", gap: ".6rem", padding: ".3rem 0" }}>
               <span><b>{r.user_name}</b> — {D(r.expires_at!)} सम्म</span>
-              <button className="ghost" onClick={() => confirm("यो अनुमति अहिल्यै रोक्ने?") && revoke(r.id)}>फिर्ता लिने</button>
+              <button className="ghost" onClick={async () => (await ask("यो अनुमति अहिल्यै रोक्ने?", { danger: true })) && revoke(r.id)}>फिर्ता लिने</button>
             </div>
           ))}
         </div>

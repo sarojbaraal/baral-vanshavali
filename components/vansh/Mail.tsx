@@ -156,7 +156,7 @@ function Compose({ thread, onDone, onCancel }: { thread?: Thread; onDone: (id: s
 }
 
 export function MailDialog() {
-  const { db, toast } = useVansh();
+  const { db, toast, ask } = useVansh();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [open, setOpen] = useState<Thread | null>(null);
   const [mode, setMode] = useState<"list" | "new" | "reply">("list");
@@ -178,7 +178,7 @@ export function MailDialog() {
     loadList();
   };
   const hide = async (id: string) => {
-    if (!confirm("यो कुराकानी तपाईंको सूचीबाट हटाउने? अर्को व्यक्तिसँग यो रहिरहन्छ, नयाँ सन्देश आए फेरि देखिन्छ।")) return;
+    if (!(await ask("यो कुराकानी तपाईंको सूचीबाट हटाउने? अर्को व्यक्तिसँग यो रहिरहन्छ, नयाँ सन्देश आए फेरि देखिन्छ।", { danger: true }))) return;
     await db.rpc("mail_hide", { p_id: id });
     setOpen(null);
     loadList();
