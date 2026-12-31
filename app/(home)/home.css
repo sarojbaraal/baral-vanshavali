@@ -428,3 +428,8 @@ dialog.arch::backdrop { background: rgba(0,0,0,.45); }
 .band-end { margin-top: 2.4rem; }
 .hero-side .wc h2 small { display: none; }
 .hero-side .wc { padding: .6rem .85rem .7rem; }
+
+/* phones: no justified text (UX-08) */
+@media (max-width: 519px) {
+  .ph .lede { text-align: start; }
+}

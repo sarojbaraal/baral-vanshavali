@@ -136,6 +136,7 @@ function ReplyBox({ m, onSent }: { m: { id: string; email: string | null; inboun
 
 /** Messages from the contact form and "समस्या रिपोर्ट" (admin and moderator): a compact list, click a row to read, answer by e-mail, mark done. Admin can delete. */
 function MsgRow({ m, onSet, onSent, onDelete }: { m: SiteMsg; onSet: (id: string, st: SiteMsg["status"]) => void; onSent: () => void; onDelete?: (ids: string[]) => void }) {
+  const { ask } = useVansh();
   const [open, setOpen] = useState(false);
   const toggle = () => {
     if (!open && m.status === "new") onSet(m.id, "read");
@@ -168,7 +169,7 @@ function MsgRow({ m, onSet, onSent, onDelete }: { m: SiteMsg; onSet: (id: string
           <div className="row">
             <ReplyBox m={m} onSent={onSent} />
             {m.status !== "done" ? <button className="ghost" onClick={() => onSet(m.id, "done")}>सकियो</button> : <button className="ghost" onClick={() => onSet(m.id, "new")}>फेरि खोल्ने</button>}
-            {onDelete && <button className="bad" onClick={() => confirm("यो सन्देश र यसका जवाफ स्थायी रूपमा मेट्ने?") && onDelete([m.id])}>🗑 मेट्ने</button>}
+            {onDelete && <button className="bad" onClick={async () => (await ask("यो सन्देश र यसका जवाफ स्थायी रूपमा मेट्ने?", { danger: true })) && onDelete([m.id])}>🗑 मेट्ने</button>}
           </div>
         </div>
       )}
@@ -177,13 +178,14 @@ function MsgRow({ m, onSet, onSent, onDelete }: { m: SiteMsg; onSet: (id: string
 }
 
 function InboxPanel({ rows, onSet, onSent, onDelete }: { rows: SiteMsg[]; onSet: (id: string, st: SiteMsg["status"]) => void; onSent: () => void; onDelete?: (ids: string[]) => void }) {
+  const { ask } = useVansh();
   if (!rows.length) return <div className="card">अहिलेसम्म कुनै सन्देश आएको छैन।</div>;
   const done = rows.filter((m) => m.status === "done");
   return (
     <>
       {onDelete && done.length > 0 && (
         <div className="row" style={{ margin: "0 0 .8rem" }}>
-          <button className="bad" onClick={() => confirm(`सकिएका ${np(done.length)} सन्देश स्थायी रूपमा मेट्ने?`) && onDelete(done.map((m) => m.id))}>🗑 सकिएका सबै मेट्ने ({np(done.length)})</button>
+          <button className="bad" onClick={async () => (await ask(`सकिएका ${np(done.length)} सन्देश स्थायी रूपमा मेट्ने?`, { danger: true })) && onDelete(done.map((m) => m.id))}>🗑 सकिएका सबै मेट्ने ({np(done.length)})</button>
         </div>
       )}
       {rows.map((m) => <MsgRow key={m.id} m={m} onSet={onSet} onSent={onSent} onDelete={onDelete} />)}
@@ -300,7 +302,7 @@ function UserCard({ u, isNew, onSave, onAnchor, onSuspend, onDelete }: { u: VPro
 }
 
 export function AdminView() {
-  const { db, g, perms, toast, reload, openDialog, me } = useVansh();
+  const { db, g, perms, toast, reload, openDialog, me, ask, askText } = useVansh();
   const adm = perms.isAdm;
   const staff = perms.isStaff;
   const [sec, setSec] = useState<Sec>("req");
@@ -370,7 +372,7 @@ export function AdminView() {
     await refresh();
   };
   const reject = async (ids: string[]) => {
-    const reason = prompt("अस्वीकार गर्ने कारण?");
+    const reason = await askText("अस्वीकार गर्ने कारण?");
     if (reason === null) return;
     let err;
     for (const id of ids) {
@@ -381,7 +383,7 @@ export function AdminView() {
     await refresh();
   };
   const remove = async (ids: string[]) => {
-    if (!confirm(`${ids.length} अनुरोध स्थायी रूपमा मेट्ने?`)) return;
+    if (!(await ask(`${ids.length} अनुरोध स्थायी रूपमा मेट्ने?`, { danger: true }))) return;
     const { data: d, error } = await db.from("change_requests").delete().in("id", ids).select("id");
     if (error) return alert(error.message);
     if (!d?.length) return alert("मेटिएन — Supabase मा एडमिनलाई change_requests delete गर्ने अनुमति चाहिन्छ (migration.sql हेर्नुहोस्)।");
@@ -397,15 +399,14 @@ export function AdminView() {
   const suspend = async (u: VProfile) => {
     const on = !u.suspended_at;
     const nm = u.full_name || u.email;
-    if (!confirm(on ? `${nm} को खाता निलम्बन गर्ने? उनी लगइन गर्न सक्ने छैनन्।` : `${nm} को खाता फेरि सक्रिय गर्ने?`)) return;
+    if (!(await ask(on ? `${nm} को खाता निलम्बन गर्ने? उनी लगइन गर्न सक्ने छैनन्।` : `${nm} को खाता फेरि सक्रिय गर्ने?`, { danger: on }))) return;
     const { error } = await db.rpc("admin_suspend_user", { p_user: u.id, p_suspend: on });
     if (error) return alert(error.message);
     await refresh();
   };
   const delUser = async (u: VProfile) => {
     const nm = u.full_name || u.email;
-    if (!confirm(`${nm} को खाता स्थायी रूपमा मेट्ने? यो फिर्ता हुँदैन। (वंशावलीमा उनको व्यक्ति-विवरण रहिरहन्छ।)`)) return;
-    if (prompt("पुष्टि गर्न 'मेट्ने' टाइप गर्नुहोस्") !== "मेट्ने") return;
+    if (!(await ask(`${nm} को खाता स्थायी रूपमा मेट्ने? यो फिर्ता हुँदैन। (वंशावलीमा उनको व्यक्ति-विवरण रहिरहन्छ।)`, { typed: "मेट्ने", ok: "स्थायी रूपमा मेट्ने" }))) return;
     const { error } = await db.rpc("admin_delete_user", { p_user: u.id });
     if (error) return alert(error.message);
     await refresh();
@@ -622,7 +623,7 @@ export function AdminView() {
 
 /** Admin: every hidden member in one list, so nobody stays hidden by forgetting; show again one by one or all at once. */
 function HiddenPanel() {
-  const { db, g, openDialog, reload, toast, trees } = useVansh();
+  const { db, g, openDialog, reload, toast, trees, ask } = useVansh();
   const [q, setQ] = useState("");
   const all = g.people.filter((p) => p.hidden).sort((a, b) => a.name.localeCompare(b.name, "ne"));
   const rows = q.trim() ? all.filter((p) => p.name.includes(q.trim())) : all;
@@ -653,7 +654,7 @@ function HiddenPanel() {
     return [...T.values()].sort((a, b) => a.name.localeCompare(b.name, "ne"));
   })();
   const showAll = async () => {
-    if (!confirm(`लुकाइएका सबै ${np(all.length)} सदस्य फेरि देखाउने?`)) return;
+    if (!(await ask(`लुकाइएका सबै ${np(all.length)} सदस्य फेरि देखाउने?`, { danger: true }))) return;
     for (const p of all) {
       const { error } = await db.rpc("admin_set_hidden", { p_id: p.id, p_hidden: false });
       if (error) return alert(error.message);

@@ -10,7 +10,7 @@ type Row = { id: string; kind: PlaceKind; text: string; sug: string | null; abro
 
 /** Admin: मूलथलो — the family's ancestral places in route order (shown to every member as numbered points joined by a dashed route). */
 function HeritagePanel() {
-  const { perms, heritage, saveHeritage, deleteHeritage, toast } = useVansh();
+  const { perms, heritage, saveHeritage, deleteHeritage, toast, ask } = useVansh();
   const [id, setId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [seq, setSeq] = useState("");
@@ -72,7 +72,7 @@ function HeritagePanel() {
           <div><b>{i + 1}. {h.name}</b> <small>{h.parent ? `← ${heritage.find((x) => x.id === h.parent)?.name || "?"} · ` : ""}क्रम {h.seq}{h.era ? ` · ${h.era}` : ""}</small>{h.note && <div className="mut">{h.note}</div>}</div>
           <div className="row">
             <button className="ghost" onClick={() => edit(h)}>सच्याउने</button>
-            <button className="ghost" onClick={async () => { if (!confirm(`"${h.name}" हटाउने?`)) return; const e = await deleteHeritage(h.id); toast(e ? "⚠ " + e : "✅ हटाइयो"); }}>हटाउने</button>
+            <button className="ghost" onClick={async () => { if (!(await ask(`"${h.name}" हटाउने?`, { danger: true }))) return; const e = await deleteHeritage(h.id); toast(e ? "⚠ " + e : "✅ हटाइयो"); }}>हटाउने</button>
           </div>
         </div>
       ))}
@@ -82,7 +82,7 @@ function HeritagePanel() {
 
 /** Admin: how finely ordinary members see places, and the list of local places (villages / toles) added by hand. */
 function PlaceControl() {
-  const { perms, placeCfg, setPlaceCfg, customPlaces, addCustomPlace, delCustomPlace, toast } = useVansh();
+  const { perms, placeCfg, setPlaceCfg, customPlaces, addCustomPlace, delCustomPlace, toast, ask } = useVansh();
   const [name, setName] = useState("");
   const [al, setAl] = useState("");
   const [q, setQ] = useState("");
@@ -131,7 +131,7 @@ function PlaceControl() {
       {customPlaces.map((c) => (
         <div className="plc-row" key={c.id}>
           <div><b>{c.name}</b> <small>{c.parent}</small>{c.alias.length > 0 && <div className="mut">{c.alias.join(", ")}</div>}</div>
-          <div className="row"><button className="ghost" onClick={async () => { if (!confirm(`"${c.name}" हटाउने? (मानिसका ठेगाना नमेटिने)`)) return; const e = await delCustomPlace(c.id); toast(e ? "⚠ " + e : "✅ हटाइयो"); }}>हटाउने</button></div>
+          <div className="row"><button className="ghost" onClick={async () => { if (!(await ask(`"${c.name}" हटाउने? (मानिसका ठेगाना नमेटिने)`, { danger: true }))) return; const e = await delCustomPlace(c.id); toast(e ? "⚠ " + e : "✅ हटाइयो"); }}>हटाउने</button></div>
         </div>
       ))}
     </div>
@@ -139,7 +139,7 @@ function PlaceControl() {
 }
 
 export function PlaceCleanupPanel() {
-  const { people, personPlaces, setPersonPlace, placesVer, toast } = useVansh();
+  const { people, personPlaces, setPersonPlace, placesVer, toast, ask } = useVansh();
   const [show, setShow] = useState<"sug" | "none">("sug");
   const [busy, setBusy] = useState(false);
   const [skip, setSkip] = useState<Set<string>>(new Set());
@@ -202,7 +202,7 @@ export function PlaceCleanupPanel() {
     return !e;
   };
   const all = async () => {
-    if (!confirm(`${withSug.length} वटा सुझाव एकसाथ स्वीकार गर्ने? (मूल लेखिएको ठेगाना जस्ताको तस्तै रहन्छ)`)) return;
+    if (!(await ask(`${withSug.length} वटा सुझाव एकसाथ स्वीकार गर्ने? (मूल लेखिएको ठेगाना जस्ताको तस्तै रहन्छ)`, { danger: true }))) return;
     setBusy(true);
     let ok = 0;
     for (const r of withSug) if (await accept(r, r.sug)) ok++;

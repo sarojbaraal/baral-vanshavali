@@ -5,6 +5,18 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 
 const MAX_Q = 60;
+
+// Light per-account limit (30 searches a minute). It lives in this server instance's memory, so it slows a runaway
+// script but is not a hard cap across instances.
+const HITS = new Map<string, number[]>();
+function limited(uid: string): boolean {
+  const now = Date.now();
+  const recent = (HITS.get(uid) || []).filter((t) => now - t < 60_000);
+  recent.push(now);
+  HITS.set(uid, recent);
+  if (HITS.size > 500) for (const [k, v] of HITS) if (!v.some((t) => now - t < 60_000)) HITS.delete(k);
+  return recent.length > 30;
+}
 const norm = (s: unknown) => String(s ?? "").toLowerCase().normalize("NFC");
 
 export async function POST(req: NextRequest) {
@@ -18,6 +30,7 @@ export async function POST(req: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "लगइन आवश्यक छ।" }, { status: 401 });
+    if (limited(user.id)) return NextResponse.json({ error: "धेरै खोज भए। केही बेरपछि फेरि प्रयास गर्नुहोस्।" }, { status: 429 });
 
     const { data, error } = await supabase.rpc("get_people");
     if (error || !Array.isArray(data)) return NextResponse.json({ error: "खोज्न सकिएन।" }, { status: 500 });

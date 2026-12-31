@@ -8,7 +8,7 @@ import { dispName, na, np } from "@/lib/vansh/text";
 import { gnum } from "@/lib/vansh/generation";
 
 export function GenerationPanel() {
-  const { people, g, genAnchors, setGeneration, toast } = useVansh();
+  const { people, g, genAnchors, setGeneration, toast, ask, askText } = useVansh();
   const [q, setQ] = useState("");
   const [pid, setPid] = useState("");
   const [num, setNum] = useState("");
@@ -32,7 +32,7 @@ export function GenerationPanel() {
     setQ(""); setPid(""); setNum("");
   };
   const edit = async (id: string, cur: number) => {
-    const v = prompt("नयाँ पुस्ता संख्या (० वा ऋणात्मक = पूर्वज)", String(cur));
+    const v = await askText("नयाँ पुस्ता संख्या (० वा ऋणात्मक = पूर्वज)", String(cur));
     if (v === null) return;
     const n = Number(v.trim());
     if (v.trim() === "" || !Number.isInteger(n)) return toast("⚠ पूर्ण संख्या लेख्नुहोस्");
@@ -59,7 +59,7 @@ export function GenerationPanel() {
             <span><b>{dispName(r.p)}</b> — {gnum(r.gen)}</span>
             <span className="row" style={{ gap: ".4rem" }}>
               <button className="ghost" disabled={busy} onClick={() => edit(r.id, r.gen)}>बदल्ने</button>
-              <button className="ghost" disabled={busy} onClick={() => confirm(`"${dispName(r.p)}" को आधार हटाउने? यसबाट निस्केका सबै पुस्ता-संख्या बदलिन सक्छन्।`) && save(r.id, null)}>हटाउने</button>
+              <button className="ghost" disabled={busy} onClick={async () => (await ask(`"${dispName(r.p)}" को आधार हटाउने? यसबाट निस्केका सबै पुस्ता-संख्या बदलिन सक्छन्।`, { danger: true })) && save(r.id, null)}>हटाउने</button>
             </span>
           </div>
         ))}

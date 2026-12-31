@@ -82,7 +82,7 @@ interface VReq {
 
 /** Admin section: view-permission requests (pending first, then granted ones that can be revoked). */
 export function ViewRequestsPanel({ onCount }: { onCount?: (n: number) => void }) {
-  const { db, toast } = useVansh();
+  const { db, toast, ask } = useVansh();
   const [rows, setRows] = useState<VReq[] | null>(null);
   const load = useCallback(async () => {
     const { data, error } = await db.rpc("admin_view_requests");
@@ -112,7 +112,7 @@ export function ViewRequestsPanel({ onCount }: { onCount?: (n: number) => void }
     load();
   };
   const revoke = async (r: VReq) => {
-    if (!confirm(`${r.user_name} ले ${r.person_name} हेर्ने अनुमति फिर्ता लिने?`)) return;
+    if (!(await ask(`${r.user_name} ले ${r.person_name} हेर्ने अनुमति फिर्ता लिने?`, { danger: true }))) return;
     const { error } = await db.rpc("admin_revoke_view", { p_user: r.user_id, p_person: r.person_id });
     if (error) return alert(error.message);
     toast("अनुमति फिर्ता लिइयो");

@@ -17,7 +17,7 @@ interface LogRow { kind: "grant" | "revoke"; user_name: string; root_name: strin
 const MODE_L = { down: "यो व्यक्ति र तलका सबै वंशज", couple: "यो व्यक्ति र जीवनसाथी मात्र" } as const;
 
 export function ScopesPanel({ users }: { users: VProfile[] }) {
-  const { db, g, perms, toast } = useVansh();
+  const { db, g, perms, toast, ask } = useVansh();
   const [rows, setRows] = useState<Scope[]>([]);
   const [log, setLog] = useState<LogRow[]>([]);
   const [user, setUser] = useState("");
@@ -87,7 +87,7 @@ export function ScopesPanel({ users }: { users: VProfile[] }) {
     load();
   };
   const delGroup = async (s: GScope) => {
-    if (!confirm(`"${s.group_name}" को शाखाका सदस्यले "${s.root_name}" को हाँगा देख्न छाड्छन्। फिर्ता लिने?`)) return;
+    if (!(await ask(`"${s.group_name}" को शाखाका सदस्यले "${s.root_name}" को हाँगा देख्न छाड्छन्। फिर्ता लिने?`, { danger: true }))) return;
     const { error } = await db.rpc("admin_group_scope_delete", { p_id: s.id });
     if (error) return toast("⚠ " + error.message);
     toast("फिर्ता लिइयो");
@@ -109,7 +109,7 @@ export function ScopesPanel({ users }: { users: VProfile[] }) {
     load();
   };
   const del = async (s: Scope) => {
-    if (!confirm(`${s.user_name} ले "${s.root_name}" को हाँगा देख्न छाड्छ। फिर्ता लिने?`)) return;
+    if (!(await ask(`${s.user_name} ले "${s.root_name}" को हाँगा देख्न छाड्छ। फिर्ता लिने?`, { danger: true }))) return;
     const { error } = await db.rpc("admin_scope_delete", { p_id: s.id });
     if (error) return toast("⚠ " + error.message);
     toast("फिर्ता लिइयो");
@@ -218,7 +218,7 @@ export function ScopesPanel({ users }: { users: VProfile[] }) {
 
 /** Super admin: the trees (views opened from a root person). Making a tree moves or copies nobody. */
 export function TreesPanel() {
-  const { db, g, perms, trees, reloadTrees, toast } = useVansh();
+  const { db, g, perms, trees, reloadTrees, toast, ask, askText } = useVansh();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const sx = useSx({});
@@ -236,14 +236,14 @@ export function TreesPanel() {
     reloadTrees();
   };
   const rename = async (t: { id: string; name: string; root_person_id?: string | null }) => {
-    const n = prompt("रुखको नयाँ नाम", t.name);
+    const n = await askText("रुखको नयाँ नाम", t.name);
     if (!n || !n.trim() || n.trim() === t.name) return;
     const { error } = await db.rpc("admin_update_tree", { p_id: t.id, p_name: n.trim(), p_root: t.root_person_id ?? null });
     if (error) return toast("⚠ " + error.message);
     reloadTrees();
   };
   const del = async (t: { id: string; name: string }) => {
-    if (!confirm(`"${t.name}" रुख हटाउने? कुनै व्यक्ति मेटिँदैन, रुखको नाम मात्र जान्छ।`)) return;
+    if (!(await ask(`"${t.name}" रुख हटाउने? कुनै व्यक्ति मेटिँदैन, रुखको नाम मात्र जान्छ।`, { danger: true }))) return;
     const { error } = await db.rpc("admin_delete_tree", { p_id: t.id });
     if (error) return toast("⚠ " + error.message);
     reloadTrees();
