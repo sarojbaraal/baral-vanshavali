@@ -246,7 +246,20 @@ export default function TreeView() {
       return;
     }
     setCollapsed(openUp(g, collapsed, id));
-    afterDraw.current = () => (quiet ? focusOn(id, 0.7) : flyTo(id, 0.7));
+    afterDraw.current = () => {
+      if (!quiet) return flyTo(id, 0.7);
+      focusOn(id, 0.7);
+      // phones only: centre the couple, not just the one card, so the spouse is not cut off at the edge
+      const c = chartRef.current;
+      const me = layoutRef.current.cardPos[id];
+      if (!c || !me || c.clientWidth > 640) return;
+      const mate = Object.entries(layoutRef.current.cardPos).find(
+        ([k, q1]) => k !== id && Math.abs(q1.y - me.y) < 1 && Math.abs(q1.x - me.x) <= CW + 60
+      )?.[1];
+      if (!mate) return;
+      V.current.x = c.clientWidth / 2 - ((me.x + mate.x) / 2 + CW / 2) * V.current.k;
+      applyV();
+    };
   };
 
   // ---------- mount: initial view, listeners ----------

@@ -1355,6 +1355,7 @@ dialog.sp::backdrop { background: rgba(20, 24, 14, .45); }
 .sp-t { text-align: left; }
 /* phone: the mini-map sits top-right so it never covers the bottom controls or the person sheet that slides up over the chart */
 @media (max-width: 900px) { .mm { right: 8px; top: 8px; bottom: auto; width: 104px; height: 60px; } }
+@media (max-width: 640px) { .mm { width: 84px; height: 48px; opacity: .88; } }
 
 /* zoom group: − 62 % + 100 % ⛶ as one connected pill */
 .zpill { display: inline-flex; align-items: stretch; border: 1px solid var(--line-2); border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--solid) 80%, transparent); }
