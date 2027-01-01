@@ -953,7 +953,9 @@ dialog.moved { box-shadow: 0 14px 50px rgba(0, 0, 0, .45); }
 .evc.today { background: var(--cy-glow); font-weight: 700; }
 .evc.more { color: var(--mut); }
 .evl { display: grid; gap: .35rem; margin: .4rem 0 1rem; }
-.evr { display: flex; justify-content: space-between; gap: .6rem; text-align: left; width: 100%; padding: .55rem .8rem; border-radius: 12px; border: 1px solid var(--line-2); background: none; color: var(--ink); font-size: .9rem; }
+.evr { display: flex; justify-content: flex-start; align-items: center; gap: .7rem; text-align: left; width: 100%; padding: .55rem .8rem; border-radius: 12px; border: 1px solid var(--line-2); background: none; color: var(--ink); font-size: .9rem; }
+.evr > span { display: grid; gap: .15rem; min-width: 0; }
+.evr > span > small { display: block; }
 .evr.shraddha { border-left: 3px solid var(--mut); } .evr.birthday { border-left: 3px solid var(--cy); } .evr.anniversary { border-left: 3px solid var(--mg); }
 @media (max-width: 860px) { .hero2 { grid-template-columns: 1fr; } .story { padding: 1rem; } .story blockquote { font-size: 1rem; } }
 
@@ -1369,6 +1371,10 @@ dialog.sp::backdrop { background: rgba(20, 24, 14, .45); }
 .zpill #zr::-webkit-outer-spin-button, .zpill #zr::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .zpill .zp { display: inline-flex; align-items: center; padding-right: .5rem; }
 .zpill .zreset { font-size: .8rem; font-weight: 700; color: var(--ink-2); }
+.zpill .zs { width: 120px; min-height: 38px; margin: 0 .3rem; padding: 0; border: 0; background: none; box-shadow: none; accent-color: var(--cy); cursor: pointer; }
+.zpill #zr, .zpill .zp { font-size: .95rem; font-weight: 700; }
+.zpill .zp { padding-left: .1rem; }
+.zpill .zreset { border-left: 1px solid var(--line); }
 @media (max-width: 900px) { .zpill { border: 0; background: none; } .zpill #zr { border: 1px solid var(--line-2); border-radius: 10px; text-align: center; padding: 0 .3rem; } }
 
 /* person hover card (PersonTip) */

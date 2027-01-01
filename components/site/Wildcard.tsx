@@ -56,7 +56,21 @@ export default function Wildcard({ people, meId, uid, staff = false, focusId }: 
 
   const hidden = useMemo(() => new Set([...skipped, ...done]), [skipped, done]);
   const all = useMemo(() => wildcardQueue(g, meId, new Set(), undefined, focusId), [g, meId, focusId]);
-  const queue = useMemo(() => all.filter((x) => !hidden.has(`${x.personId}:${x.field}`)), [all, hidden]);
+  // random order inside each circle (family, then branch, then everyone) so the same kind of question does not come again and again;
+  // on a profile the order stays (that person first). Questions marked "थाहा छैन" come back only after every other one has been shown.
+  const [seed] = useState(() => Math.floor(Math.random() * 1e9));
+  const [lastField, setLastField] = useState("");
+  const queue = useMemo(() => {
+    const rank = (c: string) => (c === "family" ? 0 : c === "branch" ? 1 : 2);
+    const h = (k: string) => { let x = seed; for (let i = 0; i < k.length; i++) x = (x * 31 + k.charCodeAt(i)) >>> 0; return x; };
+    const k = (x: { personId: string; field: string }) => `${x.personId}:${x.field}`;
+    const fresh = all.filter((x) => !hidden.has(k(x)));
+    const base = fresh.length
+      ? focusId ? fresh : [...fresh].sort((a, b) => rank(a.circle) - rank(b.circle) || h(k(a)) - h(k(b)))
+      : all.filter((x) => skipped.includes(k(x)) && !done.includes(k(x))).sort((a, b) => skipped.indexOf(k(a)) - skipped.indexOf(k(b)));
+    const i = base.findIndex((x) => x.field !== lastField);
+    return i > 0 ? [base[i], ...base.slice(0, i), ...base.slice(i + 1)] : base;
+  }, [all, hidden, skipped, done, seed, lastField, focusId]);
   const cur = (pin ? all.find((x) => `${x.personId}:${x.field}` === pin) : undefined) ?? queue[0];
   const key = cur ? `${cur.personId}:${cur.field}` : "";
   const p = cur ? g.byId[cur.personId] : undefined;
@@ -95,9 +109,10 @@ export default function Wildcard({ people, meId, uid, staff = false, focusId }: 
     if (!alive.current) return;
     setLeave("");
     setTrail((t) => [...t, step]);
+    setLastField(step.key.split(":")[1] || "");
     if (kind === "sent") setDone((d) => [...d, step.key]);
     else {
-      const n = [...skipped, step.key].slice(-500);
+      const n = [...skipped.filter((x) => x !== step.key), step.key].slice(-500);
       setSkipped(n);
       try { localStorage.setItem(SKIP_KEY + uid, JSON.stringify(n)); } catch {}
     }

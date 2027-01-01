@@ -62,12 +62,45 @@ export function HeroStory() {
   );
 }
 
+const KIND_NE = { birthday: "जन्मदिन", shraddha: "श्राद्ध", anniversary: "विवाह वार्षिकी" } as const;
+
+/** a small popup with what is known about one occasion, and a way into the person's profile */
+function OccasionInfo({ e, onClose }: { e: FamilyEvent; onClose: () => void }) {
+  React.useEffect(() => {
+    const k = (ev: KeyboardEvent) => ev.key === "Escape" && onClose();
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [onClose]);
+  return (
+    <div className="occ-ov" role="dialog" aria-modal="true" aria-label={line(e)} onClick={onClose}>
+      <div className="occ-box occ-info" onClick={(ev) => ev.stopPropagation()}>
+        <div className="occ-h">
+          <h3>{ICON[e.kind]} {KIND_NE[e.kind]}</h3>
+          <button type="button" className="occ-x" onClick={onClose} aria-label="बन्द गर्नुहोस्">✕</button>
+        </div>
+        <p className="occ-who"><b>{line(e)}</b></p>
+        <p className="mut">
+          {whenLabel(e.days)} · {neDate(adToBsStr(ymd(e.days)))}
+          {e.kind === "shraddha" ? " · अनुमानित" : ""}
+        </p>
+        {e.detail && <p>{e.detail}</p>}
+        {e.kind === "shraddha" && <p className="mut">तिथि अनुमानित हो; पञ्चाङ्गसँग मिलाउनुहोस्।</p>}
+        <p className="occ-go">
+          <a className="hp-all" href={`/app?do=open:${e.person.id}`}>{e.person.name} को प्रोफाइल हेर्ने</a>
+          {e.spouse && <a className="hp-all" href={`/app?do=open:${e.spouse.id}`}>{e.spouse.name} को प्रोफाइल</a>}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 const RANGES = [["हप्ता", 7], ["महिना", 30], ["वर्ष", 365]] as const;
 const ymd = (n: number) => { const t = new Date(); const x = new Date(t.getFullYear(), t.getMonth(), t.getDate() + n); return `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`; };
 
 /** every occasion in the chosen range (a week, a month or the whole year), with its date */
 function AllOccasions({ onClose }: { onClose: () => void }) {
   const { d } = useMember();
+  const [info, setInfo] = useState<FamilyEvent | null>(null);
   const [range, setRange] = useState<number>(30);
   const list = useMemo(
     () => (d ? familyEvents(d.people, { can: (id) => !d.people.find((x) => x.id === id)?.is_locked, meId: d.meId, ahead: range }).upcoming : []),
@@ -93,16 +126,17 @@ function AllOccasions({ onClose }: { onClose: () => void }) {
         <p className="mut occ-c">{list.length ? `${np(list.length)} अवसर` : "यो अवधिमा कुनै अवसर छैन।"}</p>
         <div className="occ-list">
           {list.map((e) => (
-            <p key={e.kind + e.person.id} className={`hp-row ${e.days === 0 ? "today" : ""}`}>
+            <button type="button" key={e.kind + e.person.id} className={`hp-row hp-btn ${e.days === 0 ? "today" : ""}`} onClick={() => setInfo(e)}>
               <i>{ICON[e.kind]}</i>
               <span>
                 <b>{line(e)}</b>
                 <small>{whenLabel(e.days)} · {neDate(adToBsStr(ymd(e.days)))}{e.kind === "shraddha" ? " · अनुमानित" : ""}</small>
               </span>
-            </p>
+            </button>
           ))}
         </div>
       </div>
+      {info && <OccasionInfo e={info} onClose={() => setInfo(null)} />}
     </div>
   );
 }
@@ -110,6 +144,7 @@ function AllOccasions({ onClose }: { onClose: () => void }) {
 export function HeroOccasions() {
   const { d } = useMember();
   const [all, setAll] = useState(false);
+  const [info, setInfo] = useState<FamilyEvent | null>(null);
   const events = useMemo(
     () => (d ? familyEvents(d.people, { can: (id) => !d.people.find((x) => x.id === id)?.is_locked, meId: d.meId }) : null),
     [d]
@@ -122,18 +157,19 @@ export function HeroOccasions() {
     <section className="hp-occ" aria-label="आगामी अवसर">
       <h3>आगामी अवसर</h3>
       {ownSoon && (
-        <p className="hp-row own"><i>{ICON.birthday}</i><span><b>तपाईंको जन्मदिन</b><small>{whenLabel(ownSoon.days)}</small></span></p>
+        <button type="button" className="hp-row hp-btn own" onClick={() => setInfo(ownSoon)}><i>{ICON.birthday}</i><span><b>तपाईंको जन्मदिन</b><small>{whenLabel(ownSoon.days)}</small></span></button>
       )}
       {up.map((e) => (
-        <p key={e.kind + e.person.id} className={`hp-row ${e.days === 0 ? "today" : ""}`}>
+        <button type="button" key={e.kind + e.person.id} className={`hp-row hp-btn ${e.days === 0 ? "today" : ""}`} onClick={() => setInfo(e)}>
           <i>{ICON[e.kind]}</i>
           <span><b>{line(e)}</b><small>{whenLabel(e.days)}{e.kind === "shraddha" ? " · अनुमानित" : ""}</small></span>
-        </p>
+        </button>
       ))}
       {!up.length && !ownSoon && <p className="mut">आगामी ७ दिनमा कुनै अवसर छैन।</p>}
       {extra > 0 && <small className="hp-more-n">+{np(extra)} थप अवसर · </small>}
       <button type="button" className="hp-all" onClick={() => setAll(true)}>सबै हेर्ने</button>
       {all && <AllOccasions onClose={() => setAll(false)} />}
+      {info && <OccasionInfo e={info} onClose={() => setInfo(null)} />}
     </section>
   );
 }
