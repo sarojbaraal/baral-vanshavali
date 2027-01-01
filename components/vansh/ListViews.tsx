@@ -263,7 +263,7 @@ export function MemView() {
         <div className="mf-chips">
           {TABS.flatMap((t) =>
             f[t.k].map((v) => (
-              <button key={t.k + v} className="mf-chip" onClick={() => toggle(t.k, v)} aria-label="हटाउनुहोस्">
+              <button key={t.k + v} className="mf-chip" onClick={() => toggle(t.k, v)} aria-label={`${t.label}: ${t.opts.find(([x]) => x === v)?.[1]} — हटाउनुहोस्`}>
                 {t.label}: {t.opts.find(([x]) => x === v)?.[1]} ✕
               </button>
             ))

@@ -75,7 +75,7 @@ function PlaceField({ v, onChange, id }: { v: Val; onChange: (v: Val) => void; i
       {chosen ? (
         <div className="pf-chip" role="status">
           <span>✅ <b>{chosen.name}</b> <small>{kindLabel(chosen)}</small></span>
-          <button type="button" className="ghost" onClick={() => onChange({ ...v, key: null, lat: null, lon: null })} aria-label="ठाउँ बदल्ने">बदल्ने</button>
+          <button type="button" className="ghost" onClick={() => onChange({ ...v, key: null, lat: null, lon: null })} aria-label="बदल्ने — ठाउँ">बदल्ने</button>
         </div>
       ) : (
         <div className="pf-find">

@@ -120,7 +120,7 @@ export default function SearchPalette({ open, onClose }: { open: boolean; onClos
                       <span className="sp-av" data-tip={r.p.id}><Avatar g={r.p.gender} photo={r.p.photo_url} live={r.p.is_living} /></span>
                       <span className="sp-t"><b>{dispName(r.p)}</b><small>{r.sub}</small></span>
                     </button>
-                    <button type="button" className="ghost sp-tree" onClick={() => toTree(r.p)} title="वृक्षमा हेर्ने" aria-label={`${dispName(r.p)} वृक्षमा हेर्ने`}>🌳<span> वृक्षमा</span></button>
+                    <button type="button" className="ghost sp-tree" onClick={() => toTree(r.p)} title="वृक्षमा हेर्ने" aria-label={`वृक्षमा हेर्ने — ${dispName(r.p)}`}>🌳<span> वृक्षमा</span></button>
                   </div>
                 );
               })}
