@@ -191,11 +191,17 @@ const surnameChangeOf = (g: Graph, p: VPerson): string | null => {
 const valueOf = (g: Graph, p: VPerson, k: FKey): string | null =>
   k === "gender" ? p.gender || null : k === "age" ? ageGroupOf(p) : k === "marital" ? (({ married: "m", divorced: "m", unmarried: "u" } as Record<string, string>)[autoMarital({ stored: p.marital_status, hasSpouse: g.spousesOf(p).length > 0, birth: p.birth_bs, death: p.death_bs, living: p.is_living !== false })] || "x") : surnameChangeOf(g, p);
 
+const PAGE = 50;
+
 export function MemView() {
   const { g, me, perms, pick } = useVansh();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<Status>("live");
   const [f, setF] = useState<Record<FKey, string[]>>(EMPTY_F);
+  // only the first PAGE cards are drawn; search and filters above always run over every member
+  const fkey = q + "|" + status + "|" + JSON.stringify(f);
+  const [more, setMore] = useState({ k: "", n: PAGE });
+  const shown = more.k === fkey ? more.n : PAGE; // any new search/filter starts again at the first page
 
   const toggle = (k: FKey, v: string) =>
     setF((cur) => ({ ...cur, [k]: cur[k].includes(v) ? cur[k].filter((x) => x !== v) : [...cur[k], v] }));
@@ -269,7 +275,7 @@ export function MemView() {
 
       <div className="mgrid" id="mg">
         {list.length ? (
-          list.map((p) => (
+          list.slice(0, shown).map((p) => (
             <div key={p.id} className={`mlc ${p.is_living ? "" : "dead"}`} data-id={p.id} onClick={() => pick(p.id)}>
               <div className={`mav2 sm g${p.gender || "O"}`} data-tip={p.id}><Avatar g={p.gender} photo={p.photo_url} live={p.is_living} /></div>
               <div className="mlc-m">
@@ -293,6 +299,13 @@ export function MemView() {
           </div>
         )}
       </div>
+      {list.length > shown && (
+        <p style={{ textAlign: "center", margin: "14px 0" }}>
+          <button onClick={() => setMore({ k: fkey, n: shown + PAGE })}>
+            थप देखाउने ({np(list.length - shown)} बाँकी)
+          </button>
+        </p>
+      )}
     </>
   );
 }
