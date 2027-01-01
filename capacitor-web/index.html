@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ne">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>हाम्रो वंशावली</title>
+    <style>
+      :root {
+        --bg: #f5f0e6;
+        --surface: #fbf8f1;
+        --ink: #2b2a20;
+        --mut: #6b6a5c;
+        --cy: #313d24;
+        --cy-2: #44563a;
+        --line: rgba(49, 61, 36, 0.14);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Noto Sans Devanagari", sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 380px;
+        padding: 28px 24px;
+        text-align: center;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: 0 10px 30px rgba(49, 61, 36, 0.1);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.35rem;
+        color: var(--cy);
+      }
+      p {
+        margin: 0 0 20px;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        color: var(--mut);
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        color: #fff;
+        background: linear-gradient(135deg, var(--cy), var(--cy-2));
+        border: 0;
+        border-radius: 12px;
+        padding: 12px 22px;
+        cursor: pointer;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>इन्टरनेट जडान छैन</h1>
+      <p>हाम्रो वंशावली खोल्न कृपया इन्टरनेट जडान जाँच गरेर फेरि प्रयास गर्नुहोस्।</p>
+      <button type="button" onclick="retry()">फेरि प्रयास गर्नुहोस्</button>
+    </main>
+    <script>
+      function retry() {
+        window.location.replace("https://vanshavali.sarojbaral.com.np/app");
+      }
+    </script>
+  </body>
+</html>

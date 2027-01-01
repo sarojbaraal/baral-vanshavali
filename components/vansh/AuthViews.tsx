@@ -155,9 +155,14 @@ export function AuthView() {
     }
   };
 
+  const oauthRedirectUrl = () => {
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    return cap?.isNativePlatform?.() ? `${location.origin}/oauth-callback.html` : siteUrl();
+  };
+
   const oauth = async (provider: "google" | "facebook") => {
     try { localStorage.setItem("vv_oauth", "1"); } catch {}
-    const { error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: siteUrl() } });
+    const { error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: oauthRedirectUrl() } });
     if (error) say(error.message);
   };
 

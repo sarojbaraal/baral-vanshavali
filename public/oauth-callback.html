@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ne">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>हाम्रो वंशावली — लगइन हुँदैछ…</title>
+    <style>
+      :root {
+        --bg: #f5f0e6;
+        --surface: #fbf8f1;
+        --ink: #2b2a20;
+        --mut: #6b6a5c;
+        --cy: #313d24;
+        --cy-2: #44563a;
+        --bad: #b3261e;
+        --line: rgba(49, 61, 36, 0.14);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Noto Sans Devanagari", sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 380px;
+        padding: 28px 24px;
+        text-align: center;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: 0 10px 30px rgba(49, 61, 36, 0.1);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.3rem;
+        color: var(--cy);
+      }
+      p {
+        margin: 0 0 20px;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        color: var(--mut);
+      }
+      .err { color: var(--bad); }
+      a.btn {
+        display: inline-block;
+        width: 100%;
+        padding: 12px 22px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--cy), var(--cy-2));
+        color: #fff;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .spin {
+        width: 34px;
+        height: 34px;
+        margin: 0 auto 14px;
+        border: 3px solid var(--line);
+        border-top-color: var(--cy);
+        border-radius: 50%;
+        animation: s 0.9s linear infinite;
+      }
+      @keyframes s { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="spin" id="spin" aria-hidden="true"></div>
+      <h1 id="title">एपमा फर्कँदैछ…</h1>
+      <p id="msg">लगइन पूरा भयो। एप स्वतः नखुले तलको बटन थिच्नुहोस्।</p>
+      <a class="btn" id="open" href="/app">एपमा फर्कनुहोस्</a>
+    </main>
+    <script>
+      (function () {
+        var params = window.location.search || "";
+        // Facebook appends #_=_ to OAuth redirects; ignore it so Android uses intent:// cleanly.
+        var rawHash = window.location.hash || "";
+        var hash = rawHash && rawHash !== "#_=_" ? rawHash : "";
+
+        var qp = new URLSearchParams(params);
+        var hp = new URLSearchParams(hash ? hash.slice(1) : "");
+        var err = qp.get("error_description") || hp.get("error_description") || qp.get("error") || hp.get("error");
+        if (err) {
+          var spin = document.getElementById("spin");
+          var title = document.getElementById("title");
+          var msg = document.getElementById("msg");
+          if (spin) spin.style.display = "none";
+          if (title) title.textContent = "लगइन पूरा हुन सकेन";
+          if (msg) {
+            msg.className = "err";
+            msg.textContent = err;
+          }
+        }
+
+        var isAndroid = /Android/i.test(navigator.userAgent || "");
+        if (!isAndroid) {
+          window.location.replace("/app" + params + hash);
+          return;
+        }
+
+        var pkg = "np.com.sarojbaral.vanshavali";
+        var schemeUrl = pkg + "://auth/callback" + params + hash;
+        var intentUrl = "intent://auth/callback" + params + "#Intent;scheme=" + pkg + ";package=" + pkg + ";end";
+        var target = hash ? schemeUrl : intentUrl;
+
+        var btn = document.getElementById("open");
+        if (btn) btn.setAttribute("href", target);
+
+        setTimeout(function () {
+          window.location.replace(target);
+        }, 60);
+      })();
+    </script>
+  </body>
+</html>
