@@ -81,6 +81,7 @@ export default function TreeView() {
   const chartRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const zrRef = useRef<HTMLInputElement>(null);
+  const zsRef = useRef<HTMLInputElement>(null);
   const cwRef = useRef<HTMLDivElement>(null);
   const V = useRef<View>({ x: 0, y: 0, k: 1 });
   const mmUpd = useRef<(() => void) | null>(null);
@@ -111,6 +112,7 @@ export default function TreeView() {
     if (stageRef.current && stageRef.current.dataset.lod !== lodOf(v.k)) stageRef.current.dataset.lod = lodOf(v.k);
     stageRef.current?.style.setProperty("--ik", String(1 / v.k));
     if (zrRef.current) zrRef.current.value = np(Math.round(v.k * 100));
+    if (zsRef.current) zsRef.current.value = String(Math.log(v.k));
     mmUpd.current?.();
   };
   const mmCenter = (lx: number, ly: number) => {
@@ -491,10 +493,21 @@ export default function TreeView() {
           summary={(n) => <span id="qc" className="mut">{n ? `${np(n)} मिल्यो` : "भेटिएन"}</span>}
         />
         <span className="zpill" role="group" aria-label="जुम">
-          <button className="ghost dsk" aria-label="सानो" onClick={() => mid(0.9)}>−</button>
+          <button className="ghost dsk" aria-label="सानो" title="सानो पार्ने" onClick={() => mid(0.8)}>−</button>
+          <input
+            type="range"
+            className="dsk zs"
+            ref={zsRef}
+            min={Math.log(0.02)}
+            max={Math.log(2.5)}
+            step={0.01}
+            defaultValue={0}
+            aria-label="जुम स्तर"
+            onChange={(e) => mid(Math.exp(Number(e.target.value)) / (V.current.k || 1))}
+          />
           <input type="text" id="zr" ref={zrRef} inputMode="numeric" size={4} aria-label="जुम प्रतिशत" title="जुम % लेखेर Enter थिच्नुहोस्" />
           <span className="mut zp">%</span>
-          <button className="ghost dsk" aria-label="ठूलो" onClick={() => mid(1.1)}>+</button>
+          <button className="ghost dsk" aria-label="ठूलो" title="ठूलो पार्ने" onClick={() => mid(1.25)}>+</button>
           <button className="ghost dsk zreset" aria-label="जुम १००% मा फर्काउने" title="१००% मा फर्काउने" onClick={() => mid(1 / (V.current.k || 1))}>१००%</button>
           <button className="ghost dsk" aria-label={fs ? "पूरा स्क्रिनबाट बाहिर" : "पूरा स्क्रिन"} title="पूरा स्क्रिन" onClick={toggleFs}>
             {fs ? "🗗" : "⛶"}

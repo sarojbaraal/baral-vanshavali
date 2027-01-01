@@ -287,6 +287,10 @@ body { margin: 0; background: #f5f0e6; }
 .hp-occ h3 { margin: 0 0 .3rem; font: 700 1.02rem var(--c-serif); }
 .hp-row { display: flex; gap: .65rem; align-items: center; margin: 0; padding: .35rem 0; border-bottom: 1px dashed var(--c-line); line-height: 1.4; }
 .hp-row:last-of-type { border-bottom: 0; }
+button.hp-btn { display: flex; width: 100%; text-align: start; background: none; border: 0; border-bottom: 1px dashed var(--c-line); border-radius: 0; color: inherit; font: inherit; cursor: pointer; min-height: 44px; }
+button.hp-btn:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.occ-info p { margin: .45rem 0; }
+.occ-go { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem !important; }
 .hp-row i { font-style: normal; font-size: 1.25rem; width: 1.8rem; text-align: center; }
 .hp-row b { display: block; font-weight: 600; font-size: .94rem; }
 .hp-row small { color: var(--c-mut); }
