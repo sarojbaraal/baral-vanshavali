@@ -502,10 +502,10 @@ export default function TreeView() {
         <button aria-label="पूरै देखाउने" onClick={() => fit()}><i>⤢</i><small>पूरै</small></button>
         <button aria-label="मेरो स्थान" disabled={!myPosId} onClick={() => goMe()}><i>📍</i><small>म</small></button>
         {/* two separate buttons: the one that is lit is the view you are in */}
-        <button aria-label="आफ्नो शाखा मात्र" aria-pressed={mode === "mine"} disabled={!road} onClick={() => mode !== "mine" && toggleMode()}><i>🌿</i><small>मेरो शाखा</small></button>
+        <button aria-label="मेरो शाखा मात्र" aria-pressed={mode === "mine"} disabled={!road} onClick={() => mode !== "mine" && toggleMode()}><i>🌿</i><small>मेरो शाखा</small></button>
         <button aria-label="पूरा रुख" aria-pressed={mode === "all"} onClick={() => mode !== "all" && toggleMode()}><i>🌳</i><small>पूरा रुख</small></button>
-        <button aria-label="वंशावली डाउनलोड" onClick={() => openDialog(<DownloadDialog />)}><i>⬇</i><small>डाउनलोड</small></button>
-        <button aria-label="पूरा स्क्रिन" aria-pressed={fs} onClick={toggleFs}><i>{fs ? "🗗" : "⛶"}</i><small>{fs ? "बाहिर" : "फुल"}</small></button>
+        <button aria-label="डाउनलोड — वंशावली" onClick={() => openDialog(<DownloadDialog />)}><i>⬇</i><small>डाउनलोड</small></button>
+        <button aria-label={fs ? "बाहिर — पूरा स्क्रिनबाट" : "फुल — पूरा स्क्रिन"} aria-pressed={fs} onClick={toggleFs}><i>{fs ? "🗗" : "⛶"}</i><small>{fs ? "बाहिर" : "फुल"}</small></button>
       </nav>
       <div id="chart" ref={chartRef} onPointerDown={onChartDown} onClick={onChartClick} onKeyDown={(e) => {
         const id = (e.target as HTMLElement).dataset?.id;
@@ -549,7 +549,7 @@ export default function TreeView() {
             );
           })}
           {layout.units.map((u) => (
-            <button key={u.key} className="tg" data-t={u.key} style={{ left: u.px, top: u.y + CH + 3 }} aria-label="शाखा खोल्ने/बन्द गर्ने">
+            <button key={u.key} className="tg" data-t={u.key} style={{ left: u.px, top: u.y + CH + 3 }} aria-label={`${u.open ? "−" : "+" + u.n} शाखा खोल्ने/बन्द गर्ने`}>
               {u.open ? "−" : "+" + u.n}
             </button>
           ))}
