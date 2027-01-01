@@ -25,7 +25,7 @@
   --cy-ink: #ffffff;
   --cy-glow: rgba(49, 61, 36, 0.16);
   --in: #5b6f4a;
-  --mg: #8a6119;
+  --mg: #7d5814;
   --mg-glow: rgba(181, 138, 66, 0.16);
   --live: #2e7d4f;
   --bad: #b3261e;
@@ -219,11 +219,11 @@ main#app.wide { max-width: none; padding: 1rem 12px 1.4rem; }
 .mc:hover { border-color: var(--cy); transform: translateY(-3px); box-shadow: 0 14px 30px var(--cy-glow); }
 .mc.core { border-color: color-mix(in srgb, var(--cy) 50%, transparent); background: color-mix(in srgb, var(--cy) 7%, var(--solid)); }
 .mc.mine { border-color: var(--mg); box-shadow: 0 0 0 3px var(--mg-glow); }
-.mc.dead { filter: saturate(.55); opacity: .78; }
+.mc.dead { filter: saturate(.55); opacity: .92; }
 .mc .mn { font: 400 1rem/1.35 var(--f-disp); margin-top: .55rem; overflow-wrap: anywhere; }
 .mc .my { margin-top: .15rem; font-size: .8rem; color: var(--cy); }
 .mc .mb { position: absolute; top: 9px; right: 9px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; font-size: .74rem; font-weight: 700; line-height: 22px; color: var(--cy-ink); background: var(--cy); }
-.mc .me { position: absolute; top: 9px; left: 9px; padding: 0 .55rem; border-radius: 99px; font-size: .72rem; font-weight: 700; color: #3a2600; background: var(--mg); }
+.mc .me { position: absolute; top: 9px; left: 9px; padding: 0 .55rem; border-radius: 99px; font-size: .72rem; font-weight: 700; color: #fff; background: var(--mg); }
 .mav2 {
   position: relative; width: 70px; height: 70px; margin: 0 auto; border-radius: 50%; flex: none; overflow: hidden;
   display: grid; place-items: center; color: #fff; background: var(--other);
@@ -610,8 +610,8 @@ dialog.ed { width: min(960px, 96vw); padding: 0; overflow: hidden; }
 .kc-w { position: relative; display: inline-flex; flex: none; }
 .kc { display: inline-flex; gap: .35rem; flex: none; font-size: .8rem; font-weight: 700; background: none; border: 0; padding: .3rem .2rem; min-height: 36px; align-items: center; cursor: pointer; color: inherit; }
 .kc em { font-style: normal; padding: .05rem .5rem; border-radius: 99px; }
-.kc .m { color: var(--male); background: color-mix(in srgb, var(--male) 15%, transparent); }
-.kc .f { color: var(--female); background: color-mix(in srgb, var(--female) 15%, transparent); }
+.kc .m { color: color-mix(in srgb, var(--male) 80%, #000); background: color-mix(in srgb, var(--male) 15%, transparent); }
+.kc .f { color: color-mix(in srgb, var(--female) 80%, #000); background: color-mix(in srgb, var(--female) 15%, transparent); }
 
 /* resizable drawer (desktop) */
 #det { width: min(var(--det-w, 460px), calc(100% - 24px)); }

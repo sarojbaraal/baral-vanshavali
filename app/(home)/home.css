@@ -310,7 +310,7 @@ body { margin: 0; background: #f5f0e6; }
 .onb-list li.done .onb-ck { background: var(--c-green); border-color: var(--c-green); }
 .onb-tx { flex: 1; min-width: 0; display: grid; gap: .1rem; }
 .onb-tx b { font-weight: 600; font-size: .95rem; color: var(--c-ink); }
-.onb-list li.done .onb-tx b { font-weight: 500; opacity: .6; text-decoration: line-through; }
+.onb-list li.done .onb-tx b { font-weight: 500; opacity: .78; text-decoration: line-through; }
 .onb-tx small { font-size: .8rem; line-height: 1.45; color: var(--c-ink); opacity: .72; }
 .onb-go { flex: none; padding: .45rem .9rem; font-size: .88rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
