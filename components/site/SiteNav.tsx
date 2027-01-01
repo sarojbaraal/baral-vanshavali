@@ -333,6 +333,12 @@ export default function SiteNav({
                   <path d={ICON[it.k] || ICON.home} />
                 </svg>
                 <span>{it.l}</span>
+                {acc === null && it.tab && (
+                  <>
+                    <i className="lk" aria-hidden="true" />
+                    <span className="vh"> (लगइन चाहिन्छ)</span>
+                  </>
+                )}
               </Link>
             ))}
             {acc === null && (
