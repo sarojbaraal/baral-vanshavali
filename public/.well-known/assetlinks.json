@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "np.com.sarojbaral.vanshavali",
+      "sha256_cert_fingerprints": [
+        "1D:72:4E:D0:E7:4F:08:CD:9E:51:D5:55:89:35:85:29:6B:1E:84:73:1A:1A:F0:5F:27:F3:B7:C2:EC:9F:0D:1B"
+      ]
+    }
+  }
+]

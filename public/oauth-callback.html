@@ -108,14 +108,27 @@
 
         var pkg = "np.com.sarojbaral.vanshavali";
         var schemeUrl = pkg + "://auth/callback" + params + hash;
-        var intentUrl = "intent://auth/callback" + params + "#Intent;scheme=" + pkg + ";package=" + pkg + ";end";
+        var intentUrl =
+          "intent://auth/callback" +
+          params +
+          "#Intent;scheme=" +
+          pkg +
+          ";action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=" +
+          pkg +
+          ";end";
         var target = hash ? schemeUrl : intentUrl;
 
         var btn = document.getElementById("open");
         if (btn) btn.setAttribute("href", target);
 
+        try {
+          var key = "vv_cb_" + params;
+          if (sessionStorage.getItem(key) === "1") return;
+          sessionStorage.setItem(key, "1");
+        } catch (e) {}
+
         setTimeout(function () {
-          window.location.replace(target);
+          window.location.href = target;
         }, 60);
       })();
     </script>
